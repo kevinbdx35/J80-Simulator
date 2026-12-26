@@ -4,6 +4,10 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.7.1 (26 décembre 2026)
+
+- Bilan : effet réel du ris, coût du réglage automatique, empannage à revoir et décisions sur le spi.
+
 ## 0.7.0 (26 décembre 2026)
 
 - Numéro de version visible en bas des réglages, et ce journal.

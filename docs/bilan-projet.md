@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.7.0.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.7.1.
 
 **Tests** : 118 sur 118, ris, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -136,6 +136,7 @@ Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
 - **À 45°**, le ris coûte de la vitesse par petit temps, puis ne change rien de mesurable de 15 à 25 nœuds. Il réduit la gîte de 2 à 4° entre 12 et 25 nœuds.
 - **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés. **À 90° et 25 nœuds, ce gain n'est pas démontré** : il vient d'une tension de guindant estimée, et la pleine surface fait mieux avec son meilleur réglage : 8,33 nœuds cunningham à fond, contre 8,26 sous ris (8,07 à 8,36 selon la tension supposée).
+- **Conclusion** : le ris réduit la gîte ; aucun gain de vitesse n'est démontré.
 - **À 135°**, il n'apporte rien. Les écarts y sont irréguliers, car la vitesse dépend du calage du bateau sur les vagues.
 - **Incertitude** : au banc d'essai, à 45° et 25 nœuds, l'écart va de −0,37 à +0,24 nœud selon que la drisse n'avance pas du tout le creux, ou autant qu'un cunningham à fond. L'effet du ris sur la vitesse dépend donc d'une valeur estimée.
 
@@ -151,8 +152,18 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 
 - Équipage automatique trop parfait : lui donner un délai et une vitesse de réaction.
 - Réglage automatique perfectible à 100° et 120°.
+- À 90° et 25 nœuds, il laisse le cunningham à zéro, ce qui coûte environ 0,3 nœud.
+- À 25 nœuds, l'empannage volontaire fait gîter autant que le violent. À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
+- Étape 5 du ris : refaire les essais sans barreur avec la barre à zéro, en plus de la barre figée.
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
+
+**Spi, validé dans son principe, à commencer après le ris et l'équipage moins parfait**
+
+- La résistance de coque à haute vitesse se traite d'abord. Elle est calée sur un seul point ORC : 135° à 20 nœuds. Le point 150° à 20 nœuds sert à vérifier.
+- Deux paramètres de spi à calibrer, sur 6 points. Écart accepté, fixé d'avance : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; moyenne des écarts en valeur absolue de 0,10 au plus. L'écart moyen avec son signe est publié aussi.
+- Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel.
+- Empannage par l'intérieur, comme le décrit le guide J/Boats 2000. Par l'extérieur, que le guide réserve à plus de 20 nœuds : option future.
 
 ## 7. Décisions à prendre
 
