@@ -42,7 +42,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 1 | Socle : mer, ciel, vent, vagues, horloge | Faite, en ligne |
 | 2 | Physique sans spi | Faite, en ligne |
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
-| **2 ter** | **Prise de ris** | **Physique et manœuvre faites en local (étapes 1 et 2 sur 5), pas encore visibles dans le jeu** |
+| **2 ter** | **Prise de ris** | **Physique, manœuvre et modèle 3D faits (étapes 1 à 3 sur 5) ; commande d'essai provisoire dans le panneau** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
 | 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
@@ -53,7 +53,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile).
 
-**Tests** : 53 sur 53 sur GitHub ; 91 sur 91 en local avec la physique et la manœuvre du ris. Compilation réussie.
+**Tests** : 102 sur 102, physique, manœuvre et modèle 3D du ris compris. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. Au dernier push, tests et compilation ont réussi, mais la publication a échoué parce que Pages n'est pas activé sur le dépôt. Le code est donc sur GitHub, mais le jeu n'est pas jouable en ligne.
 
@@ -131,7 +131,11 @@ Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
 Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle laissait agir le cunningham par erreur.
 
-**Ordre prévu** : physique et manœuvre (faites), modèle 3D, interface, validation.
+**Modèle 3D** : il lit l'état de la physique, sans animation propre. À pleine surface, les voiles sont identiques à celles d'avant. Coulisseaux, œillets, chemin de la bosse et toile ferlée sont **estimés** ; le détail est dans `docs/modele-3d.md`.
+
+**Défaut connu, antérieur au ris** : la grand-voile entière traverse les haubans dès 52° de bôme, et la bôme vers 69°, alors que la physique la laisse aller à 82° (valeur estimée). L'écartement des cadènes est lui aussi estimé, faute de plan.
+
+**Ordre prévu** : physique, manœuvre et modèle 3D (faits), correction de la butée de bôme, interface, validation.
 
 ## 7. Décisions à prendre
 

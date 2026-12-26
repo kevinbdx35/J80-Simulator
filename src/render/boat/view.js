@@ -39,6 +39,7 @@ export class BoatView {
       m.renderOrder = -2;
       body.add(m);
     }
+    body.add(this.sails.gear.group);
   }
 
   /** @param lead temps écoulé depuis le dernier pas de calcul (s) */

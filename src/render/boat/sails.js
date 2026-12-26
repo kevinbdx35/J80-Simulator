@@ -1,12 +1,17 @@
 // Voiles : la surface suit la forme calculée par le simulateur (ouverture, vrillage, creux), au même réglage.
 import * as THREE from 'three';
-import { clamp, lerp } from '../../sim/util.js';
+import { DEG, clamp, lerp, smoothstep } from '../../sim/util.js';
+import { sailHold } from '../../sim/boat/reef.js';
 import { jibSheeting, shapeJib, shapeMain } from '../../sim/boat/shape.js';
 import { verified as V } from './dimensions.js';
 import { mastAt } from './model.js';
+import { ReefGear } from './reef-gear.js';
 
 const ROWS = 14;
+const POCKET = 4; // sous ris, rangées par poche de guindant : la grille est quatre fois plus fine
 const COLS = 10;
+/** Haubans et barres de flèche d'un bord tiennent presque dans un plan passant par le mât, à 70° de l'axe ; la toile s'y appuie un peu avant. */
+const SHROUDS = 66 * DEG;
 
 const width = (girths, h) => {
   let i = 1;
@@ -24,9 +29,9 @@ const width = (girths, h) => {
 /** Ligne de creux de type NACA : maximum `m` à la position `p`. */
 const curve = (s, m, p) => (s < p ? (m / (p * p)) * (2 * p * s - s * s) : (m / (1 - p) ** 2) * (1 - 2 * p + 2 * p * s - s * s));
 
-function grid() {
+function grid(rows) {
   const index = [];
-  for (let i = 0; i < ROWS; i++) {
+  for (let i = 0; i < rows; i++) {
     for (let j = 0; j < COLS; j++) {
       const a = i * (COLS + 1) + j;
       const c = a + COLS + 1;
@@ -34,20 +39,26 @@ function grid() {
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (COLS + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((rows + 1) * (COLS + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
   g.setIndex(index);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5, 0), 9);
   return g;
 }
 
 /** @param luffAt h → [x, y, z], @param angle h → ouverture vers tribord (rad), @param lee côté sous le vent, -1 à 1 */
-function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop) {
+function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop, reef = null) {
   const p = geometry.attributes.position;
+  const rows = p.count / (COLS + 1) - 1;
   let n = 0;
-  for (let i = 0; i <= ROWS; i++) {
-    const h = i / ROWS;
-    const [x, y, z] = luffAt(h);
-    const c = width(girths, h);
+  for (let i = 0; i <= rows; i++) {
+    const h = i / rows;
+    // Ris : la têtière descend avec la drisse ; à la chute, la toile n'est reprise que par la bosse.
+    const [x, y, z] = luffAt(reef ? h * reef.span : h);
+    const c = width(girths, reef ? reef.cloth + h * (1 - reef.cloth) : h);
+    // Guindant mou : il fait des poches entre les coulisseaux, tous les 0,6 m environ.
+    const sag = reef ? 0.13 * reef.loose * Math.sin((Math.PI * i) / POCKET) ** 2 : 0;
+    // La bordure suit la bôme, même au-delà des haubans ; la voile les rejoint peu à peu en montant.
+    const rest = reef ? lerp(reef.foot, SHROUDS, Math.min(1, h / 0.6)) : 0;
     const a = angle(h);
     const sin = Math.sin(a);
     const cos = Math.cos(a);
@@ -56,7 +67,23 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
       const s = j / COLS;
       const beat = flap * 0.05 * Math.sin(time * 19 - s * 7 + h * 5) * s;
       const out = c * (curve(s, m * (1 - 0.8 * flap), clamp(draft, 0.25, 0.65)) + beat);
-      p.setXYZ(n++, x + sin * s * c + cos * out, y - drop * s * (1 - h), z + cos * s * c - sin * out);
+      const run = s * c + sag * (1 - s) ** 3;
+      let across = sin * run + cos * out;
+      let aft = cos * run - sin * out;
+      if (reef) {
+        const past = Math.abs(across) * Math.cos(rest) - (aft + 0.08) * Math.sin(rest);
+        if (past > 0) {
+          across -= Math.sign(across) * past * Math.cos(rest) * reef.rest;
+          aft += past * Math.sin(rest) * reef.rest;
+        }
+        // Contre le mât, la toile en fait le tour.
+        const near = Math.hypot(across / 0.05, (aft + 0.08) / 0.078) || 1;
+        if (near < 1) {
+          across /= near;
+          aft = (aft + 0.08) / near - 0.08;
+        }
+      }
+      p.setXYZ(n++, x + across, y - drop * s * (1 - h), z + aft);
     }
   }
   p.needsUpdate = true;
@@ -66,9 +93,14 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
 export class Sails {
   constructor() {
     const material = new THREE.MeshStandardMaterial({ color: '#f1efe6', roughness: 0.75, side: THREE.DoubleSide });
-    this.main = new THREE.Mesh(grid(), material);
-    this.jib = new THREE.Mesh(grid(), material);
+    this.main = new THREE.Mesh(grid(ROWS), material);
+    this.jib = new THREE.Mesh(grid(ROWS), material);
+    this.whole = this.main.geometry;
+    this.reefed = grid(ROWS * POCKET);
     this.shape = { camber: [0, 0, 0] };
+    this.gear = new ReefGear(material);
+    this.hold = {};
+    this.reef = { span: 1, cloth: 0, loose: 0, rest: 0, foot: SHROUDS };
     const foot = V.boom.height + 0.05;
     const luff = mastAt(foot);
     const head = mastAt(foot + V.main.luff);
@@ -86,11 +118,22 @@ export class Sails {
   }
 
   update(b, time) {
-    const s = shapeMain(b.trim, b.aws, this.shape);
-    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, V.boom.drop);
+    const s = shapeMain(b.trim, b.aws, this.shape, b.reef);
+    const L = V.main.luff;
+    this.reef.span = (L - b.reef.drop) / L;
+    this.reef.cloth = b.reef.line / L;
+    this.reef.loose = sailHold(b.reef, this.hold).luff;
+    this.reef.rest = smoothstep(0, 0.3, b.reef.drop);
+    this.reef.foot = Math.max(SHROUDS, Math.abs(b.boom) + 2 * DEG);
+    // La bordure raccourcie suit la pente de la bôme.
+    const slope = V.boom.drop * (width(V.main.girths, this.reef.cloth) / V.main.girths[0][1]);
+    const reefing = b.reef.drop > 0;
+    this.main.geometry = reefing ? this.reefed : this.whole;
+    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, slope, reefing ? this.reef : null);
+    this.gear.update(b, this.main.geometry, ROWS * POCKET, COLS);
     const f = shapeJib(b.trim, b.aws, this.shape);
-    const open = jibSheeting(b.trim);
+    const sheeting = jibSheeting(b.trim);
     const crossing = 1 - Math.abs(b.jibSide);
-    drape(this.jib.geometry, this.jibGirths, this.jibLuff, (h) => -b.jibSide * (open + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -0.25);
+    drape(this.jib.geometry, this.jibGirths, this.jibLuff, (h) => -b.jibSide * (sheeting + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -0.25);
   }
 }

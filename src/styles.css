@@ -23,9 +23,12 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
 .sliders label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; min-height: 28px; }
 .sliders input { width: 100%; min-width: 0; accent-color: var(--accent); }
 .checks input { width: 18px; height: 18px; accent-color: var(--accent); }
+.reef-test { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.reef-test p { grid-column: 1 / -1; }
 .helm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-.helm button { min-height: 44px; padding: 0 2px; border: 1px solid #4a5d6d; border-radius: 4px; background: #1a2d3e; color: var(--sail); font: inherit; font-size: 13px; cursor: pointer; touch-action: none; user-select: none; }
-.helm button:active { background: #2a4256; }
+.helm button, .reef-test button { min-height: 44px; padding: 0 2px; border: 1px solid #4a5d6d; border-radius: 4px; background: #1a2d3e; color: var(--sail); font: inherit; font-size: 13px; cursor: pointer; touch-action: none; user-select: none; }
+.helm button:active, .reef-test button:active { background: #2a4256; }
+.reef-test button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 700px) {
   .bench { right: 12px; width: auto; max-height: 62%; }
   .readout { grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }

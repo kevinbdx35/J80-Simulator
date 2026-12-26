@@ -40,4 +40,6 @@ export const approximate = {
   bulb: [[0.45, -1.41, -1.35, 0.12], [0.38, -1.47, -1.3, 0.55], [0.2, -1.5, -1.26, 0.93], [-0.05, -1.5, -1.24, 1], [-0.27, -1.49, -1.24, 0.87], [-0.55, -1.47, -1.355, 0.47], [-0.79, -1.452, -1.446, 0.03]],
   bulbHalf: J80.keel.bulbWidth / 2,
   tiller: 1.28,
+  bunt: [0.085, 0.065], // demi-largeur et demi-hauteur de chaque boudin de toile, ris pris
+  reefLineAlong: 3.62, // retour de bosse le long de la bôme, un peu en arrière de l'œillet pour tendre la bordure
 };

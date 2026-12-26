@@ -5,6 +5,10 @@ const TRIM = [
   ['mainSheet', 'Écoute de grand-voile', 0], ['traveller', 'Chariot de grand-voile', -1], ['vang', 'Hale-bas', 0], ['cunningham', 'Cunningham', 0],
   ['outhaul', 'Bordure', 0], ['backstay', 'Pataras', 0], ['jibSheet', 'Écoute de foc', 0], ['jibCar', 'Chariots de foc', 0], ['crew', 'Équipage au rappel', -1],
 ];
+const REEF_STEPS = {
+  ease: 'écoute et hale-bas choqués', walk: 'équipier vers le mât', lower: 'drisse mollie', hook: "crochage de l'amure", tighten: 'drisse étarquée',
+  pull: 'bosse reprise', release: 'bosse larguée', unhook: "décrochage de l'amure", hoist: 'grand-voile hissée', return: 'retour au rappel', paused: 'interrompu',
+};
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 
 const el = (tag, props = {}, ...children) => {
@@ -69,7 +73,17 @@ export class BenchPanel {
       return b;
     };
     const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turnButton, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
-    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box);
+    // Commande d'essai du ris. Le vrai bouton et la touche R viendront avec l'interface du ris.
+    this.reefState = el('p', { role: 'status' });
+    this.reefMain = button('Prendre le ris', () => {
+      const { reefing, boat } = sim;
+      if (!reefing.goal) reefing.start(boat.reef.hooked ? 'shake' : 'take');
+      else if (reefing.paused) reefing.resume();
+      else reefing.pause();
+    });
+    this.reefCancel = button('Annuler', () => sim.reefing.cancel(), 'Annuler la manœuvre de ris');
+    const reef = el('div', { className: 'reef-test' }, this.reefState, this.reefMain, this.reefCancel);
+    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, reef, box);
     this.root = el('section', { className: 'bench', ariaLabel: "Banc d'essai" }, read, more, bar);
     document.body.append(this.root);
 
@@ -119,6 +133,11 @@ export class BenchPanel {
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
     set('main', state(b.main));
     set('jib', b.jib.load < 0.2 ? 'déventé' : state(b.jib));
+    const { goal, paused, step, halt } = sim.reefing;
+    const say = (e, text) => { if (e.textContent !== text) e.textContent = text; };
+    say(this.reefState, `Ris (essai) : ${!goal ? (b.reef.hooked ? 'pris' : 'largué') : halt === 'heel' ? "gîte excessive, l'équipier se tient" : halt === 'boom' ? "la bôme passe, l'équipier se tient" : REEF_STEPS[step] ?? ''}`);
+    say(this.reefMain, goal ? (paused ? 'Reprendre' : 'Interrompre') : b.reef.hooked ? 'Larguer le ris' : 'Prendre le ris');
+    this.reefCancel.disabled = !goal;
     this.turnButton.textContent = Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner';
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
   }

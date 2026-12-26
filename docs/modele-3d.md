@@ -29,3 +29,18 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Couleurs** : choisies.
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
 - **Bout-dehors** : montré rentré ; il servira au spi, à l'étape 4.
+
+## Prise de ris
+
+Le dessin lit `b.reef`, l'état de la physique : aucune horloge ni animation propre. À pleine surface, les sommets sont identiques à ceux d'avant le ris.
+
+- **Documenté** : guindant tenu par ralingue ou coulisseaux, les deux étant admis (règles de classe 2024, C.10.2 b iii) ; crochets d'amure sur la ferrure avant de bôme ; une seule bosse, à la chute, de 8 mm ; balancine en câble depuis la tête de mât ; hauteur minimale du ris, 1,20 m.
+- **Estimé** : choix des coulisseaux (la voile reste au mât et s'empile sur la bôme) et leur écart ; place et taille des œillets ; chemin de la bosse, un brin de chaque côté, et sa couleur ; forme du crochet ; volume et plis de la toile ferlée ; ampleur des poches du guindant.
+- **Absent** : garcettes, faute de source ; équipier au mât.
+- **Montrés seulement sous ris** : balancine, drisse, bosse, œillets, crochet, pour ne pas changer l'aspect de la pleine surface.
+
+### Défauts connus, antérieurs au ris
+
+- La grand-voile entière traverse haubans et barres de flèche à partir de 52° de bôme.
+- La bôme elle-même traverse le bas-hauban vers 69°, alors que la physique la laisse aller à 82° (valeur estimée).
+- Sous ris, la toile s'appuie sur les haubans : rien ne les traverse jusqu'à 70° de bôme. Au-delà, il reste le bas de la voile, là où la bôme les traverse déjà.
