@@ -1,4 +1,5 @@
 // Panneau d'essai provisoire : barre, réglages et mesures brutes. L'interface définitive viendra à l'étape 6, après audit.
+import { version } from '../../package.json';
 import { DEG, KNOT, clamp, damp } from '../sim/util.js';
 
 const TRIM = [
@@ -83,7 +84,7 @@ export class BenchPanel {
     });
     this.reefCancel = button('Annuler', () => sim.reefing.cancel(), 'Annuler la manœuvre de ris');
     const reef = el('div', { className: 'reef-test' }, this.reefState, this.reefMain, this.reefCancel);
-    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, reef, box);
+    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, reef, box, el('p', { className: 'version', textContent: `Version ${version}` }));
     this.root = el('section', { className: 'bench', ariaLabel: "Banc d'essai" }, read, more, bar);
     document.body.append(this.root);
 

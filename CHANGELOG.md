@@ -1,0 +1,42 @@
+# Journal des versions
+
+Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement. Correctif : erreur corrigée ou documentation. La 1.0.0 sera la première version complète.
+
+Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
+
+## 0.7.0 (26 décembre 2026)
+
+- Numéro de version visible en bas des réglages, et ce journal.
+
+## 0.6.1 (26 décembre 2026)
+
+- Force des voiles continue pendant les virements et les empannages ; la bôme passe quand le vent la pousse ou que l'équipage la tire (`22e3445`).
+- L'équipier s'arrête à 35° de gîte et reprend à 30° (`3c8d3e5`).
+
+## 0.6.0 (26 décembre 2026)
+
+- La bôme s'arrête contre les haubans, à un angle calculé depuis le gréement (`fa025b3`).
+
+## 0.5.0 (26 décembre 2026)
+
+- Ris : modèle 3D (`9955ee3`).
+
+## 0.4.0 (26 décembre 2026)
+
+- Ris : manœuvre, interruption, reprise et annulation (`b36d0be`).
+
+## 0.3.0 (26 décembre 2026)
+
+- Ris : physique (`ed7a939`).
+
+## 0.2.1 (26 décembre 2026)
+
+- Grand-voile entière corrigée (`621a62d`).
+
+## 0.2.0 (26 décembre 2026)
+
+- Physique du J/80 à quille fixe (`b9eaa61`).
+
+## 0.1.0 (26 décembre 2026)
+
+- Vent, vagues, courant, ciel et vue 3D (`2943fb5`).

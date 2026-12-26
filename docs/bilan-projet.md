@@ -51,9 +51,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris).
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.7.0.
 
-**Tests** : 117 sur 117, ris, butée de bôme et changements de bord compris. Compilation réussie.
+**Tests** : 118 sur 118, ris, butée de bôme et changements de bord compris. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 

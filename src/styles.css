@@ -25,6 +25,7 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
 .checks input { width: 18px; height: 18px; accent-color: var(--accent); }
 .reef-test { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
 .reef-test p { grid-column: 1 / -1; }
+.version { margin-top: 8px; color: var(--mute); font-size: 12px; }
 .helm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
 .helm button, .reef-test button { min-height: 44px; padding: 0 2px; border: 1px solid #4a5d6d; border-radius: 4px; background: #1a2d3e; color: var(--sail); font: inherit; font-size: 13px; cursor: pointer; touch-action: none; user-select: none; }
 .helm button:active, .reef-test button:active { background: #2a4256; }

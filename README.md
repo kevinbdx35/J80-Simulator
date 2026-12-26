@@ -2,7 +2,7 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : étape 2 sur 9, la physique du J/80 sans spi.** Le bateau navigue à toutes les allures dans le vent, les vagues et le courant. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
+**État : physique du J/80 sans spi, prise de ris comprise.** Le bateau navigue à toutes les allures dans le vent, les vagues et le courant. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install
@@ -19,6 +19,14 @@ Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=lo
 - `←` `→` ou `A` `D` (`Q` `D` en AZERTY) : barre, tenue tant que la touche est enfoncée. Ensuite le bateau garde son cap.
 - `V` : virer ou empanner.
 - Toucher un réglage le reprend à l'aide automatique. Décocher « Maintien du cap » pour barrer sans aide.
+
+## Versions
+
+`CHANGELOG.md` décrit chaque version ; le numéro s'affiche en bas des réglages. À chaque modification :
+
+1. `npm version minor --no-git-tag-version` pour une nouveauté, `patch` pour une correction ;
+2. ajouter l'entrée en tête de `CHANGELOG.md` (un test vérifie que les numéros concordent) ;
+3. `npm test`, commit, étiquette `v0.0.0` au bon numéro, puis envoi du commit et de l'étiquette.
 
 ## Physique
 
