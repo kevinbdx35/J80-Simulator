@@ -190,7 +190,7 @@ Plein puis ris. Barre : angle moyen, positif si le bateau est ardent.
 | 25, 135° | 8,45 / 7,92 | **−0,53 ± 0,05** | −0,53 / −0,53 | 9 / 3 | 0,9 / 0,4 | 2,2 / 2,2 |
 | 25, 150° | 8,08 / 7,64 | **−0,45 ± 0,07** | −0,45 / −0,45 | 1 / 1 | 0,1 / 0,2 | 2,1 / 1,7 |
 
-L'écart de −1,05 nœud à 120° et 25 nœuds, au meilleur réglage, est **inexpliqué** : il ne doit pas être interprété.
+L'écart de −1,05 nœud à 120° et 25 nœuds vient du ris lui-même, qui enlève de la surface à une vitesse où la résistance de coque du modèle augmente peu. Ce n'est ni un calage sur une vague, ni un seuil : sans vagues mobiles, il reste de −0,86 à −0,88 selon l'hypothèse prise pour le creux des voiles. Aucune vitesse publiée au foc ne dépasse 8,2 nœuds : il n'est pas vérifié pour un vrai J/80.
 
 ## Meilleur gain au vent (VMG), dans les vagues
 

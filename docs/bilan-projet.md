@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.1.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.2.
 
 **Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -75,7 +75,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Paramètres** : 55 documentés, 85 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
-**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18.
+**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18. **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,09 nœud en moyenne et 0,44 au pire, à 100° et 20 nœuds.
 
 **Vitesses dans les vagues du simulateur, réglage automatique (nœuds)**
 
@@ -101,6 +101,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 **Points faibles connus**
 
 - Aucune vitesse publiée à 25 nœuds, ni au foc au-delà de 100° du vent : ces résultats sont plausibles, pas vérifiés.
+- L'excès du bateau bien réglé grandit quand on s'écarte du vent : 0,05 nœud à 45-52°, 0,30 à 100°. Un recalage unique, avec la courbe de résistance de Delft et des points de vérification choisis avant, a échoué : écart moyen de 0,24 nœud au lieu de 0,13, pire de 1,12. Le modèle est gardé tel quel.
+- À vitesse égale, les données au foc et sous spi ne demandent pas la même résistance de coque : à 8,06 nœuds, environ 1 470 N au foc et 900 N sous spi. À comprendre avant de coder le spi.
+- L'effet du cunningham au portant dépasse la plage plausible : +0,44 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
 - Poids de l'équipage (328 kg), inerties et décrochages sont estimés. L'avis de navigateurs de J/80 serait précieux.
@@ -142,7 +145,7 @@ Les empannages viennent d'une barre figée pendant la manœuvre : la grand-voile
 | 20 | −0,00 ; −0,01 | +0,02 ; −0,02 | −0,04 ; **−0,18** | −0,04 ; −0,05 | **−0,22** ; **−0,30** | +0,00 ; +0,01 |
 | 25 | +0,02 ; +0,02 | **+0,11** ; +0,01 | **+0,21** ; **−0,11** | **−0,57** ; **−1,05** | **−0,45** ; **−0,53** | **−0,39** ; **−0,45** |
 
-L'écart de −1,05 nœud à 120° et 25 nœuds, au meilleur réglage, est **inexpliqué** : il ne doit pas être interprété.
+L'écart de −1,05 nœud à 120° et 25 nœuds vient du ris lui-même, qui enlève de la surface à une vitesse où la résistance de coque du modèle augmente peu. Ce n'est ni un calage sur une vague, ni un seuil : sans vagues mobiles, il reste de −0,86 à −0,88 selon l'hypothèse prise pour le creux des voiles. Aucune vitesse publiée au foc ne dépasse 8,2 nœuds : il n'est pas vérifié pour un vrai J/80.
 
 Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à une valeur nulle de 15 à 25 nœuds.
 

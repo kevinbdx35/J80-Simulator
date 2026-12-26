@@ -4,6 +4,10 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.8.2 (26 décembre 2026)
+
+- Bilan : limites de la physique précisées (accord obtenu avec le réglage automatique, cunningham au portant, foc et spi contradictoires) et écart du ris à 120° expliqué. Aucun changement du simulateur.
+
 ## 0.8.1 (26 décembre 2026)
 
 - Validation du ris : mesures complètes dans `docs/validation-ris.md`, bilan mis à jour. Aucun changement du simulateur.
