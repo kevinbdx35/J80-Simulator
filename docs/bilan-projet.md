@@ -1,0 +1,143 @@
+# J80 Simulator : bilan du projet au 26 décembre 2026
+
+## Ton rôle, Claude
+
+Tu me conseilles sur ce projet ; un autre Claude (Claude Code) écrit le code sur mon ordinateur. Aide-moi à :
+
+- comprendre et critiquer ce qu'il me propose, surtout la physique et le réalisme nautique ;
+- décider de la suite et de l'ordre des étapes ;
+- rédiger des demandes claires à lui transmettre, avec les limites et les contrôles attendus.
+
+Réponds en français, simplement. Tu n'as pas accès au code : si une information manque ici, dis-le et propose-moi la question à poser à Claude Code. N'invente aucune caractéristique du J/80.
+
+## 1. Le projet
+
+Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/80. Il est indépendant de mon ancien jeu, Voiles de Quiberon, dont certaines parties ont été copiées (vent, eau, ciel, outils, modèle 3D).
+
+- **Technique** : JavaScript, Three.js, Vite. Environ 4 000 lignes.
+- **Dépôt public** : https://github.com/kevinbdx35/J80-Simulator
+
+**Objectif final**
+
+- Navigation libre : Baie de Quiberon, Golfe du Morbihan, Baie de Saint-Malo.
+- Compétition : Saint-Malo, et Spi Ouest-France à La Trinité-sur-Mer.
+- Grand-voile, foc et spi réglables ; vent, vagues, courants, marées ; météo réaliste par zone.
+- Tableau de bord complet, mode expert, aides débrayables, mode apprentissage, adversaires pilotés par l'ordinateur.
+
+## 2. Règles à respecter
+
+1. Ne jamais modifier le dépôt Voiles de Quiberon.
+2. Ne rien inventer : chaque valeur est classée documentée, estimée ou calibrée, avec sa source ou sa raison.
+3. **Le J/80 est un quillard** : quille fixe lestée de 675 kg, jamais de dérive mobile ni de commande de quille. On dit « glissement latéral », pas « dérive ».
+4. Le modèle 3D suit des sources propres au J/80 et distingue le vérifié de l'approximatif.
+5. Chaque réglage a un effet physique mesurable. Aucun avantage artificiel.
+6. Le calcul reste séparé de l'affichage, à pas fixe de 1/120 s.
+7. Une étape à la fois, avec mon accord avant la suivante. Commit et push seulement à ma demande.
+8. Avant un changement d'interface important : audit et validation. Après : contrôle visuel sur ordinateur et en mobile (375 px).
+
+## 3. Avancement
+
+| Étape | Contenu | État |
+|---|---|---|
+| 1 | Socle : mer, ciel, vent, vagues, horloge | Faite, en ligne |
+| 2 | Physique sans spi | Faite, en ligne |
+| 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
+| **2 ter** | **Prise de ris** | **Physique faite en local (étape 1 sur 5), pas encore utilisable dans le jeu** |
+| 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
+| 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
+| 5 | Vagues, marée, courants, météo réelle | À faire |
+| 6 | Interface complète, mode expert, aides | À faire |
+| 7 | Golfe du Morbihan, puis Saint-Malo | À faire |
+| 8 | Régates et adversaires | À faire |
+| 9 | Mode apprentissage, optimisation finale | À faire |
+
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile).
+
+**Tests** : 53 sur 53 sur GitHub ; 67 sur 67 en local avec la physique du ris. Compilation réussie.
+
+**Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. Au dernier push, tests et compilation ont réussi, mais la publication a échoué parce que Pages n'est pas activé sur le dépôt. Le code est donc sur GitHub, mais le jeu n'est pas jouable en ligne.
+
+## 4. Ce qui fonctionne
+
+- Navigation à toutes les allures, virements et empannages, barre au clavier ou aux boutons.
+- Huit réglages de voiles : écoute de grand-voile, chariot, hale-bas, cunningham, bordure, pataras, écoute de foc, chariots de foc. S'y ajoute la position de l'équipage.
+- Trois aides débrayables : réglage des voiles, équipage, maintien du cap.
+- Vent réel et apparent, risées, vagues qui freinent et font rouler, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
+- Modèle 3D d'après les plans du constructeur.
+
+**Ce qui est provisoire ou absent** : le panneau affiché est un banc d'essai, pas l'interface finale. Il n'y a ni terre, ni parcours, ni spi, ni son, ni équipage visible.
+
+## 5. Physique
+
+**Modèle** : chaque voile est coupée en trois tranches, avec leur vent, leur angle et leur creux. La vitesse et la gîte découlent de l'équilibre des forces ; elles ne sont jamais imposées.
+
+**Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
+
+**Paramètres** : 42 documentés, 67 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+
+**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18.
+
+**Vitesses dans les vagues du simulateur, réglage automatique (nœuds)**
+
+| Vent réel | 45° | Gîte à 45° | 60° | 90° | 135° |
+|---|---|---|---|---|---|
+| 8 | 5,20 | 7° | 5,93 | 6,27 | 4,86 |
+| 12 | 5,96 | 22° | 6,64 | 7,11 | 6,20 |
+| 15 | 6,14 | 25° | 6,82 | 7,54 | 7,09 |
+| 18 | 6,14 | 27° | 6,90 | 7,84 | 7,12 |
+| 20 | 6,05 | 28° | 6,89 | 7,96 | 7,34 |
+| 25 | 5,66 | 30° | 6,69 | 8,04 | 8,26 |
+
+**Points faibles connus**
+
+- Aucune vitesse publiée à 25 nœuds, ni au foc au-delà de 100° du vent : ces résultats sont plausibles, pas vérifiés.
+- Le coût de la gîte sur la coque est mal déterminé.
+- La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
+- Poids de l'équipage (328 kg), inerties et décrochages sont estimés. L'avis de navigateurs de J/80 serait précieux.
+
+## 6. En cours : le ris
+
+**Décidé** : un seul ris, à 1,20 m au-dessus du point d'amure (position provisoire, minimum de la jauge), drisse au mât, manœuvre progressive. Pas de second ris : aucune documentation fiable de son équipement n'a été trouvée.
+
+**Géométrie** : guindant 7,94 m au lieu de 9,14 m, bordure 3,51 m, surface 16,6 m² (79 %). Le centre d'effort de la grand-voile descend de 5,45 à 4,94 m.
+
+**Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, reprendre les réglages. Environ 40 s pour prendre le ris et 30 s pour le larguer (estimations). Pendant ce temps, l'équipier n'est plus au rappel.
+
+**Commandes** : un bouton et la touche `R`, l'étape en cours affichée, annulation possible. Pas de prise de ris automatique. Bordure et cunningham sans effet sous ris.
+
+**Tension du guindant** : sous ris, la commande de cunningham n'agit pas. C'est la drisse étarquée qui avance le creux, à mesure que le guindant se tend. Cet effet est **estimé** à celui d'un cunningham à mi-course : milieu d'un intervalle inconnu, faute de mesure sur un J/80.
+
+**Effet mesuré dans les vagues du simulateur (vitesse avec ris moins pleine surface, en nœuds)**
+
+| Vent | 45° | 60° | 90° | 135° |
+|---|---|---|---|---|
+| 8 | −0,31 | −0,29 | −0,47 | −0,71 |
+| 12 | −0,05 | −0,08 | −0,27 | −0,47 |
+| 15 | −0,01 | −0,03 | −0,22 | −0,57 |
+| 18 | −0,01 | 0,00 | −0,14 | −0,01 |
+| 20 | 0,00 | +0,02 | −0,05 | −0,28 |
+| 25 | +0,02 | +0,12 | +0,20 | −0,37 |
+
+Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
+
+- **À 45°**, le ris coûte de la vitesse par petit temps, puis ne change rien de mesurable de 15 à 25 nœuds. Il réduit la gîte de 2 à 4° entre 12 et 25 nœuds.
+- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés.
+- **À 135°**, il n'apporte rien. Les écarts y sont irréguliers, car la vitesse dépend du calage du bateau sur les vagues.
+- **Incertitude** : au banc d'essai, à 45° et 25 nœuds, l'écart va de −0,37 à +0,24 nœud selon que la drisse n'avance pas du tout le creux, ou autant qu'un cunningham à fond. L'effet du ris sur la vitesse dépend donc d'une valeur estimée.
+
+Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle laissait agir le cunningham par erreur.
+
+**Ordre prévu** : physique (faite), manœuvre, modèle 3D, interface, validation.
+
+## 7. Décisions à prendre
+
+1. Valider chaque étape du ris, l'une après l'autre.
+2. Activer GitHub Pages pour rendre le jeu jouable en ligne, ou suspendre la publication automatique ?
+3. Le jeu restera-t-il gratuit et non commercial ? Le service météo envisagé (Open-Meteo) n'est gratuit que dans ce cas.
+4. Ordinateur d'abord, avec un mode mobile simplifié ?
+5. Spi Ouest-France : des parcours inspirés de l'épreuve, sans logo ni nom de sponsor ?
+6. Le dépôt est public et sans licence : en choisir une ?
+
+Les points 3 à 5 ont été proposés dans le plan de départ ; je n'y ai pas encore répondu précisément.
+
+**À prévoir** : les données ouvertes de courant ont une maille de 2 km, trop large pour les passages étroits du Golfe du Morbihan. Il faudra un modèle local, annoncé comme estimé.

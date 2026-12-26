@@ -1,6 +1,7 @@
 // Forces du vent. Chaque voile est coupée en trois tranches, chacune avec son vent, son angle et son creux.
 import { J80 } from '../../data/j80.js';
 import { DEG, clamp, smoothstep, table } from '../util.js';
+import { reefedMain } from './reef.js';
 import { idealAngle, jibSheeting, shapeJib, shapeMain } from './shape.js';
 
 const { main: M, jib: F, sails: S, windage: W } = J80;
@@ -11,6 +12,8 @@ const strips = (sail, base, chordAt) => sail.shares.map((share, i) => {
   return { area: sail.area * share, z, level: sail.levels[i], chord: chordAt(sail.levels[i]), wind: (z / 10) ** S.gradient };
 });
 const MAIN = strips(M, M.boomHeight, (h) => M.foot * (1 - 0.8 * h));
+const SAIL = MAIN.map((s) => ({ ...s })); // la grand-voile du moment, ris compris
+const rig = { area: M.area, span: 1 };
 const JIB = strips(F, F.tackHeight, (h) => F.foot * (1 - h));
 const FULL_LIFT = S.lift[0] + S.lift[1] * 0.13;
 const JIB_RAKE = F.x - M.x; // le guindant du foc recule jusqu'au mât
@@ -43,7 +46,11 @@ export function sailForces(b, wx, wy, ug, vg) {
   const { main, jib, items, sum } = work;
   const cosHeel = Math.cos(b.heel);
   const sinHeel = Math.sin(b.heel);
-  shapeMain(b.trim, b.aws, main);
+  shapeMain(b.trim, b.aws, main, b.reef);
+  const reefing = b.reef.drop > 0;
+  if (reefing) reefedMain(b.reef.drop, MAIN, SAIL, rig);
+  const mainArea = reefing ? rig.area : M.area;
+  const height = reefing ? S.effectiveHeight * rig.span : S.effectiveHeight;
   shapeJib(b.trim, b.aws, jib);
   const jibOpen = jibSheeting(b.trim);
   const lee = -b.boom * b.side; // ouverture de la bôme sous le vent
@@ -56,7 +63,7 @@ export function sailForces(b, wx, wy, ug, vg) {
   for (let i = 0; i < 6; i++) {
     const isJib = i > 2;
     const j = i % 3;
-    const st = isJib ? JIB[j] : MAIN[j];
+    const st = isJib ? JIB[j] : reefing ? SAIL[j] : MAIN[j];
     const o = items[i];
     const angle = isJib ? jibOpen + jib.twist * st.level : lee + main.twist * st.level;
     const c = st.chord * (isJib ? F.center : M.center);
@@ -74,6 +81,11 @@ export function sailForces(b, wx, wy, ug, vg) {
     const near = 1 - smoothstep(60 * DEG, 100 * DEG, beta); // les deux voiles ne s'influencent qu'aux allures serrées
     const shift = (isJib ? S.upwash * mainLoad : -S.downwash * jibLoad) * near * DEG;
     section(o, clamp(beta + shift - angle, 0, Math.PI), isJib ? jib.camber[j] : main.camber[j], isJib ? jib.draft : main.draft, isJib ? F : M);
+    if (!isJib && main.slack > 0) { // toile mal tenue : elle bat, porte moins et freine
+      o.cl *= 1 - main.slack;
+      o.cd = o.cd * (1 - 0.5 * main.slack) + S.flogging * main.slack;
+      o.luff = Math.max(o.luff, main.slack);
+    }
     const load = isJib ? jibLoad * table(F.blanket, beta / DEG) : mainLoad;
     o.cl *= load;
     o.cd = o.cd * load + (1 - load) * (isJib && jibLoad === 1 ? 0.02 : 0.08);
@@ -84,7 +96,7 @@ export function sailForces(b, wx, wy, ug, vg) {
   }
   // Traînée induite : le gréement entier se comporte comme une seule aile.
   const mean = area > 0 ? lift / area : 0;
-  const induced = (mean * (M.area + F.area)) / (Math.PI * S.effectiveHeight ** 2);
+  const induced = (mean * (mainArea + F.area)) / (Math.PI * height ** 2);
 
   // Hors du près, la portance n'est plus la mesure de la puissance : la correction s'efface.
   const close = 1 - smoothstep(60 * DEG, 100 * DEG, Math.abs(b.awa));

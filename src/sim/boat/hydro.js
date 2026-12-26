@@ -2,7 +2,7 @@
 import { J80 } from '../../data/j80.js';
 import { DEG, clamp, smoothstep, table } from '../util.js';
 
-const { hull: H, keel: K, rudder: R, crew: C } = J80;
+const { hull: H, keel: K, rudder: R, crew: C, reef: REEF } = J80;
 export const RHO = 1025; // eau de mer (kg/m³)
 export const G = 9.81;
 const NU = 1.19e-6; // viscosité de l'eau de mer à 15 °C (m²/s)
@@ -122,5 +122,7 @@ export function waterForces(b, u, v) {
   return out;
 }
 
-/** Moment de l'équipage (N·m, positif vers tribord). */
-export const crewMoment = (side, heel) => C.mass * G * C.arm * clamp(side, -1, 1) * Math.cos(heel);
+/** Moment de l'équipage (N·m, positif vers tribord). `mate` : l'équipier du ris, 0 au rappel, 1 debout au mât. */
+export const crewMoment = (side, heel, mate = 0) =>
+  C.mass * G * C.arm * clamp(side, -1, 1) * Math.cos(heel)
+  - mate * REEF.mateMass * G * (C.arm * clamp(side, -1, 1) * Math.cos(heel) - (REEF.mateHeight - C.height) * Math.sin(heel));

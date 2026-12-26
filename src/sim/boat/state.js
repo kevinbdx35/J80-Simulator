@@ -1,4 +1,5 @@
 // État et commandes du bateau. Angles en radians, vitesses en m/s, positions en mètres.
+import { createReef } from './reef.js';
 
 /** Commandes, de 0 (largué) à 1 (à fond), sauf mention. Les valeurs de départ conviennent au près par brise moyenne. */
 export const createControls = (over = {}) => ({
@@ -12,6 +13,11 @@ export const createControls = (over = {}) => ({
   backstay: 0.35,
   jibSheet: 0.9,
   jibCar: 0.4, // 0 avancé, 1 reculé
+  // Ordres du ris (reef.js) : place de l'équipier (1 au mât), descente de drisse (m), œillet croché (0 ou 1), bosse reprise (m).
+  mate: 0,
+  halyard: 0,
+  tackHook: 0,
+  reefLine: 0,
   ...over,
 });
 
@@ -27,6 +33,7 @@ export function createBoat(over = {}) {
     crewSide: 0, // place de l'équipage : -1 bâbord, 1 tribord
     trim: Object.fromEntries(TRIMS.map((k) => [k, c[k]])), // réglages réellement atteints
     side: 1, // bord d'où vient le vent dans les voiles : 1 tribord, -1 bâbord
+    reef: createReef(), // état réel du ris (reef.js)
     boom: 0, // angle de bôme, positif vers tribord
     jibSide: 1, // bord du vent pour lequel le foc est bordé, -1 à 1
     // Mesures, remises à jour à chaque pas.

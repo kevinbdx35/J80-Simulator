@@ -3,6 +3,7 @@ import { J80 } from '../../data/j80.js';
 import { DEG, approach, clamp, wrap } from '../util.js';
 import { sailForces } from './aero.js';
 import { G, MASS, RHO, crewMoment, righting, waterForces } from './hydro.js';
+import { stepReef } from './reef.js';
 import { boomLimit } from './shape.js';
 import { TRIMS } from './state.js';
 
@@ -17,6 +18,7 @@ function handle(b, c, dt) {
   b.rudder = approach(b.rudder, clamp(c.helm, -1, 1) * R.maxAngle * DEG, R.rate * DEG * dt);
   for (const k of TRIMS) b.trim[k] = approach(b.trim[k], clamp(c[k], k === 'traveller' ? -1 : 0, 1), T.rates[k] * dt);
   b.crewSide = approach(b.crewSide, clamp(c.crew, -1, 1) * b.side, C.rate * dt);
+  stepReef(b.reef, c, dt);
 }
 
 /** Le vent choisit le bord : virement quand il passe l'étrave, empannage quand il passe l'arrière. */
@@ -62,7 +64,7 @@ export function stepBoat(b, c, { wind, current = STILL, sea = CALM }, dt, emit =
   const shock = S.addedResistance * RHO * G * ((H.beam * H.beam) / H.waterline) * sea.head * 2 * clamp(b.u / 2, -1, 1);
   const x = air.x + water.x - MASS * G * sea.ahead - shock;
   const y = air.y + water.y - MASS * G * sea.abeam * S.rollCoupling;
-  const k = air.k + water.k + righting(b.heel + S.rollCoupling * Math.atan(sea.abeam)) + crewMoment(b.crewSide, b.heel);
+  const k = air.k + water.k + righting(b.heel + S.rollCoupling * Math.atan(sea.abeam)) + crewMoment(b.crewSide, b.heel, b.reef.mate);
   const n = air.n + water.n;
 
   b.u += (x / M_SURGE + (M_SWAY / M_SURGE) * b.v * b.r) * dt;

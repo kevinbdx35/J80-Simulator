@@ -1,8 +1,9 @@
 // Des réglages à la forme des voiles : ouverture, vrillage, creux et position du creux. Aucun effet direct sur les forces.
 import { J80 } from '../../data/j80.js';
 import { DEG, clamp, lerp, smoothstep } from '../util.js';
+import { sailHold } from './reef.js';
 
-const { main: M, jib: F, trim: T, sails: S } = J80;
+const { main: M, jib: F, trim: T, sails: S, reef: R } = J80;
 
 /** Angle de bôme permis par l'écoute et le chariot (rad, positif sous le vent). */
 export function boomLimit(t) {
@@ -20,16 +21,24 @@ export function sheetFor(angle, traveller) {
 /** L'écoute ne tire la chute vers le bas que bôme au-dessus du rail ; ensuite, seul le hale-bas la tient. */
 export const leechTension = (t) => Math.max(smoothstep(0.55, 1, t.mainSheet), 0.88 * t.vang);
 
-/** Remplit `out` : angle de chaque tranche sous le vent de la bôme, creux et recul du creux. */
-export function shapeMain(t, aws, out) {
-  const { closed, sheet, backstay, cunningham } = T.twist;
-  out.twist = (closed + sheet * (1 - leechTension(t)) + backstay * t.backstay + cunningham * t.cunningham) * DEG;
+const hold = {};
+
+/** Remplit `out` : angle de chaque tranche sous le vent de la bôme, creux, recul du creux et toile qui bat. `reef` : état du ris. */
+export function shapeMain(t, aws, out, reef) {
+  const { luff, leech, seat, tension, slack } = sailHold(reef, hold);
+  const outhaul = lerp(t.outhaul, 1, seat); // ris pris, l'œillet plaqué sur la bôme remplace la bordure : bas presque plat
+  // La commande de cunningham n'agit plus sous ris ; la drisse étarquée tend le guindant à sa place.
+  const cunningham = t.cunningham * (1 - seat) + R.luffTension * tension;
+  const { closed, sheet, backstay, cunningham: downhaul } = T.twist;
+  out.twist = (closed + sheet * (1 - leechTension(t) * (1 - leech)) + backstay * t.backstay + downhaul * cunningham + R.bagTwist * leech) * DEG;
   const c = M.camber;
-  out.camber[0] = lerp(...c.low, clamp(0.85 * t.outhaul + 0.15 * t.vang, 0, 1));
-  out.camber[1] = lerp(...c.mid, clamp(0.8 * t.backstay + 0.1 * t.outhaul + 0.1 * t.cunningham, 0, 1));
-  out.camber[2] = lerp(...c.top, clamp(0.9 * t.backstay + 0.1 * t.cunningham, 0, 1));
+  out.camber[0] = lerp(...c.low, clamp(0.85 * outhaul + 0.15 * t.vang, 0, 1));
+  out.camber[1] = lerp(...c.mid, clamp(0.8 * t.backstay + 0.1 * outhaul + 0.1 * cunningham, 0, 1));
+  out.camber[2] = lerp(...c.top, clamp(0.9 * t.backstay + 0.1 * cunningham, 0, 1));
+  for (let i = 0; i < 3; i++) out.camber[i] += R.bagCamber[0] * luff + R.bagCamber[1] * leech;
   // Le vent chasse le creux vers la chute ; le cunningham le ramène vers le mât.
-  out.draft = S.draftPosition + S.draftBlown * aws * aws - 0.13 * t.cunningham + 0.02 * t.backstay;
+  out.draft = S.draftPosition + S.draftBlown * aws * aws - 0.13 * cunningham + 0.02 * t.backstay + R.bagDraft * luff;
+  out.slack = slack;
   return out;
 }
 

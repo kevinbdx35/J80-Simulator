@@ -29,7 +29,7 @@ export const verified = {
   winch: [0.72, 1.19],
   stanchions: [-1.16, 0.29, 1.79],
   // Largeurs de la grand-voile [part du guindant, corde] et du foc : certificat ORC.
-  main: { luff: J80.main.luff, girths: [[0, 3.81], [0.25, 3.24], [0.5, 2.48], [0.75, 1.45], [0.875, 0.79], [1, 0.16]] },
+  main: { luff: J80.main.luff, girths: J80.main.girths },
   jib: { luff: J80.jib.luff, girths: [[0, 2.95], [0.5, 1.48], [1, 0.05]] },
 };
 

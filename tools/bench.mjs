@@ -14,11 +14,15 @@ export function referenceSea(tws, twa) {
   return { heave: 0, ahead: 0, abeam: 0, u: 0, v: 0, energy: 0, head };
 }
 
-/** `calm` : eau plate au lieu de la mer de référence. @returns moyenne des dernières secondes : {speed (nœuds), heel, leeway, helm (degrés), vmg, state, controls} */
-export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average = 8, tweak = null, u = 2.5, env = {}, calm = false, step = STEP }) {
+/** `reef` : état du ris (reef.js), tenu tel quel. `calm` : eau plate au lieu de la mer de référence. @returns moyenne des dernières secondes : {speed (nœuds), heel, leeway, helm (degrés), vmg, state, controls} */
+export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average = 8, tweak = null, u = 2.5, env = {}, calm = false, reef = null, step = STEP }) {
   const b = createBoat({ heading: -twa * DEG, u, crewSide: 1 });
   const c = createControls(trim ?? {});
   if (trim) for (const k of Object.keys(b.trim)) b.trim[k] = c[k];
+  if (reef) {
+    Object.assign(b.reef, reef);
+    Object.assign(c, { mate: reef.mate, halyard: reef.drop, tackHook: +reef.hooked, reefLine: reef.line });
+  }
   const wind = { speed: tws * KNOT, dir: 0 };
   const sea = calm ? undefined : referenceSea(tws, Math.abs(twa));
   const sum = { speed: 0, heel: 0, leeway: 0, helm: 0, n: 0 };
