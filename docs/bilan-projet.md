@@ -131,7 +131,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
 - **À 45°**, le ris coûte de la vitesse par petit temps, puis ne change rien de mesurable de 15 à 25 nœuds. Il réduit la gîte de 2 à 4° entre 12 et 25 nœuds.
-- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés.
+- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés. **À 90° et 25 nœuds, ce gain n'est pas démontré** : il vient d'une tension de guindant estimée, et la pleine surface n'a pas été comparée avec son meilleur réglage de cunningham.
 - **À 135°**, il n'apporte rien. Les écarts y sont irréguliers, car la vitesse dépend du calage du bateau sur les vagues.
 - **Incertitude** : au banc d'essai, à 45° et 25 nœuds, l'écart va de −0,37 à +0,24 nœud selon que la drisse n'avance pas du tout le creux, ou autant qu'un cunningham à fond. L'effet du ris sur la vitesse dépend donc d'une valeur estimée.
 
@@ -142,6 +142,13 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 **Haubans** : ni la voile, entière ou réduite, ni la bôme ne les traversent plus.
 
 **Ordre prévu** : physique, manœuvre et modèle 3D (faits), butée de bôme, interface, validation.
+
+**Améliorations futures, non codées**
+
+- Équipage automatique trop parfait : lui donner un délai et une vitesse de réaction.
+- Réglage automatique perfectible à 100° et 120°.
+- Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
+- Voiles immergées calculées comme si elles étaient dans l'air.
 
 ## 7. Décisions à prendre
 
