@@ -5,17 +5,17 @@ import { sailHold } from './reef.js';
 
 const { main: M, jib: F, trim: T, sails: S, reef: R } = J80;
 
-/** Angle de bôme permis par l'écoute et le chariot (rad, positif sous le vent). */
+/** Angle de bôme permis par l'écoute et le chariot (rad, positif sous le vent), avant la butée des haubans (rig.js). */
 export function boomLimit(t) {
-  const open = T.boomMax * DEG * (1 - t.mainSheet) ** 1.6;
+  const open = T.sheetOpen * DEG * (1 - t.mainSheet) ** 1.6;
   const car = Math.asin((T.travellerThrow * t.traveller) / T.travellerRadius);
-  return clamp(open - car, -0.09, T.boomMax * DEG);
+  return clamp(open - car, -0.09, T.sheetOpen * DEG);
 }
 
 /** Réglage d'écoute qui donne un angle de bôme voulu, chariot inchangé. */
 export function sheetFor(angle, traveller) {
   const car = Math.asin((T.travellerThrow * traveller) / T.travellerRadius);
-  return 1 - (clamp(angle + car, 0, T.boomMax * DEG) / (T.boomMax * DEG)) ** (1 / 1.6);
+  return 1 - (clamp(angle + car, 0, T.sheetOpen * DEG) / (T.sheetOpen * DEG)) ** (1 / 1.6);
 }
 
 /** L'écoute ne tire la chute vers le bas que bôme au-dessus du rail ; ensuite, seul le hale-bas la tient. */

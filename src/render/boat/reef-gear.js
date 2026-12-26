@@ -1,6 +1,7 @@
 // Ris : toile ferlée sur la bôme et accastillage. Tout est placé d'après l'état du simulateur ; aucune horloge ici.
 import * as THREE from 'three';
 import { DEG, clamp, smoothstep } from '../../sim/util.js';
+import { BOOM_TOUCH } from '../../sim/boat/rig.js';
 import { J80 } from '../../data/j80.js';
 import { approximate as A, verified as V } from './dimensions.js';
 import { mastAt } from './model.js';
@@ -86,7 +87,7 @@ export class ReefGear {
     const boomAt = (along, side, out) => {
       const k = along / V.boom.length;
       const top = V.mast.foot + V.boom.height;
-      return out.set(Math.sin(b.boom) * along + Math.cos(b.boom) * side, top - V.boom.drop * k, V.mast.z + 0.06 + Math.cos(b.boom) * along - Math.sin(b.boom) * side);
+      return out.set(Math.sin(b.boom) * along + Math.cos(b.boom) * side, top - V.boom.drop * k, V.mast.z + A.gooseneckBack + Math.cos(b.boom) * along - Math.sin(b.boom) * side);
     };
 
     this.stretch(this.halyard, at(rows, 0, this.from), this.top, 0.004 * show);
@@ -113,8 +114,9 @@ export class ReefGear {
   drawBundle({ boom, reef: r }, p, cols) {
     const q = this.bundle.geometry.attributes.position;
     const across = [Math.cos(boom), -Math.sin(boom)];
-    // Bôme débordée, le boudin sous le vent s'aplatit contre les haubans.
-    const pressed = 1 - 0.85 * smoothstep(40 * DEG, 60 * DEG, Math.abs(boom));
+    // Bôme débordée, les haubans aplatissent le boudin sous le vent et repoussent le tout au vent.
+    const push = smoothstep(40 * DEG, BOOM_TOUCH, Math.abs(boom));
+    const pressed = 1 - 0.95 * push;
     let n = 0;
     for (const side of [-1, 1]) {
       for (let i = 0; i <= ALONG; i++) {
@@ -122,13 +124,13 @@ export class ReefGear {
         const col = Math.min(Math.floor(s * cols), cols - 1);
         P.fromBufferAttribute(p, col).lerp(Q.fromBufferAttribute(p, col + 1), s * cols - col);
         // Le boudin repose sur la bôme : il ne suit qu'un peu le ventre de la bordure.
-        const belly = P.x * across[0] + (P.z - V.mast.z - 0.06) * across[1];
+        const belly = P.x * across[0] + (P.z - V.mast.z - A.gooseneckBack) * across[1];
         const slip = (0.05 * Math.tanh(belly / 0.05) - belly) * smoothstep(0, 0.12, s);
         const cloth = Math.max(0, r.drop + (r.line - r.drop) * s) / R.height;
         const size = Math.sqrt(cloth) * smoothstep(0, 0.12, s) * smoothstep(0, 0.06, 1 - s);
         const wide = A.bunt[0] * size * (side * boom > 0 ? pressed : 1);
         const high = A.bunt[1] * size;
-        const center = side * (wide * 1.12 + 0.012 * size);
+        const center = side * (wide * 1.12 + 0.012 * size) - Math.sign(boom) * 0.08 * push * size;
         for (let j = 0; j <= AROUND; j++) {
           const a = (j / AROUND) * 2 * Math.PI;
           const fold = 1 - 0.12 * (1 + Math.sin(3 * a + 14 * s * side + 5 * Math.sin(9 * s))) / 2;

@@ -51,11 +51,11 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile).
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris).
 
-**Tests** : 102 sur 102, physique, manœuvre et modèle 3D du ris compris. Compilation réussie.
+**Tests** : 107 sur 107, ris et butée de bôme compris. Compilation réussie.
 
-**Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. Au dernier push, tests et compilation ont réussi, mais la publication a échoué parce que Pages n'est pas activé sur le dépôt. Le code est donc sur GitHub, mais le jeu n'est pas jouable en ligne.
+**Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
 ## 4. Ce qui fonctionne
 
@@ -73,7 +73,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 42 documentés, 75 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 55 documentés, 83 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
 **Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18.
 
@@ -82,11 +82,17 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | Vent réel | 45° | Gîte à 45° | 60° | 90° | 135° |
 |---|---|---|---|---|---|
 | 8 | 5,20 | 7° | 5,93 | 6,27 | 4,86 |
-| 12 | 5,96 | 22° | 6,64 | 7,11 | 6,20 |
-| 15 | 6,14 | 25° | 6,82 | 7,54 | 7,09 |
-| 18 | 6,14 | 27° | 6,90 | 7,84 | 7,12 |
-| 20 | 6,05 | 28° | 6,89 | 7,96 | 7,34 |
-| 25 | 5,66 | 30° | 6,69 | 8,04 | 8,26 |
+| 12 | 5,96 | 22° | 6,64 | 7,11 | 6,21 |
+| 15 | 6,14 | 25° | 6,82 | 7,54 | 6,88 |
+| 18 | 6,14 | 27° | 6,90 | 7,84 | 7,08 |
+| 20 | 6,05 | 28° | 6,89 | 7,96 | 7,30 |
+| 25 | 5,66 | 30° | 6,69 | 8,04 | 8,32 |
+
+À 135°, moyenne de six départs : le bateau peut se caler sur une vague, et la vitesse dépend alors du départ.
+
+**Butée de bôme** : la bôme s'arrête contre les haubans à 68,6°, angle calculé depuis les cotes de `j80.js` et non écrit en dur. Il est **estimé**, entre 63 et 72° environ, parce que l'écartement des cadènes, le rayon de la bôme et le recul de son axe le sont ; une mesure sur un vrai bateau peut les remplacer. La bôme ralentit sur les 2,5 derniers degrés (largeur estimée). Aucun paramètre n'a été recalé. Les 33 vitesses publiées ne changent pas et ne valident donc pas cette butée.
+
+**Limite** : l'appui de la voile sur les haubans est dessiné, mais la physique l'ignore : la forme et la force de la voile n'en tiennent pas compte.
 
 **Points faibles connus**
 
@@ -115,12 +121,12 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 | Vent | 45° | 60° | 90° | 135° |
 |---|---|---|---|---|
-| 8 | −0,31 | −0,29 | −0,47 | −0,71 |
-| 12 | −0,05 | −0,08 | −0,27 | −0,47 |
-| 15 | −0,01 | −0,03 | −0,22 | −0,57 |
+| 8 | −0,31 | −0,29 | −0,47 | −0,16 (−0,42 à +0,04) |
+| 12 | −0,05 | −0,08 | −0,27 | −0,38 (−0,43 à −0,33) |
+| 15 | −0,01 | −0,03 | −0,22 | −0,30 (−0,38 à −0,19) |
 | 18 | −0,01 | 0,00 | −0,14 | −0,01 |
-| 20 | 0,00 | +0,02 | −0,05 | −0,28 |
-| 25 | +0,02 | +0,12 | +0,20 | −0,37 |
+| 20 | 0,00 | +0,02 | −0,05 | −0,23 (−0,30 à −0,15) |
+| 25 | +0,02 | +0,12 | +0,20 | −0,44 (−0,46 à −0,42) |
 
 Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
@@ -133,9 +139,9 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 
 **Modèle 3D** : il lit l'état de la physique, sans animation propre. À pleine surface, les voiles sont identiques à celles d'avant. Coulisseaux, œillets, chemin de la bosse et toile ferlée sont **estimés** ; le détail est dans `docs/modele-3d.md`.
 
-**Défaut connu, antérieur au ris** : la grand-voile entière traverse les haubans dès 52° de bôme, et la bôme vers 69°, alors que la physique la laisse aller à 82° (valeur estimée). L'écartement des cadènes est lui aussi estimé, faute de plan.
+**Haubans** : ni la voile, entière ou réduite, ni la bôme ne les traversent plus.
 
-**Ordre prévu** : physique, manœuvre et modèle 3D (faits), correction de la butée de bôme, interface, validation.
+**Ordre prévu** : physique, manœuvre et modèle 3D (faits), butée de bôme, interface, validation.
 
 ## 7. Décisions à prendre
 

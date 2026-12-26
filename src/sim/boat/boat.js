@@ -4,6 +4,7 @@ import { DEG, approach, clamp, wrap } from '../util.js';
 import { sailForces } from './aero.js';
 import { G, MASS, RHO, crewMoment, righting, waterForces } from './hydro.js';
 import { easedTrim, stepReef } from './reef.js';
+import { againstShrouds, withoutShrouds } from './rig.js';
 import { boomLimit } from './shape.js';
 import { TRIMS } from './state.js';
 
@@ -21,6 +22,8 @@ function handle(b, c, dt) {
   stepReef(b.reef, c, dt, b.trim);
 }
 
+const signed = (f, a) => (a < 0 ? -f(-a) : f(a));
+
 /** Le vent choisit le bord : virement quand il passe l'étrave, empannage quand il passe l'arrière. */
 function swing(b, dt, emit) {
   const beta = b.awa * b.side;
@@ -33,7 +36,8 @@ function swing(b, dt, emit) {
   let flow = b.awa * b.side;
   if (flow < -Math.PI / 2) flow += 2 * Math.PI;
   const lee = Math.min(boomLimit(b.trim), Math.max(flow, 0));
-  b.boom = approach(b.boom, -b.side * lee, clamp(0.35 * b.aws, 0.6, 3.5) * dt);
+  const free = approach(signed(withoutShrouds, b.boom), -b.side * lee, clamp(0.35 * b.aws, 0.6, 3.5) * dt);
+  b.boom = signed(againstShrouds, free); // près des haubans, elle ralentit et s'arrête contre eux, sans rebond
   b.jibSide = approach(b.jibSide, b.side, (2 / F.crossTime) * dt);
 }
 

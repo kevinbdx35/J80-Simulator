@@ -3,6 +3,8 @@
 // `approximate` : interprété, faute de cote publiée. Le détail est dans docs/modele-3d.md.
 import { J80 } from '../../data/j80.js';
 
+const G = J80.rig; // cotes du gréement, partagées avec la physique ; leur classement est dans j80.js
+
 /** Place du centre de gravité supposé sur l'axe z du dessin. */
 export const ORIGIN = J80.jib.x - J80.hull.length / 2;
 
@@ -20,11 +22,9 @@ export const verified = {
   rudderHead: [[-4.15, 0.18], [-3.99, 0.6], [-3.86, 0.62], [-3.8, 0.55]],
   cockpit: { front: 0.2, halfWidth: 0.54, floor: 0.37 },
   roof: { front: -2.2, back: 0.2, top: 1.12, halfFront: 0.32, halfBack: 0.63 },
-  mast: { z: -1.035, foot: 1.11, length: 10.3, rake: 0.061, hounds: 9.28, spreaders: [3.41, 6.6] },
-  chainplate: -0.785,
-  spreaderHalf: 0.73,
+  mast: { z: G.mastZ, foot: G.mastFoot, length: G.mastLength, rake: G.mastRake, hounds: G.hounds },
   stay: [0, 0.93, -3.98],
-  boom: { height: 0.934, length: 3.86, drop: 0.2 },
+  boom: { height: G.boomHeight, length: G.boomLength, drop: G.boomDrop },
   traveller: 2.2,
   winch: [0.72, 1.19],
   stanchions: [-1.16, 0.29, 1.79],
@@ -40,6 +40,9 @@ export const approximate = {
   bulb: [[0.45, -1.41, -1.35, 0.12], [0.38, -1.47, -1.3, 0.55], [0.2, -1.5, -1.26, 0.93], [-0.05, -1.5, -1.24, 1], [-0.27, -1.49, -1.24, 0.87], [-0.55, -1.47, -1.355, 0.47], [-0.79, -1.452, -1.446, 0.03]],
   bulbHalf: J80.keel.bulbWidth / 2,
   tiller: 1.28,
+  boomRadius: G.boomRadius,
+  gooseneckBack: G.gooseneckBack,
+  clothGap: 4.7, // degrés entre la toile appuyée et le plan des haubans : place pour le creux entre deux points du maillage
   bunt: [0.085, 0.065], // demi-largeur et demi-hauteur de chaque boudin de toile, ris pris
   reefLineAlong: 3.62, // retour de bosse le long de la bôme, un peu en arrière de l'œillet pour tendre la bordure
 };

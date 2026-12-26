@@ -1,6 +1,8 @@
 // Géométrie du J/80, quillard à quille fixe lestée. Toutes les cotes viennent de dimensions.js.
 // Reprise du modèle J/80 de Voiles de Quiberon, recalée sur les plans du chantier.
 import * as THREE from 'three';
+import { J80 } from '../../data/j80.js';
+import { mastPoint, shrouds } from '../../sim/boat/rig.js';
 import { lerp } from '../../sim/util.js';
 import { Builder, cap, loft } from '../geometry.js';
 import { ORIGIN, approximate as A, verified as V } from './dimensions.js';
@@ -111,7 +113,7 @@ const roofRing = ([z, w, y0, y1]) => Array.from({ length: 19 }, (_, i) => {
 const R = V.roof;
 const ROOF = [[R.front - 0.06, 0.24, 0.84, 0.86], [R.front + 0.06, R.halfFront, 0.79, 0.92], [-1.8, 0.4, 0.76, 1.03], [-1.2, 0.49, 0.74, 1.1], [-0.6, 0.56, 0.72, R.top], [R.back, R.halfBack, 0.7, R.top]];
 
-export const mastAt = (h, x = 0) => [x, M.foot + h * Math.cos(M.rake), M.z + h * Math.sin(M.rake)];
+export const mastAt = (h, x = 0) => mastPoint(J80.rig, h, x);
 
 function interiorGeometry() {
   const b = new Builder();
@@ -161,15 +163,12 @@ function interiorGeometry() {
     b.add(new THREE.BoxGeometry(0.035, 0.022, 0.65), BLACK, { pos: [s * 0.66, sheer(-0.65) + 0.045, -0.65], rot: [0, s * 0.13, 0] });
     b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 12), BLACK, { pos: [s * 0.98, sheer(2.9) + 0.07, 2.9], rot: [0, 0, Math.PI / 2] });
     // Haubans, deux étages de barres de flèche, pataras en patte d'oie.
-    const chain = [s * 1.03, sheer(V.chainplate) + 0.02, V.chainplate];
-    const tips = [[M.spreaders[0], V.spreaderHalf], [M.spreaders[1], 0.52]].map(([h, w]) => { const p = mastAt(h, s * w); p[2] += w * 0.35; return p; });
-    b.rod(chain, tips[0], 0.006, STEEL, 0.006, 5);
-    b.rod(tips[0], tips[1], 0.005, STEEL, 0.005, 5);
-    b.rod(tips[1], mastAt(M.hounds), 0.005, STEEL, 0.005, 5);
-    b.rod(tips[0], mastAt(M.spreaders[1] - 0.05), 0.004, STEEL, 0.004, 5);
-    b.rod([s * 0.98, chain[1], V.chainplate + 0.04], mastAt(M.spreaders[0] - 0.05), 0.005, STEEL, 0.005, 5);
+    const w = shrouds(J80.rig, s);
+    b.rod(...w.upper, 0.006, STEEL, 0.006, 5);
+    for (const l of [w.middle, w.top, w.lower]) b.rod(...l, 0.005, STEEL, 0.005, 5);
+    b.rod(...w.diagonal, 0.004, STEEL, 0.004, 5);
     b.rod([s * 0.7, sheer(3.9) + 0.02, 3.92], [0, 3.1, 3.4], 0.004, STEEL, 0.004, 5);
-    for (const [i, h] of M.spreaders.entries()) b.rod(mastAt(h), tips[i], 0.02, STEEL, 0.012, 8);
+    for (const l of w.spreaders) b.rod(...l, 0.02, STEEL, 0.012, 8);
   }
   b.rod([0, 3.1, 3.4], mastAt(M.length), 0.005, STEEL, 0.005, 5);
   // Étai et tambour d'enrouleur.
@@ -244,7 +243,7 @@ function mastGeometry() {
 function boomGeometry() {
   const b = new Builder();
   const L = V.boom.length;
-  b.rod([0, 0, 0.05], [0, -V.boom.drop, L], 0.05, ALU, 0.05, 14);
+  b.rod([0, 0, 0.05], [0, -V.boom.drop, L], A.boomRadius, ALU, A.boomRadius, 14);
   b.add(new THREE.BoxGeometry(0.07, 0.12, 0.05), GREY, { pos: [0, -V.boom.drop, L] });
   b.rod([0, -0.8, 0.06], [0, -0.08, 1.05], 0.018, STEEL, 0.014, 8); // hale-bas
   return b.build();

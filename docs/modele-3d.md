@@ -25,7 +25,7 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Quille** : épaisseur du voile (10 % de la corde), largeur (0,30 m) et section du bulbe.
 - **Safran** : épaisseur. **Barre franche** : longueur et cintre.
 - **Cockpit** : hauteur des hiloires, arrière ouvert ; le plan ne tranche pas.
-- **Accastillage** : tailles et formes simplifiées, balcons et filières compris. Largeur du second étage de barres de flèche.
+- **Accastillage** : tailles et formes simplifiées, balcons et filières compris. Largeur du second étage de barres de flèche, écartement des cadènes.
 - **Couleurs** : choisies.
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
 - **Bout-dehors** : montré rentré ; il servira au spi, à l'étape 4.
@@ -39,8 +39,11 @@ Le dessin lit `b.reef`, l'état de la physique : aucune horloge ni animation pro
 - **Absent** : garcettes, faute de source ; équipier au mât.
 - **Montrés seulement sous ris** : balancine, drisse, bosse, œillets, crochet, pour ne pas changer l'aspect de la pleine surface.
 
-### Défauts connus, antérieurs au ris
+## Haubans et bôme
 
-- La grand-voile entière traverse haubans et barres de flèche à partir de 52° de bôme.
-- La bôme elle-même traverse le bas-hauban vers 69°, alors que la physique la laisse aller à 82° (valeur estimée).
-- Sous ris, la toile s'appuie sur les haubans : rien ne les traverse jusqu'à 70° de bôme. Au-delà, il reste le bas de la voile, là où la bôme les traverse déjà.
+Les cotes du gréement sont dans `src/data/j80.js`, groupe `rig`. La physique et le dessin lisent les mêmes, par `src/sim/boat/rig.js`.
+
+- **Documenté** : cadènes, position avant-arrière et hauteur ; barres de flèche basses ; vit-de-mulet, longueur et pente de la bôme.
+- **Estimé, à mesurer** : écartement des cadènes (1,03 et 0,98 m de l'axe), rayon de la bôme, recul de son axe de rotation, attache basse du bas-hauban.
+- **Écart non expliqué** : le bas-hauban dessiné mesure 3,82 m, contre 3,52 m au manuel. Effet sur l'angle de contact : 0,2° au plus.
+- La voile s'appuie sur les haubans, dans le dessin seulement. Ni elle ni la bôme ne les traversent, jusqu'à la butée.

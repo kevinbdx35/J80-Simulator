@@ -1,6 +1,7 @@
 // Aides facultatives : barre automatique, réglage automatique et manœuvres. Elles n'agissent que sur les commandes.
 import { J80 } from '../../data/j80.js';
 import { DEG, KNOT, clamp, smoothstep, wrap } from '../util.js';
+import { BOOM_STOP, BOOM_TOUCH } from './rig.js';
 import { idealAngle, jibSheetFor, sheetFor } from './shape.js';
 
 const { sails: S, jib: F, rudder: R } = J80;
@@ -31,7 +32,8 @@ export function autoTrim(b, c, dt) {
   const main = beta - S.downwash * DEG * near - idealAngle(0.105) - b.main.twist * 0.33 + over * 7 * DEG;
   const jib = beta + S.upwash * DEG * near - idealAngle(0.12) - b.jib.twist * 0.3 + over * 3 * DEG;
   const k = 1 - Math.exp(-2.5 * dt);
-  c.mainSheet += (sheetFor(Math.max(main, 0), c.traveller) - c.mainSheet) * k;
+  const widest = Math.abs(b.boom) > BOOM_TOUCH ? BOOM_STOP : Infinity; // bôme contre les haubans : inutile de choquer plus
+  c.mainSheet += (sheetFor(clamp(main, 0, widest), c.traveller) - c.mainSheet) * k;
   c.jibSheet += (jibSheetFor(clamp(jib, F.sheeting[0] * DEG, 1.2)) - c.jibSheet) * k;
 }
 

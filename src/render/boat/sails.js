@@ -1,17 +1,19 @@
 // Voiles : la surface suit la forme calculée par le simulateur (ouverture, vrillage, creux), au même réglage.
 import * as THREE from 'three';
-import { DEG, clamp, lerp, smoothstep } from '../../sim/util.js';
+import { DEG, clamp, lerp } from '../../sim/util.js';
+import { J80 } from '../../data/j80.js';
+import { shroudPlane } from '../../sim/boat/rig.js';
 import { sailHold } from '../../sim/boat/reef.js';
 import { jibSheeting, shapeJib, shapeMain } from '../../sim/boat/shape.js';
-import { verified as V } from './dimensions.js';
+import { approximate as A, verified as V } from './dimensions.js';
 import { mastAt } from './model.js';
 import { ReefGear } from './reef-gear.js';
 
 const ROWS = 14;
 const POCKET = 4; // sous ris, rangées par poche de guindant : la grille est quatre fois plus fine
 const COLS = 10;
-/** Haubans et barres de flèche d'un bord tiennent presque dans un plan passant par le mât, à 70° de l'axe ; la toile s'y appuie un peu avant. */
-const SHROUDS = 66 * DEG;
+/** Haubans et barres de flèche d'un bord tiennent presque dans un plan passant par le mât ; la toile s'y appuie un peu avant. */
+const SHROUDS = shroudPlane(J80.rig) - A.clothGap * DEG;
 
 const width = (girths, h) => {
   let i = 1;
@@ -46,7 +48,7 @@ function grid(rows) {
 }
 
 /** @param luffAt h → [x, y, z], @param angle h → ouverture vers tribord (rad), @param lee côté sous le vent, -1 à 1 */
-function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop, reef = null) {
+function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop, boom = null, reef = null) {
   const p = geometry.attributes.position;
   const rows = p.count / (COLS + 1) - 1;
   let n = 0;
@@ -58,7 +60,7 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
     // Guindant mou : il fait des poches entre les coulisseaux, tous les 0,6 m environ.
     const sag = reef ? 0.13 * reef.loose * Math.sin((Math.PI * i) / POCKET) ** 2 : 0;
     // La bordure suit la bôme, même au-delà des haubans ; la voile les rejoint peu à peu en montant.
-    const rest = reef ? lerp(reef.foot, SHROUDS, Math.min(1, h / 0.6)) : 0;
+    const rest = boom === null ? 0 : lerp(Math.max(SHROUDS, boom + 2 * DEG), SHROUDS, Math.min(1, h / 0.6));
     const a = angle(h);
     const sin = Math.sin(a);
     const cos = Math.cos(a);
@@ -70,11 +72,11 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
       const run = s * c + sag * (1 - s) ** 3;
       let across = sin * run + cos * out;
       let aft = cos * run - sin * out;
-      if (reef) {
+      if (boom !== null) { // appui sur les haubans : dessin seulement, la physique l'ignore
         const past = Math.abs(across) * Math.cos(rest) - (aft + 0.08) * Math.sin(rest);
         if (past > 0) {
-          across -= Math.sign(across) * past * Math.cos(rest) * reef.rest;
-          aft += past * Math.sin(rest) * reef.rest;
+          across -= Math.sign(across) * past * Math.cos(rest);
+          aft += past * Math.sin(rest);
         }
         // Contre le mât, la toile en fait le tour.
         const near = Math.hypot(across / 0.05, (aft + 0.08) / 0.078) || 1;
@@ -100,7 +102,7 @@ export class Sails {
     this.shape = { camber: [0, 0, 0] };
     this.gear = new ReefGear(material);
     this.hold = {};
-    this.reef = { span: 1, cloth: 0, loose: 0, rest: 0, foot: SHROUDS };
+    this.reef = { span: 1, cloth: 0, loose: 0 };
     const foot = V.boom.height + 0.05;
     const luff = mastAt(foot);
     const head = mastAt(foot + V.main.luff);
@@ -123,13 +125,11 @@ export class Sails {
     this.reef.span = (L - b.reef.drop) / L;
     this.reef.cloth = b.reef.line / L;
     this.reef.loose = sailHold(b.reef, this.hold).luff;
-    this.reef.rest = smoothstep(0, 0.3, b.reef.drop);
-    this.reef.foot = Math.max(SHROUDS, Math.abs(b.boom) + 2 * DEG);
     // La bordure raccourcie suit la pente de la bôme.
     const slope = V.boom.drop * (width(V.main.girths, this.reef.cloth) / V.main.girths[0][1]);
     const reefing = b.reef.drop > 0;
     this.main.geometry = reefing ? this.reefed : this.whole;
-    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, slope, reefing ? this.reef : null);
+    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, slope, Math.abs(b.boom), reefing ? this.reef : null);
     this.gear.update(b, this.main.geometry, ROWS * POCKET, COLS);
     const f = shapeJib(b.trim, b.aws, this.shape);
     const sheeting = jibSheeting(b.trim);

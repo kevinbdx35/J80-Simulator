@@ -1,6 +1,6 @@
 // Affiche un bateau du simulateur. Lecture seule.
 import * as THREE from 'three';
-import { ORIGIN, verified as V } from './dimensions.js';
+import { ORIGIN, approximate as A, verified as V } from './dimensions.js';
 import { RUDDER_Z, j80Geometry } from './model.js';
 import { Sails } from './sails.js';
 
@@ -28,7 +28,7 @@ export class BoatView {
     mast.position.set(0, V.mast.foot, V.mast.z);
     mast.rotation.x = V.mast.rake;
     this.boom = add(g.boom);
-    this.boom.position.set(0, V.mast.foot + V.boom.height, V.mast.z + 0.06);
+    this.boom.position.set(0, V.mast.foot + V.boom.height, V.mast.z + A.gooseneckBack);
     // Bouche le cockpit pour la mer seulement : dessiné après le bateau, avant l'eau, sans couleur.
     const lid = new THREE.Mesh(g.lid, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }));
     lid.renderOrder = -1;

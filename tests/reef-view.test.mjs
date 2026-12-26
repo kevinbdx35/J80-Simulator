@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { J80 } from '../src/data/j80.js';
-import { verified as V } from '../src/render/boat/dimensions.js';
+import { approximate as A, verified as V } from '../src/render/boat/dimensions.js';
 import { mastAt } from '../src/render/boat/model.js';
 import { Sails } from '../src/render/boat/sails.js';
+import { BOOM_STOP, shrouds } from '../src/sim/boat/rig.js';
 import { createReef, stepReef } from '../src/sim/boat/reef.js';
 import { nextStep } from '../src/sim/boat/reefing.js';
 import { createBoat, createControls } from '../src/sim/boat/state.js';
@@ -29,6 +30,7 @@ function boat(reef, side = 1, open = 10, luff = 0) {
   return b;
 }
 const COLS = 10;
+const STOP = BOOM_STOP / DEG;
 const point = (g, i) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, i);
 /** Sommet de la grand-voile à la part `h` de sa hauteur ; la grille est plus fine sous ris. */
 const at = (s, h, col = 0) => point(s.main.geometry, Math.round(h * (s.main.geometry.attributes.position.count / (COLS + 1) - 1)) * (COLS + 1) + col);
@@ -43,10 +45,8 @@ function area(g) {
 
 // Gréement dormant du bord `s`, tel que le modèle le dessine.
 function rigging(s) {
-  const M = V.mast;
-  const [low, high] = [[M.spreaders[0], V.spreaderHalf], [M.spreaders[1], 0.52]].map(([h, w]) => { const p = mastAt(h, s * w); p[2] += w * 0.35; return p; });
-  const chain = [s * 1.03, 0.78, V.chainplate];
-  return [[chain, low], [low, high], [high, mastAt(M.hounds)], [low, mastAt(M.spreaders[1] - 0.05)], [[s * 0.98, 0.78, V.chainplate + 0.04], mastAt(M.spreaders[0] - 0.05)], [mastAt(M.spreaders[0]), low], [mastAt(M.spreaders[1]), high]];
+  const { spreaders, ...wires } = shrouds(J80.rig, s);
+  return [...Object.values(wires), ...spreaders];
 }
 function crossings(g, lines) {
   const i = g.index.array;
@@ -179,13 +179,12 @@ for (const side of [1, -1]) {
   test(`rien ne traverse le mât ni la bôme, bord ${side > 0 ? 'tribord' : 'bâbord'}, bôme bordée ou débordée`, () => {
     const s = new Sails();
     const top = V.mast.foot + V.boom.height;
-    const pivot = new THREE.Vector3(0, top, V.mast.z + 0.06);
-    for (const open of [0, 10, 25, 45, 60, 82]) {
+    const pivot = new THREE.Vector3(0, top, V.mast.z + A.gooseneckBack);
+    for (const open of [0, 10, 25, 45, 60, STOP]) {
       for (const [name, reef] of Object.entries(STATES)) {
-        if (!reef.drop) continue;
         const b = boat(reef, side, open);
         s.update(b, 0);
-        for (const g of [s.main.geometry, s.gear.bundle.geometry]) {
+        for (const g of reef.drop ? [s.main.geometry, s.gear.bundle.geometry] : [s.main.geometry]) {
           assert.equal(crossings(g, [[mastAt(0), mastAt(V.mast.length)]]), 0, `${name}, ${open}° : axe du mât`);
           for (let i = 0; i < g.attributes.position.count; i++) {
             const p = point(g, i);
@@ -200,22 +199,17 @@ for (const side of [1, -1]) {
     }
   });
 
-  test(`haubans et barres de flèche, bord ${side > 0 ? 'tribord' : 'bâbord'} : libres sous ris jusqu'à 70° de bôme ; au-delà, jamais pire qu'à pleine surface`, () => {
-    // Défauts antérieurs au ris, notés dans docs/modele-3d.md : la voile entière traverse les haubans dès 52° de bôme, et la bôme elle-même dès 69°.
+  test(`voile entière ou sous ris, toile ferlée et bôme ne traversent ni haubans ni barres de flèche, bord ${side > 0 ? 'tribord' : 'bâbord'}, jusqu'à la butée`, () => {
     const s = new Sails();
     const lines = rigging(-side);
-    for (let open = 0; open <= 82; open += 2) {
-      s.update(boat({}, side, open), 0);
-      const full = crossings(s.main.geometry, lines);
-      if (open <= 48) assert.equal(full, 0, `pleine surface à ${open}°`);
+    for (let k = 0; k <= 35; k++) {
+      const open = (STOP * k) / 35;
       for (const [name, reef] of Object.entries(STATES)) {
-        if (!reef.drop) continue;
-        s.update(boat(reef, side, open), 0);
-        const n = crossings(s.main.geometry, lines);
-        // Sur les 30 premiers centimètres de drisse, la toile quitte peu à peu la position de la pleine surface.
-        if (reef.drop < 0.3 ? open <= 48 : open <= 70) assert.equal(n, 0, `${name} à ${open}°`);
-        else if (reef.drop >= 0.3) assert.ok(n <= full, `${name} à ${open}° : ${n} contre ${full}`);
-        if (open <= 66) assert.equal(crossings(s.gear.bundle.geometry, lines), 0, `${name}, toile ferlée à ${open}°`);
+        for (const luff of [0, 1]) {
+          s.update(boat(reef, side, open, luff), 0.05);
+          assert.equal(crossings(s.main.geometry, lines), 0, `${name} à ${open.toFixed(0)}°`);
+          if (reef.drop) assert.equal(crossings(s.gear.bundle.geometry, lines), 0, `${name}, toile ferlée à ${open.toFixed(0)}°`);
+        }
       }
     }
   });
