@@ -60,6 +60,7 @@ export class Simulation {
     this.waves.feel(b.x, b.z, b.heading, J80.hull.waterline, J80.hull.beam, env.sea);
     if (this.assist.trim) autoTrim(b, c, dt);
     if (this.assist.crew) autoCrew(b, c);
+    c.haul = 0;
     if (this.maneuver) {
       this.maneuver.update(b, c, dt);
       if (this.maneuver.done) {

@@ -61,5 +61,6 @@ export class Maneuver {
     // Barre franche mais pas à fond : au-delà, le safran freine plus qu'il ne tourne.
     c.helm = across && Math.abs(b.twa) > 0.3 && Math.abs(b.twa) < 2.95 ? steerToWind(b, this.target) : turn * (this.type === 'tack' ? 0.8 : 0.45);
     this.done = (across && Math.abs(wrap(b.twa - this.target)) < 5 * DEG && Math.abs(b.r) < 0.08) || this.time > 25;
+    c.haul = this.type === 'gybe' && !this.done ? 1 : 0; // le guide North fait tirer la bôme à deux
   }
 }

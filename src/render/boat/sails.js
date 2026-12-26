@@ -129,7 +129,7 @@ export class Sails {
     const slope = V.boom.drop * (width(V.main.girths, this.reef.cloth) / V.main.girths[0][1]);
     const reefing = b.reef.drop > 0;
     this.main.geometry = reefing ? this.reefed : this.whole;
-    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, slope, Math.abs(b.boom), reefing ? this.reef : null);
+    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.main.face * s.twist * h, s.camber, s.draft, -b.main.face, b.main.luff, time, slope, Math.abs(b.boom), reefing ? this.reef : null);
     this.gear.update(b, this.main.geometry, ROWS * POCKET, COLS);
     const f = shapeJib(b.trim, b.aws, this.shape);
     const sheeting = jibSheeting(b.trim);

@@ -57,6 +57,7 @@ test('voiles : 21 m² et 14 m² à 5 % près, et elles suivent le bord', () => {
   const side = (g) => { const p = g.attributes.position; let x = 0; for (let k = 0; k < p.count; k++) x += p.getX(k); return Math.sign(x); };
   assert.equal(side(s.main.geometry), -1);
   Object.assign(b, { side: -1, boom: 0.2, jibSide: -1 });
+  b.main.face = -1;
   s.update(b, 0);
   assert.equal(side(s.main.geometry), 1);
   assert.equal(side(s.jib.geometry), 1);

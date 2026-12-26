@@ -19,6 +19,7 @@ export const createControls = (over = {}) => ({
   tackHook: 0,
   reefLine: 0,
   reefEase: 0, // 1 : écoute et hale-bas choqués pour la manœuvre
+  haul: 0, // 1 : l'équipage tire la bôme vers l'axe à la main, pour empanner
   reefHold: 0, // 1 : l'équipier se tient, rien ne bouge au mât
   ...over,
 });
@@ -41,7 +42,7 @@ export function createBoat(over = {}) {
     // Mesures, remises à jour à chaque pas.
     tws: 0, twa: 0, aws: 0, awa: 0, // vent réel et apparent à 10 m, angles positifs à tribord
     drive: 0, sideForce: 0, heelMoment: 0, resistance: 0, leeway: 0, // forces en N, moment en N·m
-    main: { luff: 0, stall: 0, twist: 0, boom: 0 },
+    main: { luff: 0, stall: 0, twist: 0, boom: 0, push: 0, face: over.side ?? 1 }, // push : moment du vent sur la bôme ; face : côté du vent dans la toile, -1 à 1
     jib: { luff: 0, stall: 0, twist: 0, load: 1 },
     heave: 0, pitch: 0, // mouvement dans les vagues, pour l'affichage
     sog: 0, cog: 0, // vitesse et route sur le fond

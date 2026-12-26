@@ -24,19 +24,23 @@ function handle(b, c, dt) {
 
 const signed = (f, a) => (a < 0 ? -f(-a) : f(a));
 
-/** Le vent choisit le bord : virement quand il passe l'étrave, empannage quand il passe l'arrière. */
-function swing(b, dt, emit) {
+/**
+ * Le vent choisit le bord : virement quand il passe l'étrave ; empannage quand, passé l'arrière, il pousse la bôme
+ * vers l'autre côté. Tant qu'il l'ouvre encore, seul l'équipage peut la ramener.
+ */
+function swing(b, c, dt, emit) {
   const beta = b.awa * b.side;
   const crossed = beta < 0 && beta > -Math.PI / 2 ? 'tack' : beta < 0 && beta > -Math.PI + 0.14 ? 'gybe' : null;
-  if (crossed && (crossed === 'gybe' || beta < -0.03)) {
+  if (crossed && (crossed === 'gybe' ? b.main.push < 0 : beta < -0.03)) {
     b.side = -b.side;
     emit?.(crossed, b);
   }
   // La bôme part sous le vent jusqu'à ce que l'écoute la retienne, ou s'aligne dans le vent.
   let flow = b.awa * b.side;
   if (flow < -Math.PI / 2) flow += 2 * Math.PI;
-  const lee = Math.min(boomLimit(b.trim), Math.max(flow, 0));
-  const free = approach(signed(withoutShrouds, b.boom), -b.side * lee, clamp(0.35 * b.aws, 0.6, 3.5) * dt);
+  const hauled = c.haul === 1 && flow > Math.PI;
+  const lee = hauled ? 0 : Math.min(boomLimit(b.trim), Math.max(flow, 0));
+  const free = approach(signed(withoutShrouds, b.boom), -b.side * lee, (hauled ? T.boomHaul : clamp(0.35 * b.aws, 0.6, 3.5)) * dt);
   b.boom = signed(againstShrouds, free); // près des haubans, elle ralentit et s'arrête contre eux, sans rebond
   b.jibSide = approach(b.jibSide, b.side, (2 / F.crossTime) * dt);
 }
@@ -60,7 +64,7 @@ export function stepBoat(b, c, { wind, current = STILL, sea = CALM }, dt, emit =
   b.awa = Math.atan2(wy + vg, wx + ug);
 
   handle(b, c, dt);
-  swing(b, dt, emit);
+  swing(b, c, dt, emit);
 
   const air = sailForces(b, wx, wy, ug, vg);
   const water = waterForces(b, b.u - sea.u, b.v - sea.v);

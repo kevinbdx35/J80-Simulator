@@ -53,7 +53,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris).
 
-**Tests** : 107 sur 107, ris et butée de bôme compris. Compilation réussie.
+**Tests** : 117 sur 117, ris, butée de bôme et changements de bord compris. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -73,7 +73,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 55 documentés, 83 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 55 documentés, 85 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
 **Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18.
 
@@ -94,6 +94,10 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Limite** : l'appui de la voile sur les haubans est dessiné, mais la physique l'ignore : la forme et la force de la voile n'en tiennent pas compte.
 
+**Changement de bord** : la force dépend de la face de la voile que le vent frappe. Elle s'efface quand le vent longe la voile depuis la chute, sur les 30 derniers degrés (largeur estimée ; de 20 à 40°, la gîte maximale d'un empannage commandé à 25 nœuds va de 38 à 30°). La bôme ne passe que si le vent la pousse vers l'autre bord ou si l'équipage la tire. Sa vitesse reste une règle simple : ni son inertie ni sa masse ne sont calculées.
+
+**Limite** : le foc à contre n'est pas simulé. Pris du mauvais côté pendant un virement, il bat sans pousser l'étrave.
+
 **Points faibles connus**
 
 - Aucune vitesse publiée à 25 nœuds, ni au foc au-delà de 100° du vent : ces résultats sont plausibles, pas vérifiés.
@@ -111,7 +115,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 35° ; il reprend sous 30°. Ces deux seuils sont **estimés**. Avec un barreur, la manœuvre se termine toujours dans les essais. Sans barreur, elle peut rester bloquée : à 45° et 25 nœuds, reprendre la barre et revenir à la route de départ la débloque, mais garder le cap où le bateau s'est arrêté ne suffit pas. À 28 nœuds, il faut lofer jusqu'à 40° ou abattre franchement.
 
-**Chavirage observé** : dans 1 essai sur 864 (personne à la barre, 25 nœuds avec risées), le bateau, grand-voile choquée, a empanné seul dans une rafale à 33 nœuds et a chaviré. Au-delà de 90° de gîte, le modèle n'a jamais été validé. Cause et redressement restent à étudier avant l'étape 5.
+**Empannages involontaires** : ils viennent d'une barre **figée**, pas de la manœuvre elle-même. Au près et au largue, la barre compense un bateau ardent ; quand on choque la grand-voile pour le ris, cette tendance disparaît et la barre figée fait abattre. Sur 108 essais de 20 à 30 nœuds avec ris : 55 empannages barre figée, 1 barre à zéro, 0 avec un barreur. Aucun chavirage dans ces essais. Au-delà de 90° de gîte, le modèle n'a jamais été validé : le certificat ORC donne seulement l'angle où le redressement s'annule (111,7°, sans équipage), que le modèle reprend.
 
 **Commandes** : un bouton et la touche `R`, l'étape en cours affichée, annulation possible. Pas de prise de ris automatique. Bordure et cunningham sans effet sous ris.
 
@@ -131,7 +135,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
 - **À 45°**, le ris coûte de la vitesse par petit temps, puis ne change rien de mesurable de 15 à 25 nœuds. Il réduit la gîte de 2 à 4° entre 12 et 25 nœuds.
-- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés. **À 90° et 25 nœuds, ce gain n'est pas démontré** : il vient d'une tension de guindant estimée, et la pleine surface n'a pas été comparée avec son meilleur réglage de cunningham.
+- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés. **À 90° et 25 nœuds, ce gain n'est pas démontré** : il vient d'une tension de guindant estimée, et la pleine surface fait mieux avec son meilleur réglage : 8,33 nœuds cunningham à fond, contre 8,26 sous ris (8,07 à 8,36 selon la tension supposée).
 - **À 135°**, il n'apporte rien. Les écarts y sont irréguliers, car la vitesse dépend du calage du bateau sur les vagues.
 - **Incertitude** : au banc d'essai, à 45° et 25 nœuds, l'écart va de −0,37 à +0,24 nœud selon que la drisse n'avance pas du tout le creux, ou autant qu'un cunningham à fond. L'effet du ris sur la vitesse dépend donc d'une valeur estimée.
 

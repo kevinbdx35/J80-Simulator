@@ -39,7 +39,7 @@ function gybe(dt, side = 1) {
   Object.assign(b.trim, { mainSheet: 0, vang: 0.8 });
   const boom = [];
   for (let t = 0; t < 8; t += dt) {
-    c.helm = t < 1.5 ? -side * 0.6 : 0;
+    c.helm = b.side === side ? -side * 0.6 : 0; // barre tenue jusqu'à ce que le vent emporte la bôme
     stepBoat(b, c, { wind: { speed: 25 * KNOT, dir: 0 } }, dt);
     boom.push(b.boom * side);
   }

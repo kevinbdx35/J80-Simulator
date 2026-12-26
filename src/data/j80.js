@@ -145,6 +145,7 @@ export const PARAMETERS = {
     lift: cal([0.92, 3.4], '', 'portance maximale = a + b × creux : 1,36 pour 13 % de creux, comme le tableau 5.1 (1,35 à 1,43)'),
     idealAngle: est([11.5, 60], '° ; ° par unité de creux', 'incidence de portance maximale'),
     stallWidth: est(13, '°', 'passage progressif au décrochage complet'),
+    edgeWidth: est(30, '°', "derniers degrés d'incidence où la force s'efface, quand le vent longe la voile depuis la chute"),
     draftPosition: est(0.42, '', 'position idéale du creux, en part de la corde'),
     draftBlown: est(0.0011, '1/(m/s)²', 'recul du creux avec la force du vent'),
     effectiveHeight: cal(11.6, 'm', 'hauteur utile du gréement pour la traînée induite ; diagramme J/Boats au près'),
@@ -182,6 +183,7 @@ export const PARAMETERS = {
   },
   trim: {
     sheetOpen: est(82, '°', "ouverture que donnerait l'écoute filée en grand s'il n'y avait pas de haubans ; la butée vient de rig.js"),
+    boomHaul: est(0.6, 'rad/s', "bôme tirée à la main pour empanner ; `north` décrit le geste à deux, pas sa vitesse"),
     travellerThrow: doc(0.5, 'm', 'north', 'chariot jusqu’à 50 cm au vent de l’axe'),
     travellerRadius: est(3.2, 'm', 'du vit-de-mulet au rail'),
     twist: est({ closed: 5, sheet: 24, backstay: 6, cunningham: 3 }, '°', 'vrillage de la grand-voile : chute fermée, puis supplément par réglage'),

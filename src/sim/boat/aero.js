@@ -16,12 +16,33 @@ const SAIL = MAIN.map((s) => ({ ...s })); // la grand-voile du moment, ris compr
 const rig = { area: M.area, span: 1 };
 const JIB = strips(F, F.tackHeight, (h) => F.foot * (1 - h));
 const FULL_LIFT = S.lift[0] + S.lift[1] * 0.13;
+const EDGE = S.edgeWidth * DEG;
 const JIB_RAKE = F.x - M.x; // le guindant du foc recule jusqu'au mât
 
 const work = { main: { camber: [0, 0, 0] }, jib: { camber: [0, 0, 0] }, items: Array.from({ length: 6 }, () => ({})), sum: { x: 0, y: 0, k: 0, n: 0 } };
 
-/** Portance et traînée d'une tranche, sans la part induite. Écrit dans `o`. */
-function section(o, alpha, camber, draft, sail) {
+/** Angle du vent vu du bord `side`, de -90° à 270° : au-delà de 180°, le vent a passé l'arrière. */
+const windAngle = (ay, ax, side) => {
+  const beta = Math.atan2(ay, ax) * side;
+  return beta < -Math.PI / 2 ? beta + 2 * Math.PI : beta;
+};
+
+/**
+ * Face de la grand-voile que le vent gonfle : 1 la face au vent du bord actuel, -1 l'autre.
+ * Elle change quand le vent longe la bôme depuis la chute, là où la force s'annule.
+ */
+function filledFace(alpha) {
+  const past = Math.PI - alpha;
+  return Math.abs(past) >= EDGE ? Math.sign(past) : Math.sign(past) * smoothstep(0, EDGE, Math.abs(past));
+}
+
+/**
+ * Portance et traînée d'une tranche, sans la part induite. Écrit dans `o`.
+ * `incidence` de 0 à 360° : au-delà de 180°, le vent frappe l'autre face et la force s'inverse.
+ */
+function section(o, incidence, camber, draft, sail) {
+  const back = incidence > Math.PI;
+  const alpha = back ? 2 * Math.PI - incidence : incidence;
   const ideal = idealAngle(camber);
   const off = draft - S.draftPosition;
   const top = (S.lift[0] + S.lift[1] * camber) * (1 - 8 * off * off);
@@ -29,11 +50,13 @@ function section(o, alpha, camber, draft, sail) {
   const full = smoothstep(0, 0.35, alpha / ideal);
   const cl = top * Math.sin((Math.PI / 2) * clamp(alpha / ideal, 0, 1)) * full;
   const cd = sail.baseDrag * (0.7 + 2.5 * camber) + sail.parasitic * cl * cl + 1.6 * off * off + S.flogging * (1 - full);
-  // Décrochée, elle n'est plus qu'une plaque face au vent.
+  // Décrochée, elle n'est plus qu'une plaque face au vent. Dans le lit du vent, elle ne fait plus que battre.
+  const edge = 1 - smoothstep(Math.PI - EDGE, Math.PI, alpha);
   const stall = smoothstep(ideal * 1.12, ideal * 1.12 + S.stallWidth * DEG, alpha);
-  o.cl = cl + (S.normalForce * Math.cos(alpha) - cl) * stall;
-  o.cd = cd + (S.normalForce * Math.sin(alpha) - cd) * stall;
-  o.luff = 1 - full;
+  o.cl = cl + (S.normalForce * Math.cos(alpha) * edge - cl) * stall;
+  o.cd = cd + (S.normalForce * Math.sin(alpha) * edge + (sail.baseDrag + S.flogging) * (1 - edge) - cd) * stall;
+  if (back) o.cl = -o.cl;
+  o.luff = Math.max(1 - full, 1 - edge);
   o.stall = stall;
 }
 
@@ -54,9 +77,17 @@ export function sailForces(b, wx, wy, ug, vg) {
   shapeJib(b.trim, b.aws, jib);
   const jibOpen = jibSheeting(b.trim);
   const lee = -b.boom * b.side; // ouverture de la bôme sous le vent
-  const mainLoad = clamp(1 + lee / 0.25, 0, 1); // bôme en train de passer : la voile ne porte pas
-  const jibLoad = clamp((b.jibSide * b.side - 0.2) / 0.8, 0, 1);
+  const incidence = windAngle(Math.sin(b.awa), Math.cos(b.awa), b.side) - lee; // du vent sur la bôme
+  const face = filledFace(incidence);
+  // Vent de l'avant, bôme au vent de l'axe : la voile porte mal. Vent de l'arrière, elle reste pleine où qu'elle soit.
+  const windward = clamp(1 + lee / 0.25, 0, 1);
+  const mainLoad = windward + (1 - windward) * smoothstep(60 * DEG, 100 * DEG, incidence);
+  // Le foc travaille là où il est, pas là où il devrait être : il se vide puis se regonfle en passant.
+  const jibSide = b.jibSide < 0 ? -1 : 1;
+  const across = Math.abs(b.jibSide);
+  const jibLoad = clamp((across - 0.2) / 0.8, 0, 1);
 
+  let push = 0; // moment du vent sur la bôme (N·m) : positif, il l'ouvre ; négatif, il la ramène
   let area = 0;
   let lift = 0;
   let most = 0; // portance disponible, voiles creuses et bien réglées
@@ -65,31 +96,35 @@ export function sailForces(b, wx, wy, ug, vg) {
     const j = i % 3;
     const st = isJib ? JIB[j] : reefing ? SAIL[j] : MAIN[j];
     const o = items[i];
-    const angle = isJib ? jibOpen + jib.twist * st.level : lee + main.twist * st.level;
+    const side = isJib ? jibSide : b.side;
+    const angle = isJib ? (jibOpen + jib.twist * st.level) * across : lee + main.twist * st.level * face;
     const c = st.chord * (isJib ? F.center : M.center);
     const luffX = isJib ? F.x - JIB_RAKE * st.level : M.x;
     o.px = luffX - Math.cos(angle) * c;
-    o.py = -b.side * Math.sin(angle) * c;
+    o.py = -side * Math.sin(angle) * c;
     o.st = st;
     // Vent apparent de la tranche : gradient, vitesse du bateau, lacet et roulis compris.
     o.ax = wx * st.wind + ug;
     o.ay = (wy * st.wind + vg + b.r * o.px) * cosHeel + b.p * st.z;
     const v2 = o.ax * o.ax + o.ay * o.ay;
     o.speed = Math.sqrt(v2);
-    let beta = Math.atan2(o.ay, o.ax) * b.side;
-    if (beta < -Math.PI / 2) beta += 2 * Math.PI; // sur la fausse panne
+    const wind = windAngle(o.ay, o.ax, side);
+    const beta = wind > Math.PI ? 2 * Math.PI - wind : wind;
     const near = 1 - smoothstep(60 * DEG, 100 * DEG, beta); // les deux voiles ne s'influencent qu'aux allures serrées
     const shift = (isJib ? S.upwash * mainLoad : -S.downwash * jibLoad) * near * DEG;
-    section(o, clamp(beta + shift - angle, 0, Math.PI), isJib ? jib.camber[j] : main.camber[j], isJib ? jib.draft : main.draft, isJib ? F : M);
+    const alpha = clamp(wind + shift - angle, 0, 2 * Math.PI);
+    section(o, alpha, isJib ? jib.camber[j] : main.camber[j], isJib ? jib.draft : main.draft, isJib ? F : M);
     if (!isJib && main.slack > 0) { // toile mal tenue : elle bat, porte moins et freine
       o.cl *= 1 - main.slack;
       o.cd = o.cd * (1 - 0.5 * main.slack) + S.flogging * main.slack;
       o.luff = Math.max(o.luff, main.slack);
     }
-    const load = isJib ? jibLoad * table(F.blanket, beta / DEG) : mainLoad;
+    const load = isJib ? jibLoad * table(F.blanket, wind / DEG) : mainLoad;
     o.cl *= load;
-    o.cd = o.cd * load + (1 - load) * (isJib && jibLoad === 1 ? 0.02 : 0.08);
+    o.cd = o.cd * load + (1 - load) * (isJib ? 0.02 + 0.06 * (1 - jibLoad) : 0.08);
+    if (side !== b.side) o.cl = -o.cl; // tout est compté depuis le bord du bateau
     o.q = 0.5 * RHO * v2;
+    if (!isJib) push += o.q * st.area * c * (o.cl * Math.cos(alpha) + o.cd * Math.sin(alpha));
     area += st.area * o.q;
     lift += st.area * o.q * o.cl;
     most += st.area * o.q * load * FULL_LIFT;
@@ -132,6 +167,8 @@ export function sailForces(b, wx, wy, ug, vg) {
   report(b.main, 0, main);
   report(b.jib, 3, jib);
   b.main.boom = lee;
+  b.main.push = push;
+  b.main.face = b.side * face;
   b.jib.load = jibLoad;
   return sum;
 }
