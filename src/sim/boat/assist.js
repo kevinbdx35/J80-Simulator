@@ -1,6 +1,7 @@
 // Aides facultatives : barre automatique, réglage automatique et manœuvres. Elles n'agissent que sur les commandes.
 import { J80 } from '../../data/j80.js';
 import { DEG, KNOT, clamp, smoothstep, table, wrap } from '../util.js';
+import { Delayed } from './delay.js';
 import { BLADE } from './hydro.js';
 import { BOOM_STOP, BOOM_TOUCH } from './rig.js';
 import { idealAngle, jibSheetFor, sheetFor } from './shape.js';
@@ -19,7 +20,10 @@ export const steerToWind = (b, twa) => steerTo(b, wrap(b.heading + b.twa - twa))
  * d'une erreur de cap. Le barreur apprend ici ce décalage, peu à peu.
  */
 export class Helmsman {
-  constructor() {
+  /** @param level réglages humains (J80.regate), ou null : barreur parfait */
+  constructor(level = null) {
+    this.zone = level ? level.helmZone * DEG : 0;
+    this.seen = level ? new Delayed(level.helmDelay) : null;
     this.reset();
   }
 
@@ -33,8 +37,9 @@ export class Helmsman {
   steer(b, heading, dt) {
     if (b.side !== this.side) this.bias = 0;
     this.side = b.side;
-    const error = wrap(heading - b.heading);
-    const helm = steerTo(b, wrap(heading + this.bias));
+    const s = this.seen ? this.seen.see({ heading: b.heading, r: b.r }, dt) : b;
+    const error = wrap(heading - s.heading);
+    const helm = steerTo(s, wrap(heading + this.bias - clamp(error, -this.zone, this.zone)));
     // Loin du cap, ou barre en butée vers le cap : l'erreur n'apprend rien, le décalage attend.
     const stuck = Math.abs(helm) === 1 && helm * error > 0;
     if (!stuck && Math.abs(error) < H.learnWithin * DEG) this.bias = clamp(this.bias + H.learnRate * error * dt, -H.maxBias * DEG, H.maxBias * DEG);

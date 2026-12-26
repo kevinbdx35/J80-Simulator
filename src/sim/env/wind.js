@@ -1,3 +1,4 @@
+import { J80 } from '../../data/j80.js';
 import { DEG, KNOT, clamp, damp, wrap } from '../util.js';
 
 // Risées : des taches en croissant, semées une par case d'un quadrillage que le vent emporte.
@@ -82,6 +83,13 @@ export class Wind {
     this.target = { dir: fromDeg * DEG, speed: knots * KNOT, puff };
   }
 
+  /** Termine aussitôt un changement en cours : le bateau repart dans le vent demandé. */
+  settle() {
+    if (!this.target) return;
+    const { dir, speed, puff } = this.target;
+    Object.assign(this, { baseDir: dir, dir, baseSpeed: speed, speed, puff, target: null });
+  }
+
   update(dt) {
     this.time += dt;
     const t = this.time;
@@ -163,6 +171,12 @@ export class Wind {
     out.dir = dir;
     out.shadow = shadow;
     return out;
+  }
+
+  /** Force du vent moyen, 0..1 : elle fait la mer, que risées et bascules ne creusent pas. Plafonnée : voir `sea.growthWind`. */
+  get seaStrength() {
+    const [from, to] = J80.sea.growthWind;
+    return clamp((this.baseSpeed / KNOT - from) / (to - from), 0, 1);
   }
 
   /** Force normalisée 0..1 utilisée par les effets visuels et sonores. */

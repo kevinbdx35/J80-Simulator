@@ -17,8 +17,8 @@ const END = { take: REEFED, shake: FULL };
 const other = (goal) => (goal === 'take' ? 'shake' : 'take');
 
 /** Simulateur lancé par vent régulier, voile établie selon `reef`. */
-function start(knots, twa, { sea = false, aids = true, reef = FULL, settle = 20 } = {}) {
-  const s = new Simulation({ windFrom: 0, knots, puff: 0 });
+function start(knots, twa, { sea = false, aids = true, reef = FULL, settle = 20, level = J80.regate } = {}) {
+  const s = new Simulation({ windFrom: 0, knots, puff: 0, level });
   s.wind.sample = (x, z, q, o) => Object.assign(o, { speed: knots * KNOT, dir: 0 });
   if (!sea) for (const w of s.waves.k) w.a = 0;
   s.boat.heading = s.course = -twa * DEG;
@@ -56,7 +56,7 @@ function until(s, done, limit = 240) {
 }
 const idle = (s) => !s.reefing.goal;
 /** Sans barreur, l'équipier peut rester bloqué par la gîte, et par elle seule. Reprendre la barre et revenir à la route de départ doit suffire à finir, sans autre aide. */
-function untilHelmed(s, twa, watch, limit = 60) {
+function untilHelmed(s, twa, watch, limit = 90) {
   let t = 0;
   while (!idle(s) && t < limit) { step(s); watch(s); t += STEP; }
   if (idle(s)) return { time: t, helped: false };
@@ -151,7 +151,7 @@ test('interrompre, reprendre et annuler dix fois de suite, à des instants quelc
 });
 
 test('interrompue ou non, la prise mène à la même vitesse', () => {
-  const [a, b] = [start(15, 45), start(15, 45)];
+  const [a, b] = [0, 1].map(() => start(15, 45, { level: null })); // un équipage humain s'arrête à une place un peu différente
   for (const s of [a, b]) s.reefing.start('take');
   until(b, CUTS.take['drisse à mi-hauteur']);
   b.reefing.pause();

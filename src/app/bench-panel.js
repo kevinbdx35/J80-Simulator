@@ -51,12 +51,15 @@ export class BenchPanel {
     }
     this.windOut = el('span');
     const wind = el('input', { type: 'range', min: 4, max: 25, step: 1, value: Math.round(sim.wind.baseSpeed / KNOT) });
-    const setWind = () => { this.windOut.textContent = `Vent moyen : ${wind.value} nœuds`; };
+    this.showWind = () => {
+      const now = Math.round(sim.wind.baseSpeed / KNOT);
+      say(this.windOut, `Vent moyen : ${sim.wind.target && now !== +wind.value ? `${now} → ` : ''}${wind.value} nœuds`);
+    };
     wind.addEventListener('input', () => {
       sim.wind.shift(sim.wind.baseDir / DEG, +wind.value, sim.wind.puff);
-      setWind();
+      this.showWind();
     });
-    setWind();
+    this.showWind();
     box.append(el('label', {}, this.windOut, wind));
 
     this.checks = {};
@@ -134,6 +137,7 @@ export class BenchPanel {
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.15;
+    this.showWind();
     const set = (k, text) => { if (this.values[k].textContent !== text) this.values[k].textContent = text; };
     const deg = (a) => `${Math.round(Math.abs(a) / DEG)}°`;
     const state = (s) => (s.luff > 0.3 ? 'faseye' : s.stall > 0.4 ? 'décroche' : 'porte');

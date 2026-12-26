@@ -11,6 +11,7 @@ export const SOURCES = {
   orc: 'Certificat ORC monotype J/80, 2019 : https://data.orc.org/public/od/2019/j80.od.pdf',
   vpp: 'ORC VPP Documentation 2023 : https://orc2.orc.org/rules/ORC%20VPP%20Documentation%202023.pdf',
   rules: 'Modification des règles de classe J/80, 1er juin 2024 (C.4.1) : https://arbitrage.ffvoile.fr/media/wnsdm2pv/j80_crc_2024-06june-01.pdf',
+  cem: 'Croissance des vagues selon le vent et la distance, USACE, Coastal Engineering Manual, EM 1110-2-1100, partie II, éq. II-2-36 : https://coastalengineeringmanual.tpub.com/Part-II-Chap2/Part-II-Chap20049.htm',
   north: 'Guide de réglage J/80, North Sails : https://yachting.web.cern.ch/documentation/keelboats/files/j80/North_Sails_Tuning_Guide.pdf',
 };
 
@@ -65,7 +66,7 @@ export const PARAMETERS = {
     liftSlope: est(3.6, '1/rad', ''),
     stall: est(21, '°', ''),
     maxAngle: est(35, '°', 'débattement utile'),
-    rate: est(70, '°/s', 'vitesse de la main à la barre'),
+    rate: est(50, '°/s', 'vitesse de la main à la barre, joueur compris'),
     wash: est(0.6, '', 'part de la dérive encore sentie derrière la quille'),
     ventilation: est([32, 58], '°', "gîte où le safran commence à prendre l'air, puis ne tient presque plus"),
   },
@@ -84,17 +85,37 @@ export const PARAMETERS = {
     gatherMax: est(10, 's', 'au-delà, il tente quand même'),
     recoverMax: est(20, 's', "au-delà, il reprend le près quelle que soit la vitesse"),
     bladeAngle: est(15, '°', "incidence de l'eau sur le safran en virant ; il décroche à 21°"),
-    refusal: est(6, '°', "le bateau s'éloigne d'autant du vent alors qu'on barre pour virer : virement manqué"),
+    refusal: est(4, '°', "le bateau s'éloigne d'autant du vent alors qu'on barre pour virer : virement manqué"),
     attempt: est(30, '°', "à la barre, plus près du vent que cet angle, c'est une tentative de virement"),
+    regain: est(5, 's', "barre à fond pour revenir à un cap de l'autre côté du vent, sans y arriver : au-delà, il vire pour de bon"),
     slow: est(0.6, '', 'part de la vitesse normale au près, sous laquelle un virement peut être manqué'),
     closeHauled: doc([[6, 4.5], [8, 5.36], [10, 5.75], [12, 5.98], [14, 6.11], [16, 6.19], [20, 6.2]], 'nd ; nd', 'guide', 'courbes à 45° ; à 6 nœuds, valeur prolongée'),
+  },
+  // Équipage de niveau Régate : aucune mesure trouvée sur de vrais équipages, tout est estimé. Ces retards ne concernent que les aides.
+  regate: {
+    helmDelay: est(0.25, 's', 'temps de réaction du barreur'),
+    helmZone: est(1, '°', 'écart de cap qu’il ne corrige pas'),
+    heelDelay: est(0.7, 's', "avant que l'équipage réagisse à la gîte"),
+    heelMemory: est(3, 's', 'gîte moyenne à laquelle il se fie : plus court, il entretient le roulis'),
+    heelFull: est(16, '°', "gîte qui l'envoie au rappel complet, à 1° près"),
+    heelStep: est(4, '°', 'écart de gîte qui mérite de changer de place'),
+    fullFrom: est(0.9, '', 'part du rappel à partir de laquelle il va au rappel complet'),
+    tackAt: est(10, '°', "virement commandé : il traverse quand l'angle au vent réel tombe sous cette valeur"),
+    gybeBoom: est(45, '°', "empannage commandé : il traverse quand la bôme est ramenée à cet angle, ou que le vent passe l'arrière"),
+    gybePlace: est(0.5, '', "part du rappel qu'il vise au moins sur le nouveau bord après un empannage"),
+    trimDelay: est(0.5, 's', 'avant de toucher un réglage'),
+    angleMemory: est(0.5, 's', "moyenne de l'angle du vent"),
+    windMemory: est(4, 's', 'moyenne de la force du vent'),
+    sheetStep: est(0.02, '', "écart d'écoute qu'il corrige, en part de la course"),
+    byTheLee: est([25, 2], '° ; s', "grand-voile restée au vent : au-delà de cet angle passé l'arrière (vent apparent), et après ce temps, il tire la bôme sur l'autre bord"),
+    slowStep: est(0.08, '', 'écart des réglages lents qui mérite de les reprendre ; un seul à la fois'),
   },
   crew: {
     mass: est(328, 'kg', 'quatre équipiers de 82 kg'),
     maxMass: doc(350, 'kg', 'rules', 'poids maximal, sans limite de nombre'),
     arm: est(1.05, 'm', 'deux au rappel à 1,22 m, deux à 70 % du demi-bau (répartition du VPP ORC, § 4.4.3)'),
     height: doc(0.71, 'm', 'vpp', '0,05 × LSM0 + 0,36, équation 4.3'),
-    rate: est(0.55, '1/s', "l'équipage traverse le cockpit en 3,6 s environ"),
+    rate: est(0.45, '1/s', "l'équipage traverse le cockpit en 4,4 s environ, joueur compris"),
   },
   main: {
     area: doc(21, 'm²', 'builder'),
@@ -214,7 +235,7 @@ export const PARAMETERS = {
       cunningham: [[8, 0], [12, 0.3], [16, 0.7], [20, 1]], // libre à 8, petits plis à 12, plus de pli à 16, à fond au-delà de 20
       vang: [[7, 0], [14, 0.2], [16, 0.6], [20, 1]], // à peine repris de 8 à 14, tendu de 16 à 20, à fond au-delà
     }, 'nœuds ; part de la course', 'au près, selon le vent réel ; `north` ne précise pas réel ou apparent'),
-    rates: est({ mainSheet: 0.45, traveller: 1.2, vang: 0.4, cunningham: 0.4, outhaul: 0.4, backstay: 0.5, jibSheet: 0.45, jibCar: 0.3 }, '1/s', 'vitesse de manœuvre, en part de la course'),
+    rates: est({ mainSheet: [0.45, 0.3], traveller: [0.9, 0.9], vang: [0.25, 0.25], cunningham: [0.25, 0.25], outhaul: [0.25, 0.25], backstay: [0.25, 0.25], jibSheet: [0.45, 0.3], jibCar: [0.25, 0.25] }, '1/s', 'vitesse pour choquer, puis pour border, en part de la course ; joueur compris'),
   },
   windage: {
     front: est(2, 'm²', 'Cx × surface de face : coque, mât, gréement, équipage'),
@@ -222,6 +243,11 @@ export const PARAMETERS = {
     height: est(1.6, 'm', 'hauteur moyenne'),
   },
   sea: {
+    // Hauteur des cinq vagues de waves.js : une part fixe, plus une part qui croît avec le vent moyen, puis un plafond. Choisi, pas mesuré.
+    // Repère : loi publiée de croissance des vagues (`cem`), exposants à vérifier. La mer du jeu y correspond à 18 à 25 km d'eau libre de 12 à 20 nœuds, 11 km à 25.
+    // Valable de 8 à 20 nœuds, comme ordre de grandeur. Au-delà, la mer ne grossit plus : elle est sans doute trop calme.
+    growthWind: est([4, 20], 'nd', 'vent moyen où la mer commence à grossir, puis où elle plafonne'),
+    growth: est([0.55, 1.05], '', 'part fixe, puis part ajoutée au plafond ; hauteur significative de 0,36 m à 8 nœuds, 0,70 m à 20'),
     addedResistance: cal(0.35, '', 'environ 80 N au près par 12 nœuds, comme la mer de référence (formule ORC 6.62)'),
     rollCoupling: est(0.5, '', 'part de la pente des vagues transmise à la gîte'),
   },

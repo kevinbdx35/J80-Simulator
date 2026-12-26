@@ -11,9 +11,9 @@ import { sail } from '../tools/bench.mjs';
 const WINDS = [8, 12, 15, 18, 20, 25];
 const upwind = WINDS.map((tws) => sail({ tws, twa: 45, seconds: 45 }));
 
-/** Vitesse moyenne dans les vagues du simulateur, vent régulier. */
+/** Vitesse moyenne dans les vagues du simulateur, vent régulier, équipage parfait. */
 function inWaves(knots, twa) {
-  const s = new Simulation({ windFrom: 0, knots, puff: 0 });
+  const s = new Simulation({ windFrom: 0, knots, puff: 0, level: null });
   s.wind.sample = (x, z, q, o) => Object.assign(o, { speed: knots * KNOT, dir: 0 });
   s.boat.heading = s.course = -twa * DEG;
   let sum = 0;

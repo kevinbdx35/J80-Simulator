@@ -18,7 +18,10 @@ const STILL = { x: 0, z: 0 };
 /** Les commandes demandent, l'équipage exécute : aucun réglage n'est instantané. */
 function handle(b, c, dt) {
   b.rudder = approach(b.rudder, clamp(c.helm, -1, 1) * R.maxAngle * DEG, R.rate * DEG * dt);
-  for (const k of TRIMS) b.trim[k] = approach(b.trim[k], clamp(easedTrim(b.reef, k, c[k]), k === 'traveller' ? -1 : 0, 1), T.rates[k] * dt);
+  for (const k of TRIMS) {
+    const want = clamp(easedTrim(b.reef, k, c[k]), k === 'traveller' ? -1 : 0, 1);
+    b.trim[k] = approach(b.trim[k], want, T.rates[k][want < b.trim[k] ? 0 : 1] * dt); // border est plus lent que choquer
+  }
   b.crewSide = approach(b.crewSide, clamp(c.crew, -1, 1) * b.side, C.rate * dt);
   stepReef(b.reef, c, dt, b.trim);
 }

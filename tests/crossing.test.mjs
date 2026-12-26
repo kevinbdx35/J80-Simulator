@@ -9,7 +9,7 @@ import { DEG, KNOT } from '../src/sim/util.js';
 
 /** Virement ou empannage commandé, eau plate. @returns plus grande variation de force par pas (N), gîte maximale (°), passages */
 function turn(twa, knots, dt, reef, trim = null) {
-  const s = new Simulation({ windFrom: 0, knots, puff: 0 });
+  const s = new Simulation({ windFrom: 0, knots, puff: 0, level: null }); // équipage parfait : seule la physique est jugée
   const b = s.boat;
   s.wind.sample = (x, z, q, o) => Object.assign(o, { speed: knots * KNOT, dir: 0 });
   for (const w of s.waves.k) w.a = 0;

@@ -4,6 +4,17 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.9.0 (26 décembre 2026)
+
+- Équipage Régate : les aides ne sont plus parfaites. Barreur, équipage et réglages réagissent avec un délai ; l'équipage se fie à la gîte moyenne des 3 dernières secondes et accompagne les manœuvres commandées. Tous ces temps et seuils sont estimés.
+- Vitesses de manœuvre revues, joueur compris (estimées) : barre et équipage un peu plus lents, border plus lent que choquer.
+- Mer : la hauteur des vagues suit le vent moyen, en route et après « Repartir ». Avant, elle restait celle du vent de départ. Loi estimée, valable de 8 à 20 nœuds comme ordre de grandeur ; au-delà, la mer ne grossit plus.
+- « Repartir » applique tout de suite le vent demandé ; pendant un changement, le panneau affiche « Vent moyen : 13 → 25 nœuds ».
+- Grand-voile restée sur le mauvais bord après une sortie de route : l'équipage tire la bôme, qui traverse à sa vitesse normale.
+- Barreur bloqué barre à fond, trop lent pour repasser le vent : il vire normalement, puis reprend son cap.
+- En contrepartie, 3 à 7° de gîte de plus en virement dès 15 nœuds, et plus de roulis au portant dans la brise.
+- Bilan et validation du ris : tableaux recalculés, limites et incertitudes précisées. Aucun paramètre calibré n'a changé.
+
 ## 0.8.5 (26 décembre 2026)
 
 - Virement automatique : dans la brise, si le bateau est trop lent, il abat au plus 10 s pour prendre de la vitesse, puis vire avec une barre dosée.

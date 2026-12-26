@@ -2,7 +2,7 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : physique du J/80 sans spi, prise de ris comprise.** Le bateau navigue à toutes les allures dans le vent, les vagues et le courant. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
+**État : physique du J/80 sans spi, prise de ris comprise.** Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install
@@ -38,6 +38,7 @@ Le J/80 est un **quillard** : sa quille est fixe, lestée de 675 kg, et n'a aucu
 - **Quille** : surface et allongement mesurés sur le plan du chantier. Le bateau dérive jusqu'à ce que la quille équilibre la force latérale des voiles ; elle décroche au-delà de 13°.
 - **Gîte** : équilibre entre les voiles, la force de la quille et du safran, les formes de coque, le lest, le poids du reste du bateau et l'équipage.
 - **Puissance** : au près, la vitesse plafonne vers 15 nœuds de vent. Au-delà, il faut aplatir et ouvrir les voiles ; l'aide automatique le fait.
+- **Aides** : elles jouent un bon équipage, pas un équipage parfait. Délais et vitesses de réaction sont estimés.
 - **Calage** : les vitesses publiées supposent une mer formée par le vent. Le bassin d'essai applique donc cette mer (`REFERENCE_SEA`).
 - **Safran** : seul organe de direction ; il décroche et prend l'air à forte gîte.
 
@@ -45,7 +46,7 @@ Le J/80 est un **quillard** : sa quille est fixe, lestée de 675 kg, et n'a aucu
 
 ## Architecture
 
-- `src/sim/` : le calcul, à pas fixe de 1/120 s, sans Three.js ni navigateur. `env/` contient le vent, les vagues, le courant, les grains, le soleil et les feux ; `boat/`, le J/80.
+- `src/sim/` : le calcul, à pas fixe de 1/120 s, sans Three.js ni navigateur. `env/` contient le vent, les vagues, le courant, les grains, le soleil et les feux (ces quatre derniers ne sont pas encore accessibles en jeu) ; `boat/`, le J/80.
 - `src/data/` : les valeurs et leurs sources.
 - `src/render/` : l'affichage. Il lit le simulateur et ne le modifie jamais.
 - `src/app/` : relie le tout, avec le panneau d'essai.

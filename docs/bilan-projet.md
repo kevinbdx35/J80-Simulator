@@ -14,7 +14,7 @@ Réponds en français, simplement. Tu n'as pas accès au code : si une informati
 
 Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/80. Il est indépendant de mon ancien jeu, Voiles de Quiberon, dont certaines parties ont été copiées (vent, eau, ciel, outils, modèle 3D).
 
-- **Technique** : JavaScript, Three.js, Vite. Environ 4 000 lignes.
+- **Technique** : JavaScript, Three.js, Vite. Environ 4 700 lignes.
 - **Dépôt public** : https://github.com/kevinbdx35/J80-Simulator
 
 **Objectif final**
@@ -51,9 +51,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.5.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.9.0. Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
+**Tests** : 173 sur 173 (141 dans la 0.8.5). Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -62,10 +62,10 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - Navigation à toutes les allures, virements et empannages, barre au clavier ou aux boutons.
 - Huit réglages de voiles : écoute de grand-voile, chariot, hale-bas, cunningham, bordure, pataras, écoute de foc, chariots de foc. S'y ajoute la position de l'équipage.
 - Trois aides débrayables : réglage des voiles, équipage, maintien du cap.
-- Vent réel et apparent, risées, vagues qui freinent et font rouler, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
+- Vent réel et apparent, risées, vagues qui freinent et font rouler et dont la hauteur suit le vent moyen, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
 - Modèle 3D d'après les plans du constructeur.
 
-**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni spi, ni son, ni équipage visible.
+**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni spi, ni son, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, pas les positions réelles. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
 
 ## 5. Physique
 
@@ -73,44 +73,83 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 56 documentés, 99 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 56 documentés, 118 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
-**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,06 nœud et le pire de 0,17, à l'angle au vent exact (jusqu'à la 0.8.3, le bateau d'essai naviguait jusqu'à 2,8° à côté). **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,09 nœud en moyenne et 0,44 au pire, à 100° et 20 nœuds (à refaire).
+**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,06 nœud et le pire de 0,15, avec l'équipage Régate et à l'angle au vent exact. **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,12 nœud en moyenne et 0,48 au pire, à 100° et 20 nœuds.
 
-**Vitesses dans les vagues du simulateur, réglage automatique (nœuds). À refaire** : mesurées avant la 0.8.4.
+**Vitesses dans les vagues du simulateur, équipage Régate (nœuds)**, vent régulier, moyenne de huit départs. Résultats du simulateur, pas des vitesses publiées.
 
 | Vent réel | 45° | Gîte à 45° | 60° | 90° | 135° |
 |---|---|---|---|---|---|
-| 8 | 5,20 | 7° | 5,93 | 6,27 | 4,86 |
-| 12 | 5,96 | 22° | 6,64 | 7,11 | 6,21 |
-| 15 | 6,14 | 25° | 6,82 | 7,54 | 6,88 |
-| 18 | 6,14 | 27° | 6,90 | 7,84 | 7,08 |
-| 20 | 6,05 | 28° | 6,89 | 7,96 | 7,30 |
-| 25 | 5,66 | 30° | 6,69 | 8,04 | 8,32 |
+| 8 | 5,15 | 11° | 5,90 | 6,27 | 4,86 |
+| 12 | 6,00 | 22° | 6,67 | 7,09 | 6,20 |
+| 15 | 6,19 | 25° | 6,87 | 7,51 | 6,94 |
+| 18 | 6,22 | 27° | 6,98 | 7,89 | 7,07 |
+| 20 | 6,15 | 28° | 6,99 | 8,06 | 7,30 |
+| 25 | 5,64 | 30° | 6,76 | 8,26 | 8,24 |
 
-À 135°, moyenne de six départs : le bateau peut se caler sur une vague, et la vitesse dépend alors du départ.
+À 135°, le bateau peut se caler sur une vague, et la vitesse dépend alors du départ.
+
+**Équipage Régate** : les aides ne sont plus parfaites. Elles réagissent avec un délai, bougent à une vitesse limitée et se placent d'après la gîte moyenne des 3 dernières secondes. Dans une manœuvre commandée, l'équipage est prêt : les écoutes partent sans délai. Tous ces temps sont **estimés**. Une moyenne de 5 secondes a été essayée puis écartée : elle fait gîter davantage en virement.
+
+| Virement automatique, gîte maximale | 15 nœuds | 20 | 22 | 25 | 25, fortes risées |
+|---|---|---|---|---|---|
+| Équipage parfait (0.8.5) | 30° | 35° | 36° | 40° | 47° |
+| Régate, 3 secondes | 33° | 38° | 42° | 47° | 52° |
+
+- Vitesses : Régate coûte 0,05 nœud au plus, à mer et vent égaux (36 cas).
+- Roulis : l'équipage en ajoute un peu à 120° et 25 nœuds (8,7° contre 7,6° avec un équipage immobile, 4,2° avec l'équipage parfait).
+- Sorties de route : voir ci-dessous.
+
+**Sorties de route à 25 nœuds** (plus de 20° d'écart de cap, 48 départs de 90 s par cas)
+
+| Risées | 120° | 45° |
+|---|---|---|
+| Celles du jeu (irrégularité 0,8) | 0 sur 48 | 0 sur 48 |
+| Très fortes (irrégularité 1,5, hors du jeu), 33 à 37 nœuds en pointe | 17 sur 48 | 12 sur 48 |
+
+- À 120°, le bateau **part au lof**. C'est plausible : un fort roulis, 34 à 46° de gîte, puis la barre en butée. L'équipage, qui suit la gîte avec retard, entretient ce roulis : sans ce retard, il reste 1 cas sur 48. Le bateau revient seul en 1 à 9 s.
+- À 45°, il **abat** de 20 à 31° en gîtant à plus de 50° (un bilan précédent parlait à tort de départs au lof). La grand-voile choquée est presque vide, et le foc encore plein pousse l'étrave. L'équipage parfait fait pareil (14 sur 48). Retour en 1 à 9 s. Le mécanisme est plausible, mais son ampleur n'est pas vérifiée : à cette gîte, un vrai bateau pourrait au contraire partir au lof.
+- **Anormal, corrigé** : passé sur l'autre bord et trop lent pour repasser le vent, le barreur gardait la barre à fond sans fin. Après 5 s (estimé), il vire maintenant normalement, en prenant de la vitesse, puis reprend son cap. Sur 432 essais de 12 à 25 nœuds, tous reviennent : 20 à 35 s en médiane, 76 s au pire.
+- **Anormal, corrigé** : la grand-voile restait sur le mauvais bord. Le bateau finissait son tour vent de l'autre côté, bôme ouverte à 68°, presque pointée vers le vent : la force était presque nulle et rien ne poussait la bôme. L'équipage la tire maintenant si le vent a passé l'arrière de plus de 25° pendant 2 s (estimés). Elle traverse à sa vitesse normale, en 7 s au plus au lieu de plus d'une minute.
+- **Limites** : ces gestes appartiennent aux aides. Sans aide de réglage, le joueur borde l'écoute pour faire passer la voile ; sans maintien du cap, il barre lui-même. Pendant un ris, l'équipier au mât ne peut pas tirer la bôme.
+
+**Mer** : cinq vagues fixes, dont la hauteur suit le vent moyen, y compris quand il change en route et après « Repartir ». Hauteur significative : 0,36 m à 8 nœuds, 0,47 à 12, 0,56 à 15, 0,64 à 18, 0,70 à 20. Cette loi est **choisie, sans source**. Dans la 0.8.5, la mer restait celle du vent de départ : après être passé de 12 à 25 nœuds au curseur, le bateau allait 0,4 nœud trop vite à 45° ; après être descendu à 8, 0,4 trop lentement.
+
+**Plage de validité : 8 à 20 nœuds**, comme ordre de grandeur. Au-delà, la mer ne grossit plus et elle est sans doute trop calme. Comparée à la loi de croissance publiée par l'USACE (vent établi, eau profonde ; calcul, pas mesure). Les coefficients ont été lus dans la source, mais les exposants 1/2 et 1/3 y étaient mal lisibles : ils sont repris de mémoire, à vérifier.
+
+| Vent | Mer du jeu | Loi, 10 km d'eau libre | 20 km | Distance équivalente à la mer du jeu |
+|---|---|---|---|---|
+| 8 | 0,36 m | 0,19 | 0,27 | 34 km |
+| 12 | 0,47 m | 0,30 | 0,42 | 25 km |
+| 20 | 0,70 m | 0,52 | 0,73 | 18 km |
+| 25 | 0,70 m | 0,67 | 0,94 | 11 km |
+
+Aucune mesure de vagues exploitable n'a été trouvée pour la Baie de Quiberon, et le jeu n'a pas encore de lieu : la distance d'eau libre est inconnue. Le plafond est donc gardé. Prolonger la même droite donnerait 0,84 m à 25 nœuds, et le bateau perdrait 0,4 nœud à 45°, 0,2 au plus ailleurs. Autre limite : les longueurs d'onde ne changent pas avec le vent.
 
 **Butée de bôme** : la bôme s'arrête contre les haubans à 68,6°, angle calculé depuis les cotes de `j80.js` et non écrit en dur. Il est **estimé**, entre 63 et 72° environ, parce que l'écartement des cadènes, le rayon de la bôme et le recul de son axe le sont ; une mesure sur un vrai bateau peut les remplacer. La bôme ralentit sur les 2,5 derniers degrés (largeur estimée). Aucun paramètre n'a été recalé. Les 33 vitesses publiées ne changent pas et ne valident donc pas cette butée.
 
 **Limite** : l'appui de la voile sur les haubans est dessiné, mais la physique l'ignore : la forme et la force de la voile n'en tiennent pas compte.
 
-**Changement de bord** : la force dépend de la face de la voile que le vent frappe. Elle s'efface quand le vent longe la voile depuis la chute, sur les 30 derniers degrés (largeur estimée ; de 20 à 40°, la gîte maximale d'un empannage commandé à 25 nœuds va de 38 à 30°). La bôme ne passe que si le vent la pousse vers l'autre bord ou si l'équipage la tire. Sa vitesse reste une règle simple : ni son inertie ni sa masse ne sont calculées.
+**Changement de bord** : la force dépend de la face de la voile que le vent frappe. Elle s'efface quand le vent longe la voile depuis la chute, sur les 30 derniers degrés (largeur estimée ; de 20 à 40°, la gîte maximale d'un empannage commandé à 25 nœuds va de 38 à 30°, mesuré avec l'équipage parfait). La bôme ne passe que si le vent la pousse vers l'autre bord ou si l'équipage la tire. Sa vitesse reste une règle simple : ni son inertie ni sa masse ne sont calculées.
 
 **Limite** : le foc à contre n'est pas simulé. Pris du mauvais côté pendant un virement, il bat sans pousser l'étrave.
 
 **Points faibles connus**
 
 - Aucune vitesse publiée à 25 nœuds, ni au foc au-delà de 100° du vent : ces résultats sont plausibles, pas vérifiés.
-- L'excès du bateau bien réglé grandit quand on s'écarte du vent : 0,05 nœud à 45-52°, 0,30 à 100°. Un recalage unique, avec la courbe de résistance de Delft et des points de vérification choisis avant, a échoué : écart moyen de 0,24 nœud au lieu de 0,13, pire de 1,12. Le modèle est gardé tel quel.
+- L'excès du bateau bien réglé grandit quand on s'écarte du vent : 0,03 nœud à 45°, 0,30 à 100°, en moyenne. Un recalage unique, avec la courbe de résistance de Delft et des points de vérification choisis avant, a échoué : écart moyen de 0,24 nœud au lieu de 0,13, pire de 1,12. Le modèle est gardé tel quel.
 - À 8,06 nœuds, le modèle demandait environ 1 470 N de résistance de vagues au foc et 900 N sous spi. L'écart vient surtout des voiles : spi d'essai trop puissant, bateau trop gîté. Spi dépuissancé, il tombe à environ 360 N. Ni la gîte ni le frein de mer ne l'expliquent. La résistance de coque reste inchangée.
+- À 100° et 20 nœuds, l'écart de +0,48 nœud du bateau bien réglé se décompose ainsi : +0,14 déjà présent en automatique, +0,10 avec une bôme refermée de 4 à 8°, +0,15 à 0,19 avec le cunningham à fond, le reste avec le foc. L'automatique laisse donc de la vitesse, et le modèle a 15 à 20 % de poussée en trop environ à ce point. L'effet du cunningham vient d'une valeur estimée (recul du creux par le vent). Rien n'a été recalé : la donnée publiée ne dit pas laquelle de ces valeurs est fausse.
 - La poussée du foc paraît un peu forte à 90°.
 - Le guide 2000 annonce 1 315 kg, le certificat ORC 2019 1 438 kg. L'équipage et la surface de spi du guide sont inconnus, comme l'état de mer des deux sources.
-- Jusqu'à la 0.8.3, le barreur automatique naviguait jusqu'à 4° trop près du vent dans les vagues. C'est corrigé, mais les tableaux marqués « à refaire » datent d'avant. Ils seront recalculés une seule fois, avec l'équipage Régate. Premiers écarts mesurés : jusqu'à +0,25 nœud à 90° et 25 nœuds, et 0,15 nœud au plus sur l'effet du ris.
-- Depuis la 0.8.5, à 25 nœuds, environ neuf virements automatiques sur dix réussissent du premier coup (210 sur 240 essais) et les autres au second. Le bateau prend de la vitesse avant de virer, dose sa barre et repart sur l'ancien bord en cas d'échec. Avant, un virement sur deux échouait et le bateau restait coincé. À 22 nœuds et moins, tous les essais réussissent.
+- À 25 nœuds, 44 virements automatiques sur 48 réussissent du premier coup, avec ou sans fortes risées. Le bateau prend de la vitesse avant de virer, dose sa barre et repart sur l'ancien bord en cas d'échec. Avant, un virement sur deux échouait et le bateau restait coincé. À 22 nœuds et moins, tous les essais réussissent.
 
 **Défauts notés, non étudiés**
+- Chavirage non géré : à 40 nœuds, hors du curseur limité à 25, le bateau se retourne et ne se redresse pas.
+- « Faseye » s'affiche 90 % du temps ou plus de 45 à 60° dès 20 nœuds. L'affichage fait la moyenne des trois tranches de la voile et bascule à 30 % : le tiers haut, vidé pour limiter la gîte, suffit à le déclencher, alors que les deux tiers bas portent. Le calcul est cohérent, le mot est trompeur. À préciser, par exemple « porte, haut ouvert ».
 - Virement demandé en pleine prise de ris : il échoue souvent à 20 nœuds et presque toujours à 25, la grand-voile étant à moitié descendue.
-- L'effet du cunningham au portant dépasse la plage plausible : +0,44 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
+- L'effet du cunningham au portant dépasse la plage plausible : +0,43 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
 - Poids de l'équipage (328 kg), inerties et décrochages sont estimés. L'avis de navigateurs de J/80 serait précieux.
@@ -121,7 +160,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Géométrie** : guindant 7,94 m au lieu de 9,14 m, bordure 3,51 m, surface 16,6 m² (79 %). Le centre d'effort de la grand-voile descend de 5,45 à 4,94 m.
 
-**Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, regagner le rappel. Environ 34 s pour prendre le ris et 30 s pour le larguer, avec des vitesses de gestes estimées. L'équipier n'est plus au rappel pendant ce temps. On peut interrompre, reprendre ou annuler à tout moment : la suite repart toujours de l'état réel de la voile.
+**Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, regagner le rappel. Environ 35 s pour prendre le ris et 31 s pour le larguer, avec des vitesses de gestes estimées. L'équipier n'est plus au rappel pendant ce temps. On peut interrompre, reprendre ou annuler à tout moment : la suite repart toujours de l'état réel de la voile.
 
 **Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 35° ; il reprend sous 30°. Ces deux seuils sont **estimés**.
 
@@ -129,38 +168,39 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 | Barre | Aides de réglage et d'équipage | Prise la plus longue | Gîte max | Empannages involontaires |
 |---|---|---|---|---|
-| Barré | oui | 40 s | 35° | 0 sur 648 |
-| Au milieu | oui | 40 s | 36° | 0 sur 648 |
-| Figée | oui | 41 s | 36° | 9 sur 648 |
-| Au milieu | non | 72 s | 59° | 0 sur 648 |
-| Figée | non | 74 s | 53° | 37 sur 648 |
+| Barré | oui | 45 s | 40° | 0 sur 648 |
+| Au milieu | oui | 50 s | 41° | 0 sur 648 |
+| Figée | oui | 44 s | 43° | 21 sur 648 |
+| Au milieu | non | 88 s | 62° | 0 sur 648 |
+| Figée | non | 70 s | 61° | 49 sur 648 |
 
-Les empannages viennent d'une barre figée pendant la manœuvre : la grand-voile choquée, le bateau n'est plus ardent, et la barre qui le compensait le fait abattre. Sans manœuvre, aucun empannage. Au-delà de 90° de gîte, le modèle n'a jamais été validé.
+Les empannages viennent d'une barre figée pendant la manœuvre : la grand-voile choquée, le bateau n'est plus ardent, et la barre qui le compensait le fait abattre. Barre figée, il en arrive aussi sans manœuvre, mais rarement (7 sur 432). Le tableau écarte un départ dont la mise en route était ratée (voir les défauts notés). L'équipier s'arrête plus souvent qu'avec l'équipage parfait, 0,4 s par essai en moyenne. Au-delà de 90° de gîte, le modèle n'a jamais été validé.
 
 **Commandes** : un bouton et la touche `R`, l'étape en cours affichée, annulation possible. Pas de prise de ris automatique. Bordure et cunningham sans effet sous ris.
 
 **Tension du guindant** : sous ris, la commande de cunningham n'agit pas. C'est la drisse étarquée qui avance le creux, à mesure que le guindant se tend. Cet effet est **estimé** à celui d'un cunningham à mi-course : milieu d'un intervalle inconnu, faute de mesure sur un J/80.
 
-**Effet mesuré. À refaire** (version 0.8.0 ; tableaux complets dans `docs/validation-ris.md`). Vitesse avec ris moins pleine surface, en nœuds, dans les vagues : réglage automatique, puis meilleur réglage trouvé pour chacun. En gras, les écarts significatifs : plus de 0,05 nœud et plus que la dispersion.
+**Effet mesuré** avec l'équipage Régate (tableaux complets dans `docs/validation-ris.md`). Vitesse avec ris moins pleine surface, en nœuds, dans les vagues : réglage automatique, puis meilleur réglage trouvé pour chacun. En gras, les écarts significatifs : plus de 0,05 nœud et plus que la dispersion.
 
 | Vent | 45° | 60° | 90° | 120° | 135° | 150° |
 |---|---|---|---|---|---|---|
-| 8 | **−0,30** ; **−0,31** | **−0,29** ; **−0,28** | **−0,47** ; **−0,59** | **−0,75** ; **−0,66** | −0,05 ; −0,08 | **−0,36** ; **−0,35** |
-| 12 | −0,05 ; **−0,07** | **−0,08** ; **−0,07** | **−0,27** ; **−0,30** | **−0,34** ; **−0,32** | **−0,36** ; **−0,45** | −0,06 ; −0,13 |
-| 15 | −0,01 ; −0,02 | −0,02 ; −0,03 | **−0,20** ; **−0,22** | **−0,32** ; **−0,37** | **−0,37** ; **−0,40** | **−0,33** ; **−0,28** |
-| 18 | −0,00 ; −0,02 | +0,00 ; −0,03 | **−0,13** ; **−0,18** | **−0,29** ; **−0,21** | −0,00 ; −0,03 | +0,00 ; −0,00 |
-| 20 | −0,00 ; −0,01 | +0,02 ; −0,02 | −0,04 ; **−0,18** | −0,04 ; −0,05 | **−0,22** ; **−0,30** | +0,00 ; +0,01 |
-| 25 | +0,02 ; +0,02 | **+0,11** ; +0,01 | **+0,21** ; **−0,11** | **−0,57** ; **−1,05** | **−0,45** ; **−0,53** | **−0,39** ; **−0,45** |
+| 8 | **−0,31** ; **−0,30** | **−0,28** ; **−0,29** | **−0,44** ; **−0,56** | **−0,70** ; **−0,64** | −0,06 ; −0,06 | **−0,37** ; **−0,36** |
+| 12 | **−0,08** ; **−0,11** | **−0,10** ; **−0,09** | **−0,26** ; **−0,28** | **−0,32** ; **−0,31** | **−0,37** ; **−0,44** | −0,00 ; −0,12 |
+| 15 | −0,02 ; **−0,05** | −0,03 ; **−0,05** | **−0,20** ; **−0,27** | **−0,32** ; **−0,35** | **−0,38** ; **−0,44** | **−0,30** ; **−0,36** |
+| 18 | −0,02 ; −0,04 | −0,01 ; −0,04 | **−0,22** ; **−0,25** | **−0,24** ; **−0,16** | −0,00 ; −0,02 | +0,00 ; +0,00 |
+| 20 | −0,04 ; −0,04 | +0,00 ; −0,03 | **−0,14** ; **−0,27** | −0,02 ; −0,02 | **−0,23** ; **−0,28** | −0,01 ; −0,01 |
+| 25 | −0,02 ; −0,01 | **+0,12** ; −0,01 | **+0,15** ; **−0,27** | **−0,49** ; **−0,91** | **−0,40** ; **−0,48** | **−0,38** ; **−0,42** |
 
-L'écart de −1,05 nœud à 120° et 25 nœuds vient du ris lui-même, qui enlève de la surface à une vitesse où la résistance de coque du modèle augmente peu. Ce n'est ni un calage sur une vague, ni un seuil : sans vagues mobiles, il reste de −0,86 à −0,88 selon l'hypothèse prise pour le creux des voiles. Aucune vitesse publiée au foc ne dépasse 8,2 nœuds : il n'est pas vérifié pour un vrai J/80.
+L'écart de −0,91 nœud à 120° et 25 nœuds vient du ris lui-même, qui enlève de la surface à une vitesse où la résistance de coque du modèle augmente peu. Ce n'est ni un calage sur une vague, ni un seuil : sans vagues mobiles, il reste à −0,84. Aucune vitesse publiée au foc ne dépasse 8,2 nœuds : il n'est pas vérifié pour un vrai J/80.
 
-Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à une valeur nulle de 15 à 25 nœuds.
+Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à 0,05 au plus de 15 à 25 nœuds.
 
 - **Aucun gain de vitesse n'est démontré.** Les deux gains du réglage automatique, à 25 nœuds et 60 ou 90°, disparaissent quand la pleine surface est bien réglée.
-- **Utile** au près et au petit largue dès 18 nœuds : 2 à 3° de gîte maximale en moins dans les risées et 15 à 20 % de force de safran en moins à 18 et 20 nœuds, sans perte de vitesse mesurable.
+- **Utile** de 45 à 60° dès 18 nœuds : 1 à 4° de gîte maximale en moins dans les risées, et 16 à 21 % de force de safran en moins à 18 et 20 nœuds, pour 0,04 nœud de perte au plus.
+- **Départs au lof** dans les risées, à 25 nœuds : 9 essais sur 120 à pleine surface, aucun sur 80 sous ris. C'est un indice, pas une preuve : il y a peu d'essais.
 - **Neutre** en vitesse au près de 15 à 25 nœuds. À gîte moyenne égale, la pleine surface dépuissancée va aussi vite.
-- **Pénalisant** jusqu'à 12 nœuds, et presque partout à partir de 90°. Les écarts nuls à 135 et 150° par 18 et 20 nœuds viennent des vagues trop régulières : les deux bateaux s'y calent sur la même vague.
-- **Incertitude principale** : la tension du guindant, estimée. À 45° et 25 nœuds, l'écart va de −0,34 à +0,24 nœud d'un extrême à l'autre : le signe de l'effet dans la brise est donc inconnu.
+- **Pénalisant** jusqu'à 12 nœuds, et presque partout à partir de 90°. Les écarts nuls entre 120 et 150°, par 12, 18 et 20 nœuds, viennent des vagues trop régulières : les deux bateaux s'y calent sur la même vague.
+- **Incertitude principale** : la tension du guindant, estimée. À 45° et 25 nœuds, l'écart va de −0,45 à +0,25 nœud d'un extrême à l'autre : le signe de l'effet dans la brise est donc inconnu.
 
 **Modèle 3D** : il lit l'état de la physique, sans animation propre. À pleine surface, les voiles sont identiques à celles d'avant. Coulisseaux, œillets, chemin de la bosse et toile ferlée sont **estimés** ; le détail est dans `docs/modele-3d.md`.
 
@@ -174,16 +214,15 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à un
 
 **Améliorations futures, non codées**
 
-- Équipage automatique trop parfait : lui donner un délai et une vitesse de réaction.
 - Réglage automatique perfectible à 100° et 120°.
-- À 90° et 25 nœuds, il laisse le cunningham à zéro, ce qui coûte environ 0,3 nœud.
-- À 25 nœuds, l'empannage volontaire fait gîter autant que le violent. À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
+- À 90° et 25 nœuds, il laisse le cunningham à zéro, ce qui coûte environ 0,4 nœud.
+- À 25 nœuds, l'empannage volontaire fait gîter jusqu'à 50° et finit en départ au lof dans 5 essais sur 47 (67° et 16 sur 43 avec la 0.8.5). À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
 - Interface complète, sur téléphone : les réglages ouverts cachent le bateau, et le haut du mât sort de l'écran pendant la manœuvre du ris.
 - Interface : essai avec un vrai lecteur d'écran à faire.
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
 
-**Spi, validé dans son principe, à commencer après le ris et l'équipage moins parfait**
+**Spi, validé dans son principe, pas commencé**
 
 - Références. Foc : guide 2000. Spi de 90 à 120° : guide 2000 pour le calage, certificat pour comparer. Spi à 135 et 150° : fourchette entre les deux sources, sans calage. Une sortie de fourchette est signalée, pas corrigée d'office. Des mesures réelles en J/80 la remplaceront.
 - Fourchettes de vitesse, en nœuds, de 6 à 20 nœuds de vent (lecture du guide à ± 0,03 nœud) :
@@ -207,13 +246,11 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à un
 
 ## 7. Décisions à prendre
 
-1. Valider chaque étape du ris, l'une après l'autre.
-2. Activer GitHub Pages pour rendre le jeu jouable en ligne, ou suspendre la publication automatique ?
-3. Le jeu restera-t-il gratuit et non commercial ? Le service météo envisagé (Open-Meteo) n'est gratuit que dans ce cas.
-4. Ordinateur d'abord, avec un mode mobile simplifié ?
-5. Spi Ouest-France : des parcours inspirés de l'épreuve, sans logo ni nom de sponsor ?
-6. Le dépôt est public et sans licence : en choisir une ?
+1. Le jeu restera-t-il gratuit et non commercial ? Le service météo envisagé (Open-Meteo) n'est gratuit que dans ce cas.
+2. Ordinateur d'abord, avec un mode mobile simplifié ?
+3. Spi Ouest-France : des parcours inspirés de l'épreuve, sans logo ni nom de sponsor ?
+4. Le dépôt est public et sans licence : en choisir une ?
 
-Les points 3 à 5 ont été proposés dans le plan de départ ; je n'y ai pas encore répondu précisément.
+Les points 1 à 3 ont été proposés dans le plan de départ ; je n'y ai pas encore répondu précisément.
 
 **À prévoir** : les données ouvertes de courant ont une maille de 2 km, trop large pour les passages étroits du Golfe du Morbihan. Il faudra un modèle local, annoncé comme estimé.

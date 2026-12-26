@@ -8,8 +8,8 @@ import { Simulation } from '../src/sim/simulation.js';
 import { DEG, KNOT, wrap } from '../src/sim/util.js';
 
 const STEP = 1 / 120;
-const start = (knots, twa) => {
-  const s = new Simulation({ windFrom: 0, knots, puff: 0 });
+const start = (knots, twa, level = null) => {
+  const s = new Simulation({ windFrom: 0, knots, puff: 0, level });
   s.boat.heading = s.course = -twa * DEG;
   return s;
 };

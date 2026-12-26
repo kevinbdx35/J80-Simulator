@@ -1,5 +1,6 @@
 // Houle partagée : le JS fait flotter bateaux et bouées, le GLSL déforme la surface.
 // Les deux évaluent exactement la même somme de sinus.
+import { J80 } from '../../data/j80.js';
 import { TAU } from '../util.js';
 
 const SPEC = [
@@ -24,17 +25,25 @@ export class Waves {
 
   /** Oriente et dimensionne la houle selon le vent (strength 0..1) et l'abri (chop). */
   configure(windFrom, strength, chop = 1) {
-    const scale = (0.55 + strength * 1.05) * chop;
-    SPEC.forEach(([spread, length, amp, phase], i) => {
+    SPEC.forEach(([spread, length, , phase], i) => {
       const to = windFrom + Math.PI + spread;
       const k = TAU / length;
       const w = this.k[i];
       w.x = Math.sin(to) * k;
       w.z = -Math.cos(to) * k;
       w.w = Math.sqrt(9.81 * k);
-      w.a = amp * scale;
       w.p = phase;
-      this.uniform.set([w.x, w.z, w.w, w.a], i * 4);
+      this.uniform.set([w.x, w.z, w.w], i * 4);
+    });
+    this.grow(strength, chop);
+  }
+
+  /** Change la hauteur des vagues sans toucher à leur marche : la mer grossit ou se calme sans saut. */
+  grow(strength, chop = 1) {
+    const scale = (J80.sea.growth[0] + strength * J80.sea.growth[1]) * chop;
+    SPEC.forEach(([, , amp], i) => {
+      this.k[i].a = amp * scale;
+      this.uniform[i * 4 + 3] = amp * scale;
     });
   }
 
