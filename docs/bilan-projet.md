@@ -109,7 +109,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, regagner le rappel. Environ 34 s pour prendre le ris et 30 s pour le larguer, avec des vitesses de gestes estimées. L'équipier n'est plus au rappel pendant ce temps. On peut interrompre, reprendre ou annuler à tout moment : la suite repart toujours de l'état réel de la voile.
 
-**Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 40° ; il reprend sous 37°. **Ces deux seuils sont provisoires** : ils évitent un blocage quand personne ne barre, ils ne décrivent pas une pratique réelle. Les seuils de 35° et 30° restent à étudier avec un barreur.
+**Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 35° ; il reprend sous 30°. Ces deux seuils sont **estimés**. Avec un barreur, la manœuvre se termine toujours dans les essais. Sans barreur, elle peut rester bloquée : à 45° et 25 nœuds, reprendre la barre et revenir à la route de départ la débloque, mais garder le cap où le bateau s'est arrêté ne suffit pas. À 28 nœuds, il faut lofer jusqu'à 40° ou abattre franchement.
 
 **Chavirage observé** : dans 1 essai sur 864 (personne à la barre, 25 nœuds avec risées), le bateau, grand-voile choquée, a empanné seul dans une rafale à 33 nœuds et a chaviré. Au-delà de 90° de gîte, le modèle n'a jamais été validé. Cause et redressement restent à étudier avant l'étape 5.
 

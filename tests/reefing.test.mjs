@@ -55,6 +55,18 @@ function until(s, done, limit = 240) {
   return t;
 }
 const idle = (s) => !s.reefing.goal;
+/** Sans barreur, l'équipier peut rester bloqué par la gîte, et par elle seule. Reprendre la barre et revenir à la route de départ doit suffire à finir, sans autre aide. */
+function untilHelmed(s, twa, watch, limit = 60) {
+  let t = 0;
+  while (!idle(s) && t < limit) { step(s); watch(s); t += STEP; }
+  if (idle(s)) return { time: t, helped: false };
+  assert.equal(s.reefing.halt, 'heel', `bloqué : ${s.reefing.step} ${s.reefing.halt}`);
+  s.course = -twa * DEG;
+  s.assist.hold = true;
+  t += until(s, (x) => { watch(x); return idle(x); }, 120);
+  s.assist.hold = false;
+  return { time: t, helped: true };
+}
 const home = (s) => s.boat.reef.mate === 0 && s.boat.reef.ease === 0;
 const sail = ({ drop, hooked, line }) => ({ drop, hooked, line });
 const grade = (goal) => (goal === 'take' ? FULL : REEFED);
@@ -222,14 +234,13 @@ test('bateau couché puis redressé : la manœuvre repart en moins de 10 s', () 
   assert.equal(reefing.stops, 1);
 });
 
-test('départ au lof : barre lâchée par 25 nœuds, la voile ne bouge plus au-delà du seuil, puis la manœuvre finit', () => {
+test('départ au lof : barre lâchée par 25 nœuds, la voile ne bouge plus au-delà du seuil, et la manœuvre finit au plus tard barre reprise', () => {
   const s = start(25, 45, { sea: true, aids: false, settle: 30 });
   s.reefing.start('take');
   let heel = 0;
-  until(s, (x) => {
+  untilHelmed(s, 45, (x) => {
     heel = Math.max(heel, Math.abs(x.boat.heel) / DEG);
     if (x.reefing.halt === 'heel') assert.equal(x.controls.reefHold, 1);
-    return idle(x);
   });
   assert.ok(heel > R.stopHeel && s.reefing.stops >= 1, `gîte ${heel.toFixed(0)}°`);
   assert.deepEqual(s.boat.reef, REEFED);
@@ -300,10 +311,13 @@ for (const [twa, knots] of [[45, 15], [45, 20], [45, 25], [135, 25]]) {
       for (const goal of ['take', 'shake']) {
         s.reefing.start(goal);
         let heel = 0;
-        const time = until(s, (x) => { heel = Math.max(heel, Math.abs(x.boat.heel) / DEG); return idle(x); }, 120);
+        const watch = (x) => { heel = Math.max(heel, Math.abs(x.boat.heel) / DEG); };
+        const { time, helped } = aids
+          ? { time: until(s, (x) => { watch(x); return idle(x); }, 120), helped: false }
+          : untilHelmed(s, twa, watch);
         assert.deepEqual(s.boat.reef, END[goal]);
         assert.ok(s.reefing.stops <= 2);
-        t.diagnostic(`${aids ? 'aides' : 'sans aides'}, ${goal === 'take' ? 'prise' : 'largage'} : ${time.toFixed(0)} s, gîte max ${heel.toFixed(0)}°, arrêts ${s.reefing.stops}`);
+        t.diagnostic(`${aids ? 'aides' : 'sans aides'}, ${goal === 'take' ? 'prise' : 'largage'} : ${time.toFixed(0)} s, gîte max ${heel.toFixed(0)}°, arrêts ${s.reefing.stops}${helped ? ', barre reprise' : ''}`);
         for (let i = 0; i < 2400; i++) s.step(STEP);
       }
     }
