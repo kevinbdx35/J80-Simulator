@@ -6,7 +6,7 @@ import { LooseButton } from './loose-button.js';
 import { listenKeys } from './keyboard.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
-import { sheetToSlider, sliderToSheet, spiState } from './spi-status.js';
+import { sheetToSlider, sliderToSheet, spiBlock, spiState, spritReminder, spritState } from './spi-status.js';
 import { SailWatch, realTrim } from './trim-status.js';
 
 const TRIM = [
@@ -83,7 +83,13 @@ export class BenchPanel {
 
     this.spiCheck = el('input', { type: 'checkbox' });
     this.spiCheck.addEventListener('change', () => sim.askSpi(this.spiCheck.checked));
-    checks.append(el('label', {}, this.spiCheck, el('span', { textContent: 'Spi, essai provisoire' })));
+    this.spiNote = el('p', { className: 'note', id: 'note-spi', hidden: true });
+    this.spiCheck.setAttribute('aria-describedby', 'note-spi');
+    checks.append(el('label', {}, this.spiCheck, el('span', { textContent: 'Spi, essai provisoire' })), this.spiNote);
+    this.spritCheck = el('input', { type: 'checkbox' });
+    this.spritCheck.addEventListener('change', () => sim.askSprit(this.spritCheck.checked));
+    this.spritText = el('span', { className: 'aside' });
+    checks.append(el('label', {}, this.spritCheck, el('span', { textContent: 'Sortir le bout-dehors' }), this.spritText));
 
     const button = (text, action, name = text) => {
       const b = el('button', { type: 'button', textContent: text, ariaLabel: name });
@@ -135,12 +141,14 @@ export class BenchPanel {
     this.spiState = el('span', { className: 'spi-state' });
     this.spi = el('div', { className: 'spi sliders', role: 'group', ariaLabel: 'Spi, essai provisoire', hidden: true },
       el('div', { className: 'spi-head' }, el('p', { className: 'spi-title', textContent: 'Spi, essai provisoire' }), this.spiState),
-      el('label', {}, el('span', { textContent: 'Écoute de spi' }), el('span', { className: 'track' }, input, el('span', { className: 'real', ariaHidden: 'true' }, this.spiMark))),
-      el('label', { className: 'spi-auto' }, this.spiAuto, el('span', { textContent: 'Écoute automatique' })),
-      el('p', { className: 'note', textContent: 'Pour virer ou empanner, retirez d’abord le spi.' }));
+      this.sheetRow = el('label', {}, el('span', { textContent: 'Écoute de spi' }), el('span', { className: 'track' }, input, el('span', { className: 'real', ariaHidden: 'true' }, this.spiMark))),
+      this.autoRow = el('label', { className: 'spi-auto' }, this.spiAuto, el('span', { textContent: 'Écoute automatique' })),
+      this.sprit = el('div', { className: 'sprit' }, this.spritLine = el('span'), this.spritBar = el('progress', { max: 1, ariaLabel: 'Bout-dehors sorti' })),
+      this.spritNote = el('p', { className: 'note reminder', role: 'status' }),
+      this.turnNote = el('p', { className: 'note', textContent: 'Pour virer ou empanner, retirez d’abord le spi.' }));
     // Hors du groupe : voiles choquées, « Reprendre les réglages » doit rester là même quand le spi est retiré.
     this.loose = new LooseButton(sim);
-    this.spiRemove = button('Retirer', () => sim.askSpi(false), 'Retirer le spi');
+    this.spiRemove = button('Retirer', () => (sim.spiBusy ? sim.askSpi(false) : sim.askSprit(false)));
     this.spiBar = el('div', { className: 'spi-bar', hidden: true }, this.spiRemove, this.loose.node);
     return this.spi;
   }
@@ -148,11 +156,31 @@ export class BenchPanel {
   showSpi() {
     const { sim } = this;
     const { spi } = sim.boat;
-    this.spiCheck.checked = !!spi?.want;
+    const { spiBusy } = sim;
+    const block = spiBlock(sim);
+    this.spiCheck.checked = sim.spiWanted;
+    this.spiCheck.disabled = !!block;
+    this.spiNote.hidden = !block;
+    say(this.spiNote, block);
+    this.spritCheck.checked = spiBusy || sim.controls.sprit === 1;
+    this.spritCheck.disabled = spiBusy;
+    const sprit = spritState(sim.boat);
+    const out = sim.boat.sprit > 0 || sim.controls.sprit === 1;
+    say(this.spritText, sprit.text);
     if (this.turnButton.disabled !== sim.spiBlocks) this.turnButton.disabled = sim.spiBlocks;
-    if (this.spi.hidden !== !spi) this.spi.hidden = this.spiRemove.hidden = !spi;
+    this.spi.hidden = !spiBusy && !out;
+    this.sheetRow.hidden = this.autoRow.hidden = this.turnNote.hidden = !spi;
+    say(this.spritLine, `Bout-dehors ${sprit.text}`);
+    this.spritBar.hidden = sprit.part === 0 || sprit.part === 1;
+    this.spritBar.value = sprit.part;
+    say(this.spritNote, spritReminder(sim));
+    this.spiRemove.hidden = !sim.spiWanted && sim.controls.sprit === 0; // déjà demandé : plus rien à retirer
+    const verb = spiBusy ? 'Retirer' : 'Rentrer';
+    say(this.spiRemove, verb);
+    this.spiRemove.ariaLabel = spiBusy ? 'Retirer le spi' : 'Rentrer le bout-dehors';
     this.loose.update();
-    this.spiBar.hidden = this.loose.node.hidden;
+    this.spiBar.hidden = this.loose.node.hidden && this.spiRemove.hidden;
+    if (!spi) say(this.spiState, spiBusy ? 'Attend le bout-dehors' : '');
     if (!spi) return;
     say(this.spiState, spiState(sim.boat));
     this.spiAuto.checked = sim.assist.spi;

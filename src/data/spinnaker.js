@@ -5,6 +5,7 @@ export const SPI_SOURCES = {
   cert: 'Certificat ORC monotype J/80, 2019 : https://data.orc.org/public/od/2019/j80.od.pdf',
   thesis: 'J. Deparday, thèse 2016, mesures en mer sur J/80, fig. 3.21 : https://theses.hal.science/tel-01368071v1/file/Deparday2016_ExperimentalStudiesDownwindSails_FinalThesis.pdf',
   aubin: 'Aubin et al. 2018, Ocean Engineering 169, spi de J/80 en soufflerie, fig. 6 à 9 : https://www.juliendeparday.com/wp-content/uploads/2023/03/Aubin2018_OE_FlappingWT.pdf',
+  rules: 'Règles de classe J/80, C.8.3, et leur guide d’application (2014)',
   stepA: 'Décision validée à l’étape A',
 };
 const doc = (value, unit, source, note = '') => ({ kind: 'documented', value, unit, source, note });
@@ -36,6 +37,9 @@ export const SPI_PARAMETERS = {
   foot: doc(7.37, 'm', 'cert', 'bordure ; dessin seulement'),
   half: doc(6.98, 'm', 'cert', 'largeur à mi-hauteur ; dessin seulement'),
   tack: doc(4.8, 'm', 'cert', 'du mât au point d’amure, bout-dehors sorti ; dessin seulement'),
+  sprit: doc([0.076, 1.905], 'm', 'rules', 'bout-dehors devant la coque : rentré au plus, sorti (règle C.8.3)'),
+  spritTime: est(3, 's', 'étape C : pour le sortir ou le rentrer entièrement, à la main'),
+  spritReminder: est(10, 's', 'étape C : bout-dehors sorti sans spi avant de rappeler la règle de classe. Choix d’affichage'),
   setTime: est(6, 's', 'étape B bis : durée pendant laquelle le spi d’essai prend la place du foc, ou la lui rend. Pas une manœuvre'),
   sheetRange: est([3.2, 9.6], 'm', 'étape B bis : course du curseur d’écoute, de bordé à filé ; couvre le faseyement de 45 à 150° et le choqué d’urgence'),
   height: doc(6.43, 'm', 'orc19', '0,565 × 10,073 + franc-bord 0,744, depuis la flottaison'),

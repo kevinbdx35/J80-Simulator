@@ -44,7 +44,7 @@ test('état du spi : chaque situation a son texte', () => {
 });
 
 test('bouton « Choquer tout » : son sens suit l’état, la touche C aussi', () => {
-  assert.equal(looseAction({ boat: { spi: null, loose: false } }), null); assert.equal(looseAction({ boat: { spi: {}, loose: false } }), 'loosen'); assert.equal(looseAction({ boat: { spi: null, loose: true } }), 'resume');
+  assert.equal(looseAction({ spiBusy: false, boat: { loose: false } }), null); assert.equal(looseAction({ spiBusy: true, boat: { loose: false } }), 'loosen'); assert.equal(looseAction({ spiBusy: false, boat: { loose: true } }), 'resume');
   assert.equal(command({ code: 'KeyC' }).type, 'loose'); assert.equal(command({ code: 'KeyC', repeat: true }), null); assert.equal(command({ code: 'KeyC', ctrlKey: true }), null);
 });
 

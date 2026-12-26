@@ -38,8 +38,10 @@ export class Simulation {
     this.recovery = null; // retour après un virement subi sous spi, pour les messages
     this.boat = createBoat({ heading: this.wind.baseDir - 55 * DEG, u: 2, crewSide: 0.5 });
     this.course = this.boat.heading;
-    Object.assign(this.controls, { mate: 0, halyard: 0, tackHook: 0, reefLine: 0, reefEase: 0, reefHold: 0 });
-    this.reefing = new Reefing();
+    Object.assign(this.controls, { mate: 0, halyard: 0, tackHook: 0, reefLine: 0, reefEase: 0, reefHold: 0, sprit: 0 });
+    this.reefing = new Reefing(() => !this.spiBusy);
+    this.spiWanted = false; // spi demandé par le joueur
+    this.spritIdle = 0; // secondes, bout-dehors sorti sans spi
     this.helmsman = new Helmsman(this.level);
     this.crew = new Crew(this.level);
     this.spiCrew = null;
@@ -55,19 +57,40 @@ export class Simulation {
 
   /** Spi d'essai : demande de l'établir ou de le retirer, foc roulé et déroulé en même temps. Ni hissage ni affalage. */
   askSpi(want) {
+    if (want && this.reefBusy) return;
+    this.spiWanted = want;
+    this.controls.sprit = want ? 1 : 0; // il sort d'abord, et rentre après
+    if (this.boat.spi) this.boat.spi.want = want ? 1 : 0;
+    else this.setWhenReady();
+  }
+
+  /** Le spi demandé n'arrive qu'une fois le bout-dehors sorti, et jamais au milieu d'une manœuvre commandée. */
+  setWhenReady() {
     const { boat: b } = this;
-    if (want && !b.spi) {
-      this.setSpi(Math.abs(b.awa) / DEG);
-      Object.assign(b.spi, { on: 0, fill: 0 });
-      this.assist.spi = true;
-    }
-    if (b.spi) b.spi.want = want ? 1 : 0;
+    if (!this.spiWanted || b.spi || b.sprit < 1 || this.maneuver) return;
+    this.setSpi(Math.abs(b.awa) / DEG);
+    Object.assign(b.spi, { on: 0, fill: 0 });
+    this.assist.spi = true;
+  }
+
+  /** Bout-dehors seul. Sous spi, il ne peut pas être rentré : simplification. */
+  askSprit(want) {
+    if (!this.spiBusy) this.controls.sprit = want ? 1 : 0;
+  }
+
+  /** Spi et ris s'excluent : le premier en place ou en mouvement bloque l'autre, et le libère en s'en allant. */
+  get spiBusy() {
+    return this.spiWanted || this.boat.spi !== null;
+  }
+
+  get reefBusy() {
+    return this.reefing.goal !== null || this.boat.reef.hooked;
   }
 
   /** « Choquer tout », ou reprendre les réglages. Ne touche ni à la barre, ni aux valeurs demandées. */
   loosen(on) {
     const { boat: b } = this;
-    if (!on || b.spi) b.loose = on;
+    if (!on || this.spiBusy) b.loose = on;
   }
 
   /** Le spi d'essai ne sait pas changer de bord : tant qu'il est du bon côté, ni virement ni empannage commandé. */
@@ -78,6 +101,8 @@ export class Simulation {
 
   /** Pose un spi déjà établi, pour les mesures. @param options voir SpiCrew */
   setSpi(beta, options = {}) {
+    this.spiWanted = true;
+    this.boat.sprit = this.controls.sprit = 1;
     this.boat.spi = createSpi(beta, options.params, this.boat.side);
     this.recovery = new SpiRecovery();
     this.spiCrew = new SpiCrew(this.level ?? J80.regate, options);
@@ -195,5 +220,7 @@ export class Simulation {
     stepBoat(b, c, env, dt);
     this.watchTack(dt);
     if (b.spi) this.watchSpi(dt);
+    else if (this.spiWanted) this.setWhenReady();
+    this.spritIdle = b.sprit === 1 && c.sprit === 1 && !this.spiBusy ? this.spritIdle + dt : 0;
   }
 }

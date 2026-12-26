@@ -18,7 +18,8 @@ export function sequence({ tws, n, draw }) {
     }
   };
   run(null, 15); run('sans spi', 10);
-  s.askSpi(true); run('établissement', 8); run('spi établi', 10);
+  s.askSpi(true); run('établissement', 11); // bout-dehors compris
+  run('spi établi', 10);
   s.assist.spi = false; const { sheet } = b.spi; b.spi.order = 9.4; run('dégonflement', 8);
   b.spi.order = sheet; run('regonflement', 16);
   s.assist.spi = true; s.loosen(true); run('choquer tout', 6); s.loosen(false); run('reprise', 14);

@@ -25,7 +25,9 @@ export function nextStep(r, goal) {
 }
 
 export class Reefing {
-  constructor() {
+  /** @param free dit si le ris peut commencer : le spi l'interdit */
+  constructor(free = () => true) {
+    this.free = free;
     this.goal = null; // 'take', 'shake' ou null
     this.paused = false; // interrompue par le joueur
     this.step = null; // geste en cours, pour l'affichage
@@ -37,7 +39,7 @@ export class Reefing {
 
   /** Prend ou largue le ris, selon l'état de la voile. */
   start(goal) {
-    if (this.goal) return;
+    if (this.goal || !this.free()) return;
     this.goal = goal;
     this.paused = false;
     this.stops = 0;

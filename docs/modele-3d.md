@@ -28,7 +28,7 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Accastillage** : tailles et formes simplifiées, balcons et filières compris. Largeur du second étage de barres de flèche, écartement des cadènes.
 - **Couleurs** : choisies.
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
-- **Bout-dehors** : montré rentré ; un tube simple le prolonge quand le spi d'essai est en place.
+- **Bout-dehors** : un tube simple le prolonge, à la longueur réelle donnée par la physique (`b.sprit`), de rentré à sorti.
 
 ## Spi d'essai (provisoire)
 

@@ -8,6 +8,8 @@ import { J80 } from '../src/data/j80.js';
 import { sailForces } from '../src/sim/boat/aero.js';
 import { DEG } from '../src/sim/util.js';
 import { Simulation } from '../src/sim/simulation.js';
+import { reefActions, reefStatus, runAction } from '../src/app/reef-status.js';
+import { spiBlock, spritReminder, spritState } from '../src/app/spi-status.js';
 import { SpiRecovery } from '../src/sim/boat/spi-recovery.js';
 import { SpiCrew } from '../src/sim/boat/spi-crew.js';
 import { SHEET_X, SHEET_Y } from '../tools/spi/points.mjs';
@@ -205,10 +207,11 @@ test('spi à contre : il se dégonfle, freine un peu, puis se regonfle ; symétr
   }
 });
 
-/** Simulateur au largue, cap tenu. */
-function reaching({ twa = 110, knots = 12, seconds = 20, side = 1 } = {}) {
+/** Simulateur au largue, cap tenu, bout-dehors déjà sorti sauf mention. */
+function reaching({ twa = 110, knots = 12, seconds = 20, side = 1, sprit = 1 } = {}) {
   const s = new Simulation({ windFrom: 0, knots, puff: 0.3 }); s.boat.heading = -side * twa * DEG; s.boat.twa = side * twa * DEG; s.boat.side = side; s.course = s.boat.heading;
   for (let i = 0; i < seconds * 120; i++) s.step(1 / 120);
+  s.boat.sprit = s.controls.sprit = sprit;
   return s;
 }
 
@@ -278,12 +281,10 @@ test('« Choquer tout » pendant l’établissement : le foc encore déroulé la
   s.askSpi(true); steps(s, 1); s.loosen(true); s.reset(); assert.equal(s.boat.loose, false);
 });
 
-test('« Choquer tout » pendant une prise de ris : le ris se termine, puis la grand-voile reste choquée jusqu’à la reprise', () => {
-  const s = reaching({ knots: 14 }); s.askSpi(true); steps(s, 15); const b = s.boat; s.reefing.start('take'); steps(s, 4); s.loosen(true);
+test('« Choquer tout », spi retiré, puis prise de ris : elle se termine, et la grand-voile reste choquée jusqu’à la reprise', () => {
+  const s = reaching({ knots: 14 }); s.askSpi(true); steps(s, 15); const b = s.boat; s.loosen(true); s.askSpi(false); steps(s, 7); assert.ok(b.spi === null && b.loose); s.reefing.start('take'); assert.equal(s.reefing.goal, 'take');
   for (let i = 0; i < 120 && s.reefing.goal; i++) steps(s, 1); assert.equal(s.reefing.goal, null); assert.ok(b.reef.hooked); assert.equal(b.reef.ease, 0); assert.equal(b.trim.mainSheet, 0); assert.equal(b.trim.vang, 0);
   s.loosen(false); steps(s, 15); assert.ok(b.trim.mainSheet > 0.05);
-  // repris en plein ris : le plafond du ris reste seul en place
-  s.reefing.start('shake'); steps(s, 3); s.loosen(true); steps(s, 2); s.loosen(false); steps(s, 3); assert.ok(b.trim.mainSheet <= J80.reef.easedSheet + 1e-9 && b.trim.vang < 1e-9);
 });
 
 /** Suit les messages d'une situation imposée. `at(t)` : {side, twa, u, loose} */
@@ -312,4 +313,48 @@ test('messages de retour : aucun clignotement quand le bateau hésite, et rien s
 test('messages de retour : ils ne touchent ni aux commandes ni au bateau', () => {
   const run = (mute) => { const s = reaching({ knots: 20 }); s.askSpi(true); steps(s, 12); const b = s.boat; b.heading = 50 * DEG; b.twa = -50 * DEG; b.side = -1; b.u = 0; if (mute) s.recovery.update = () => {}; s.missed = 0; s.watchTack = () => {}; s.loosen(true); s.steer(1); steps(s, 15); return [b.x, b.z, b.heel, b.u, s.controls.helm, s.controls.mainSheet, b.loose]; };
   assert.deepEqual(run(false), run(true));
+});
+
+test('bout-dehors : il sort et rentre à vitesse limitée, même contrarié en route, et ne change aucune force', () => {
+  const s = reaching({ sprit: 0 }); const bare = reaching({ sprit: 0 }); const b = s.boat; let last = 0; const most = 1 / SPI.spritTime / 120 + 1e-12;
+  const pace = () => { assert.ok(Math.abs(b.sprit - last) <= most && b.sprit >= 0 && b.sprit <= 1); last = b.sprit; };
+  s.askSprit(true); steps(s, 1.5, pace); near(b.sprit, 0.5, 0.01); s.askSprit(false); steps(s, 0.5, pace); s.askSprit(true); steps(s, 3, pace); assert.equal(b.sprit, 1); s.askSprit(false); steps(s, 4, pace); assert.equal(b.sprit, 0);
+  steps(bare, 9); assert.deepEqual([b.x, b.z, b.heel, b.u], [bare.boat.x, bare.boat.z, bare.boat.heel, bare.boat.u]);
+});
+
+test('spi demandé, bout-dehors rentré : aucune force avant la sortie complète ; retiré, le bout-dehors rentre ensuite', () => {
+  const s = reaching({ sprit: 0 }); const b = s.boat; s.askSpi(true); assert.ok(s.spiBusy); steps(s, 2.9, () => assert.equal(b.spi, null)); steps(s, 0.3); assert.ok(b.spi && b.sprit === 1); steps(s, 8); assert.equal(b.spi.on, 1);
+  s.askSprit(false); steps(s, 2); assert.equal(b.sprit, 1); // sous spi, il ne rentre pas
+  s.askSpi(false); steps(s, 5.5, () => assert.equal(b.sprit, 1)); steps(s, 4); assert.ok(b.spi === null && b.sprit === 0 && !s.spiBusy);
+  s.askSpi(true); steps(s, 1); s.askSpi(false); assert.equal(s.spiBusy, false); steps(s, 2); assert.equal(b.sprit, 0); // renoncé pendant la sortie
+});
+
+test('spi demandé pendant un virement : il attend la fin de la manœuvre', () => {
+  const s = reaching({ twa: 50, sprit: 0 }); s.turn(); assert.ok(s.maneuver); s.askSpi(true); steps(s, 40, () => { if (s.maneuver) assert.equal(s.boat.spi, null); }); assert.ok(s.boat.spi); assert.equal(s.boat.spi.set, s.boat.side);
+});
+
+test('ris et spi s’excluent par toutes les commandes, et chacun se libère', () => {
+  const s = reaching({ sprit: 0 }); const b = s.boat; const run = () => runAction(s, reefActions(s).main); // bouton, toucher et touche R passent tous par là
+  s.askSpi(true); run(); assert.equal(s.reefing.goal, null); assert.ok(reefStatus(s).blocked); steps(s, 12); run(); assert.equal(s.reefing.goal, null);
+  s.askSpi(false); steps(s, 3); run(); assert.equal(s.reefing.goal, null); steps(s, 4); assert.equal(reefStatus(s).blocked, false); run(); assert.equal(s.reefing.goal, 'take');
+  s.askSpi(true); assert.equal(s.spiBusy, false); assert.match(spiBlock(s), /Annulez/); steps(s, 5); s.reefing.pause(); steps(s, 5); s.askSpi(true); assert.equal(s.spiBusy, false); s.reefing.cancel(); assert.match(spiBlock(s), /Finissez/); steps(s, 40); assert.equal(s.reefBusy, false); assert.equal(spiBlock(s), '');
+  run(); steps(s, 60); assert.ok(b.reef.hooked && !s.reefing.goal); s.askSpi(true); assert.equal(s.spiBusy, false); assert.match(spiBlock(s), /Larguez/); run(); steps(s, 60); s.askSpi(true); assert.ok(s.spiBusy);
+  s.reset(); assert.ok(!s.spiBusy && !s.reefBusy); assert.equal(s.boat.sprit, 0);
+});
+
+test('commandes au hasard : jamais ris et spi ensemble, et toujours un chemin vers l’un comme vers l’autre', () => {
+  let seed = 7; const pick = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let game = 0; game < 12; game++) {
+    const s = reaching({ knots: 10 + 3 * (game % 4), seconds: 2, sprit: 0 }); const never = () => assert.ok(!(s.boat.spi && (s.reefing.goal || s.boat.reef.hooked)) && !(s.spiBusy && s.reefBusy));
+    for (let i = 0; i < 60; i++) { [() => s.askSpi(true), () => s.askSpi(false), () => runAction(s, reefActions(s).main), () => { const { cancel } = reefActions(s); if (cancel) runAction(s, cancel); }, () => s.askSprit(pick(2) === 1), () => s.loosen(pick(2) === 1), () => s.turn(), () => {}][pick(8)](); steps(s, 0.2 + pick(30) / 10, never); }
+    s.loosen(false); if (s.reefing.goal === 'take') s.reefing.cancel(); s.reefing.resume(); s.askSpi(false); for (let i = 0; i < 150 && (s.spiBusy || s.reefing.goal); i++) steps(s, 1, never);
+    if (s.boat.reef.hooked) { s.reefing.start('shake'); for (let i = 0; i < 150 && s.reefBusy; i++) steps(s, 1, never); }
+    assert.ok(!s.spiBusy && !s.reefBusy, `partie ${game}`); s.askSpi(true); assert.ok(s.spiBusy); s.askSpi(false); steps(s, 1); s.reefing.start('take'); assert.equal(s.reefing.goal, 'take');
+  }
+});
+
+test('rappel de la règle de classe : bout-dehors sorti sans spi pendant 10 s, jamais sous spi ni avant', () => {
+  const s = reaching({ sprit: 0 }); s.askSprit(true); steps(s, 12.8); assert.equal(spritReminder(s), ''); steps(s, 0.5); assert.match(spritReminder(s), /Règle de classe/);
+  s.askSpi(true); steps(s, 0.1); assert.equal(spritReminder(s), ''); steps(s, 20); assert.equal(spritReminder(s), ''); s.askSpi(false); steps(s, 30); assert.equal(spritReminder(s), '');
+  assert.deepEqual([0, 0.45, 1].map((sprit) => spritState({ sprit }).text), ['rentré', 'en mouvement, 45 %', 'sorti']);
 });

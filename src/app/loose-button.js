@@ -5,7 +5,7 @@ import { GuardedAction } from './reef-status.js';
 const TEXT = { loosen: 'Choquer tout', resume: 'Reprendre les réglages' };
 
 /** Action du moment, ou null. Toujours possible quand le spi est là ; voiles choquées, il faut aussi pouvoir les reprendre sans lui. */
-export const looseAction = ({ boat }) => (boat.loose ? 'resume' : boat.spi ? 'loosen' : null);
+export const looseAction = ({ boat, spiBusy }) => (boat.loose ? 'resume' : spiBusy ? 'loosen' : null);
 
 export class LooseButton {
   constructor(sim) {

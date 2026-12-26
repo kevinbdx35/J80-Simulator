@@ -4,6 +4,14 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.11.0 (27 décembre 2026)
+
+- Bout-dehors réel : il sort en 3 secondes avant le spi et rentre après lui (durée estimée). « Sortir le bout-dehors » le commande seul ; son état, rentré, en mouvement ou sorti, est affiché.
+- Rappel discret de la règle de classe C.8.3 quand il reste sorti plus de 10 secondes sans spi.
+- Ris et spi s'excluent : le premier en place ou en mouvement bloque l'autre, et un message dit comment le libérer.
+- Bilan : simplifications du gréement et proposition complète pour le hissage, l'affalage et l'empannage.
+- Sans spi, trajectoires et vitesses identiques à la 0.10.0.
+
 ## 0.10.0 (26 décembre 2026)
 
 - **Spi, essai provisoire** : option dans Réglages, décochée au départ. Le spi asymétrique de 65 m² s'établit et se retire en 6 secondes, foc roulé en même temps. Ni hissage, ni affalage, ni empannage pour l'instant : « Virer » et « Empanner » sont bloqués tant qu'il est là, du bon bord.

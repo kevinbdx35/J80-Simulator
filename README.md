@@ -20,7 +20,7 @@ Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=lo
 - `V` : virer ou empanner.
 - `R` : l'action du bouton jaune du panneau « Ris » (prendre, interrompre, reprendre, larguer). `Maj` + `R` : annuler, donc renvoyer la voile ou reprendre le ris. Après un changement de sens, un bouton attend une seconde.
 - Un curseur atteint avec `Tab` se règle aux flèches. Après la souris ou le doigt, `←` `→` reviennent à la barre et `↑` `↓` règlent encore le curseur.
-- « Spi, essai provisoire » (Réglages, décoché au départ) : établit ou retire le spi, foc roulé. `C` ou le bouton « Choquer tout » : largue grand-voile, hale-bas, foc déroulé et spi ; un second appui reprend les réglages. Le bateau reste à barrer.
+- « Spi, essai provisoire » (Réglages, décoché au départ) : sort le bout-dehors, puis établit le spi, foc roulé ; ou l'inverse. « Sortir le bout-dehors » le commande seul. Le ris et le spi s'excluent. `C` ou le bouton « Choquer tout » : largue grand-voile, hale-bas, foc déroulé et spi ; un second appui reprend les réglages. Le bateau reste à barrer.
 - Toucher un réglage le reprend à l'aide automatique. Décocher « Maintien du cap » pour barrer sans aide.
 
 ## Versions

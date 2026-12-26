@@ -20,6 +20,7 @@ export const createControls = (over = {}) => ({
   reefLine: 0,
   reefEase: 0, // 1 : écoute et hale-bas choqués pour la manœuvre
   haul: 0, // 1 : l'équipage tire la bôme vers l'axe à la main, pour empanner
+  sprit: 0, // 1 : bout-dehors demandé sorti
   reefHold: 0, // 1 : l'équipier se tient, rien ne bouge au mât
   ...over,
 });
@@ -38,6 +39,7 @@ export function createBoat(over = {}) {
     side: 1, // bord d'où vient le vent dans les voiles : 1 tribord, -1 bâbord
     reef: createReef(), // état réel du ris (reef.js)
     loose: false, // « Choquer tout » en cours (loose.js)
+    sprit: 0, // bout-dehors réel : 0 rentré, 1 sorti
     spi: null, // spi d'essai (spinnaker.js), ou null
     boom: 0, // angle de bôme, positif vers tribord
     jibSide: 1, // bord du vent pour lequel le foc est bordé, -1 à 1

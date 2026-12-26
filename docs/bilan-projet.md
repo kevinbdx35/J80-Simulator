@@ -1,4 +1,4 @@
-# J80 Simulator : bilan du projet au 26 décembre 2026
+# J80 Simulator : bilan du projet au 27 décembre 2026
 
 ## Ton rôle, Claude
 
@@ -44,16 +44,16 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
 | **2 ter** | **Prise de ris** | **Terminée : les 5 étapes sont faites et validées** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
-| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai en ligne (B bis). Suite : bout-dehors et gréement (C) |
+| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai (B bis), bout-dehors et règle entre ris et spi (C) en ligne. En cours : hissage et affalage (D1), puis empannage (D2) ; proposition complète au § 7 |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
 | 6 | Interface complète, mode expert, aides | À faire |
 | 7 | Golfe du Morbihan, puis Saint-Malo | À faire |
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.10.0 (spi d'essai, désactivé au départ ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.11.0 (bout-dehors réel, ris et spi exclusifs ; spi d'essai désactivé au départ ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 227 sur 227 (184 dans la 0.9.1). Compilation réussie.
+**Tests** : 233 sur 233 (227 dans la 0.10.0). Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -241,10 +241,10 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à 0,
 - Abandonnés : réduction de 20 % de la résistance de coque et seuil de 8,5 nœuds.
 - Ne pas adopter la table ORC du spi tangonné ni ajouter de surface parce que le résultat s'approche. La version ORC de 2019, celle du certificat, a été retrouvée et sert de base.
 - À 110° sous foc, par 25 nœuds, la vitesse monte brusquement dès 25 % de réduction : vrai passage au planing ou défaut du modèle ? Donner la courbe de résistance.
-- Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel. **Pas encore appliqué** : la 0.10.0 accepte les deux ensemble.
+- Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel. Appliqué depuis la 0.11.0.
 - Empannage par l'intérieur, comme le décrit le guide J/Boats 2000. Par l'extérieur, que le guide réserve à plus de 20 nœuds : option future.
 
-## 7. Le spi (modèle provisoire, 0.10.0)
+## 7. Le spi (modèle provisoire, 0.11.0)
 
 Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétractable : ni tangon, ni bras.
 
@@ -282,13 +282,165 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **Continuité** : avec le pas de calcul divisé par deux, la variation de force par pas diminue d'environ moitié, à 12 et 20 nœuds : pas de saut de force à l'établissement, au retrait, au dégonflement, au regonflement ni au passage à contre.
 
+**Bout-dehors et gréement (étape C, 0.11.0)**
+
+- Le bout-dehors a un état réel, de rentré (0,076 m au plus) à sorti (1,905 m), cotes documentées. Il sort ou rentre en 3 secondes, durée **estimée**.
+- Le spi n'apparaît qu'une fois le bout-dehors sorti ; il s'en va avant que celui-ci rentre. Le bout-dehors seul ne change aucune force.
+- Règle de classe C.8.3 : sans spi hissé, en train de monter ou de descendre, il doit être rentré. Un rappel discret s'affiche après 10 secondes (choix d'affichage), sans pénalité.
+- **Ris et spi s'excluent** : le premier en place ou en mouvement bloque l'autre, quelle que soit la commande, et le libère quand il est terminé, annulé ou retiré. Simplification du jeu, pas une règle de classe.
+
+**Simplifications**
+
+- Sous spi, le bout-dehors ne peut pas être rentré. En vrai, on peut le lâcher sous charge.
+- **Barbers et mou d'amure existent sur le vrai bateau, mais ne sont pas simulés**, faute de données sur leur effet. Le manuel cite deux barbers de 4 m ; North conseille de donner 30 à 46 cm de mou à l'amure presque vent arrière, sans chiffrer le gain.
+- Amure et drisse n'ont pas de réglage : aucune donnée sur leur effet fin.
+
 **Limites**
 
+- **À 120° sous spi, équipage automatique, le bateau va moins vite par 20 nœuds (7,59) que par 16 (8,63)**, sur un essai par vent. Cause non analysée ; à étudier à l'étape E.
 - Forces mesurées sans grand-voile et vers 10 nœuds : au-delà, c'est une extrapolation. La vitesse à 110° et 20 nœuds n'est pas validée.
 - La correction du vent de tête de mât est un premier ordre, calculé vers 65°.
 - Sont **estimés** : le facteur 0,85, les angles où le spi se vide, le spi à contre, le temps de gonflage, la vitesse d'écoute, la position du centre de poussée.
 - L'établissement en 6 secondes est une commodité d'essai, pas une manœuvre.
 - Le dessin est provisoire (`docs/modele-3d.md`).
+
+### Étape D : proposition retenue (hissage, affalage, empannage)
+
+**Ordre du travail** : D1 (hissage et affalage), physique seule d'abord, avec une commande d'essai simple ; puis maquette du panneau à valider ; puis panneau. D2 (empannage) seulement après validation de D1. Tant que D2 n'existe pas, « Empanner » reste grisé sous spi.
+
+**Principe** : comme pour le ris, chaque geste fait avancer un état réel à vitesse limitée. La force du spi dépend de la surface hissée et de son gonflement. L'établissement en 6 secondes disparaît. Interrompre garde chaque élément à sa place ; annuler repart en sens inverse depuis cette position.
+
+#### D1. Hissage et affalage
+
+| Hissage | Qui |
+|---|---|
+| 1. Sortir le bout-dehors | Équipier du milieu |
+| 2. Amener l'amure au bout | Équipier arrière, fin par le barreur |
+| 3. Hisser la drisse, écoute choquée | Équipier avant ; celui du milieu sort la voile |
+| 4. Rouler le foc | Équipier arrière |
+| 5. Border jusqu'au gonflement | Équipier arrière |
+
+| Affalage (sous le vent, amure larguée) | Qui |
+|---|---|
+| 1. Dérouler le foc | Équipier arrière |
+| 2. Prendre l'écoute, puis larguer l'amure : le spi se vide | Équipier du milieu |
+| 3. Ramasser la bordure, puis affaler la drisse | Milieu et avant |
+| 4. Rentrer le bout-dehors | Équipier arrière |
+
+Un seul affalage est simulé. L'affalage au vent et le « mexicain » (North) sont réels, mais non simulés, comme le spi mouillé ou passé sous l'étrave.
+
+**Rappel** : personne au plus fort de la manœuvre. Le barreur reste au vent, les trois autres travaillent près de l'axe. Chacun compte pour 82 kg à sa place réelle, 328 kg en tout. Estimation, spi plein, vent constant, barreur parfait :
+
+| Vent, angle | Rappel complet | Moitié | Un quart |
+|---|---|---|---|
+| 12 nœuds, 110° | 13,5° | 16,6° | 18,7° |
+| 16 nœuds, 110° | 19,5° | 22,4° | 24,3° |
+| 16 nœuds, 140° | 4,1° | 6,1° | 9,8° |
+| 20 nœuds, 110° | 26,1° | 30,3° | 21,6° (vitesse en baisse) |
+
+Abattre avant de hisser ou d'affaler sera un conseil, pas une action automatique.
+
+| Situation | Comportement |
+|---|---|
+| Spi gonflé trop tôt | La tension monte, la drisse ralentit puis s'arrête. Choquer ou abattre la libère |
+| Drisse à mi-course | Surface partielle, voile qui bat, centre de poussée plus bas. On peut reprendre ou annuler |
+| Affalage dans la brise | Tant que l'amure tient, le spi tire. Une fois larguée, il se vide et la drisse descend |
+| Forte gîte | Les équipiers se tiennent à 35° et reprennent à 30°, comme pour le ris |
+| « Virer » ou « Empanner » demandé | Refusé : « Finissez ou annulez d'abord la manœuvre du spi » |
+| Le joueur vire à la barre | Rien ne l'empêche : le spi partiel passe à contre. « Choquer tout » et l'affalage restent possibles |
+
+| Valeur | Statut |
+|---|---|
+| Ordre des gestes, rôles, foc roulé après et déroulé avant | Documentée (North, manuel J Europe) |
+| Hauteur de drisse 10,07 m | Documentée (certificat) |
+| Tensions du spi établi : drisse 897 N, amure 730, écoute 407, à 64° et 7 m/s de vent | Mesurée (thèse) |
+| Équipier de 82 kg ; seuils de 35° et 30° | Estimée, déjà en place |
+| Drisse : environ 1,2 m/s pour hisser, 2 m/s pour affaler | Estimée |
+| Amure : environ 3 s ; ramassage : environ 4 s | Estimée |
+| Traction possible à la main : environ 350 N | Estimée |
+| Places exactes des équipiers | Estimée |
+| Force d'un spi à moitié hissé | Manquante : prise proportionnelle à la surface exposée |
+
+**Précisions décidées pour D1**
+
+1. Annuler après avoir largué l'amure : la ramener dépend de la traction et des 350 N disponibles. Si c'est impossible, le dire et proposer de finir l'affalage. Jamais de retour instantané.
+2. Essais de hissage à 20 nœuds, à 110, 120 et 140° : il peut échouer, mais le joueur doit toujours pouvoir affaler ou annuler.
+3. Touche `H`, avec le panneau : mêmes protections que `R`. `Ctrl + H` et `Cmd + H` restent au navigateur.
+4. Force du spi partiellement hissé : tester 30 % de moins et de plus. Dire si la durée, la gîte ou la réussite en dépendent.
+5. Même sensibilité pour la vitesse de drisse et la traction à la main.
+6. Interruption à chaque geste : le bateau reste manœuvrable et les équipiers libres retournent au rappel.
+7. Risée pendant le hissage et l'affalage : gîte maximale et départs au lof, 9 tirages au moins, à 12, 16 et 20 nœuds.
+
+#### D2. Empannage par l'intérieur
+
+L'état réel est la position du point d'écoute, d'un bord à l'autre.
+
+1. Abattre lentement vers le vent arrière, en choquant l'ancienne écoute.
+2. Le point d'écoute arrive à l'étai et le spi se vide.
+3. La nouvelle écoute le tire entre l'étai et le guindant.
+4. La grand-voile traverse une fois le spi passé, tirée à la main comme aujourd'hui.
+5. Lofer, choquer jusqu'à 1,80 m, regonfler.
+
+Le bord du spi change quand sa force est presque nulle, donc sans saut.
+
+| Situation | Comportement |
+|---|---|
+| Bateau pas assez abattu | Le point d'écoute reste devant l'étai, avec un message pour abattre |
+| Lofé trop tôt | Spi à contre, comme aujourd'hui |
+| Nouvelle écoute bordée trop tard | Le spi bat plus longtemps, le bateau ralentit |
+| Joueur qui choque et abat | Le passage reprend, ou le spi revient sur l'ancien bord. Jamais de blocage |
+
+Le spi enroulé autour de l'étai est réel, mais non simulé.
+
+| Valeur | Statut |
+|---|---|
+| Passage entre étai et guindant, ordre des gestes | Documentée (guide J/Boats, North) |
+| Route de 135° du vent réel, 90° entre les deux bords | Documentée (North) |
+| Choquer jusqu'à 1,80 m après le passage | Documentée (North) |
+| Bôme tirée à la main : 0,6 rad/s | Estimée, déjà en place |
+| Reprise de la nouvelle écoute : environ 1,5 m/s, voile vide | Estimée |
+| Angle qui laisse passer le point d'écoute : environ 160° | Estimée |
+| Forces pendant le passage | Manquante |
+
+**Convention des 160°** : ils sont comptés par rapport au **vent apparent**, le seul que sente la voile. Équivalences du modèle actuel, spi établi, vent constant :
+
+| Vent | 160° apparent, soit en vent réel | 160° réel, soit en vent apparent |
+|---|---|---|
+| 8 nœuds | 170° | 135° |
+| 12 nœuds | environ 169° | 142° |
+| 16 nœuds | environ 168° | 146° |
+| 20 nœuds | environ 167° | 148° |
+
+Compté en vent réel, le passage s'ouvrirait donc 12 à 25° d'apparent plus tôt, spi encore bien gonflé : empannage plus facile, mais peu crédible. À confirmer avant de coder D2.
+
+#### Commandes prévues
+
+| Action | Ordinateur | 375 px |
+|---|---|---|
+| Hisser, interrompre, reprendre, affaler | `H` ou bouton | Un grand bouton, qui change selon l'état |
+| Annuler | `Maj + H` ou bouton | Second bouton |
+| Empanner | `V`, déjà en place | « Empanner » |
+| Choquer tout | `C`, déjà en place | Bouton |
+
+Le geste en cours et sa progression s'affichent comme pour le ris.
+
+#### Tests et critères
+
+| Test | Critère |
+|---|---|
+| Sans spi | Identique au bit près |
+| Spi entièrement hissé | Identique au bit près au modèle de B |
+| Interruption, reprise, annulation à chaque geste | Aucun saut de position ni de force |
+| Continuité à 12 et 20 nœuds | Variation divisée par deux environ avec le pas |
+| Poids de l'équipage | 328 kg à tout instant |
+| Commandes au hasard, ris compris | Aucun état bloqué, ris et spi jamais ensemble |
+| D1 : manœuvre complète à 8, 12 et 16 nœuds, à 120 et 140° | Terminée en moins de 60 s |
+| D1 : affalage à 20 nœuds | Toujours possible après avoir choqué et abattu |
+| D2 : empannage à 8, 12 et 16 nœuds | Réussi dans tous les tirages |
+| D2 : empannage raté exprès, à 12 et 20 nœuds | Reparti en moins de 60 s en choquant et en abattant |
+| Affichage | 1280 et 375 px, avec captures |
+
+Tout écart est montré, sans changer le critère.
 
 ## 8. Décisions à prendre
 

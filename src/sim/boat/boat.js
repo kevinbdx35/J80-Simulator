@@ -1,5 +1,6 @@
 // Dynamique du J/80, quillard à quille fixe : avance, dérive, lacet et roulis, sans rendu ni navigateur.
 import { J80 } from '../../data/j80.js';
+import { SPI } from '../../data/spinnaker.js';
 import { DEG, approach, clamp, wrap } from '../util.js';
 import { sailForces } from './aero.js';
 import { G, MASS, RHO, crewMoment, righting, waterForces } from './hydro.js';
@@ -26,6 +27,7 @@ function handle(b, c, dt) {
   }
   b.crewSide = approach(b.crewSide, clamp(c.crew, -1, 1) * b.side, C.rate * dt);
   stepReef(b.reef, c, dt, b.trim);
+  b.sprit = approach(b.sprit, b.spi ? 1 : c.sprit, dt / SPI.spritTime); // sous spi, il reste sorti : simplification
   if (b.spi) stepSpi(b.spi, dt, sheetAim(b));
 }
 

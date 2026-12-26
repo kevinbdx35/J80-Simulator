@@ -116,6 +116,7 @@ export class ReefPanel {
       else li.removeAttribute('aria-current');
     });
     say(this.info, s.info);
+    this.main.node.disabled = !!s.blocked;
     const now = performance.now();
     for (const b of [this.main, this.cancel]) {
       const { action } = b.guard;

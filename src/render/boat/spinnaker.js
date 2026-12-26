@@ -81,13 +81,15 @@ export class SpiView {
   }
 
   update(b, time) {
-    this.group.visible = b.spi !== null && b.spi.on > 0;
+    this.group.visible = b.sprit > 0 || b.spi !== null;
     if (!this.group.visible) return;
+    this.sprit.scale.y = this.reach.length() * Math.max(0.001, b.sprit); // place réelle du bout-dehors
+    this.cloth.visible = this.rope.visible = b.spi !== null && b.spi.on > 0;
+    if (!this.cloth.visible) return;
     const { geometry } = this.cloth;
     const clew = shapeSpi(b, time, geometry.attributes.position.array);
     geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
-    this.sprit.scale.y = this.reach.length() * Math.max(0.01, smoothstep(0, 0.2, b.spi.on));
     this.way.set(-b.spi.set * LEAD[0] - clew[0], LEAD[1] - clew[1], LEAD[2] - clew[2]);
     this.rope.position.fromArray(clew);
     this.rope.scale.y = this.way.length();
