@@ -27,6 +27,8 @@ Le J/80 est un **quillard** : sa quille est fixe, lestée de 675 kg, et n'a aucu
 - **Voiles** : grand-voile et foc coupés en trois tranches, chacune avec son vent apparent, son angle et son creux. Les réglages ne changent que la forme et l'angle des voiles ; la vitesse et la gîte en découlent.
 - **Quille** : surface et allongement mesurés sur le plan du chantier. Le bateau dérive jusqu'à ce que la quille équilibre la force latérale des voiles ; elle décroche au-delà de 13°.
 - **Gîte** : équilibre entre les voiles, la force de la quille et du safran, les formes de coque, le lest, le poids du reste du bateau et l'équipage.
+- **Puissance** : au près, la vitesse plafonne vers 15 nœuds de vent. Au-delà, il faut aplatir et ouvrir les voiles ; l'aide automatique le fait.
+- **Calage** : les vitesses publiées supposent une mer formée par le vent. Le bassin d'essai applique donc cette mer (`REFERENCE_SEA`).
 - **Safran** : seul organe de direction ; il décroche et prend l'air à forte gîte.
 
 `src/data/j80.js` range chaque paramètre en documenté, estimé ou calibré, avec sa source ou sa raison. `docs/modele-3d.md` fait de même pour le dessin.

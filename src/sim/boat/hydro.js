@@ -1,6 +1,6 @@
 // Forces de l'eau : frottement, vagues d'étrave, quille, safran, stabilité.
 import { J80 } from '../../data/j80.js';
-import { DEG, clamp, smoothstep } from '../util.js';
+import { DEG, clamp, smoothstep, table } from '../util.js';
 
 const { hull: H, keel: K, rudder: R, crew: C } = J80;
 export const RHO = 1025; // eau de mer (kg/m³)
@@ -54,12 +54,11 @@ export function righting(heel, { ballastHeight = K.ballastHeight, crew = C.mass 
   return -G * (form - weights * s);
 }
 
+/** Au-delà de la table, la résistance continue sur la même pente. */
 function residuary(froude) {
-  const t = H.residuary;
-  let i = 1;
-  while (i < t.length - 1 && t[i][0] < froude) i++;
-  const [a, b] = [t[i - 1], t[i]];
-  return a[1] + ((b[1] - a[1]) * (froude - a[0])) / (b[0] - a[0]);
+  const a = H.residuary.at(-2);
+  const b = H.residuary.at(-1);
+  return froude > b[0] ? b[1] + ((b[1] - a[1]) * (froude - b[0])) / (b[0] - a[0]) : table(H.residuary, froude);
 }
 
 /** Résistance de la carène en eau plate (N, positive), selon la vitesse et la gîte. */
@@ -95,7 +94,10 @@ export function waterForces(b, u, v) {
   const qk = 0.5 * RHO * (way * way + vk * vk);
   const ck = KEEL.slope * foil(slip, K.stall * DEG);
   const keel = -qk * ck;
-  const keelDrag = (qk * ck * ck) / (2 * Math.PI * K.effectiveDraft ** 2);
+  // Au près et peu gîté, quille et safran partagent mal l'effort : la traînée induite augmente.
+  const close = 1 - smoothstep(...K.uprightFade, Math.abs(b.drive) / Math.max(Math.abs(b.sideForce), 1));
+  const upright = 1 + (table(K.uprightPenalty, Math.abs(b.heel) / DEG) - 1) * close;
+  const keelDrag = (upright * qk * ck * ck) / (2 * Math.PI * K.effectiveDraft ** 2);
 
   // Safran : il sent aussi la rotation du bateau, et prend l'air quand le tableau sort de l'eau.
   const vr = v * R.wash + BLADE.x * b.r;

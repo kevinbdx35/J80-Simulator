@@ -32,8 +32,8 @@ export const PARAMETERS = {
     vanishingAngle: doc(111.7, '°', 'orc', 'limite de stabilité positive'),
     formFactor: doc(1.05, '', 'vpp', 'équation 6.2'),
     // Résistance de vagues divisée par le poids, selon le nombre de Froude.
-    residuary: cal([[0, 0], [0.15, 0.0004], [0.2, 0.0011], [0.25, 0.0024], [0.3, 0.0029], [0.35, 0.0069], [0.4, 0.0154], [0.45, 0.0364], [0.5, 0.0664], [0.6, 0.13], [0.7, 0.16], [1, 0.22]], '', 'diagramme J/Boats, 6 à 20 nœuds au foc'),
-    heelDrag: cal(1.4, '1/rad²', 'supplément de traînée de coque à la gîte ; diagramme J/Boats'),
+    residuary: cal([[0, 0], [0.15, 0.0004], [0.2, 0.0011], [0.25, 0.0012], [0.3, 0.0016], [0.35, 0.0053], [0.4, 0.013], [0.45, 0.0363], [0.5, 0.074], [0.6, 0.13], [0.7, 0.16], [1, 0.22]], '', 'diagramme J/Boats, 6 à 20 nœuds au foc, dans la mer de référence'),
+    heelDrag: cal(0.15, '1/rad²', 'supplément de traînée de coque à la gîte : le calage le veut faible, sans le fixer précisément (0,05 à 0,4 conviennent)'),
     railUnder: doc(0.0004, '1/°²', 'vpp', 'traînée au-delà de 30° de gîte, équation 6.60'),
     heelYaw: est(260, 'kg', 'la carène gîtée, dissymétrique, pousse le bateau à lofer : moment = valeur × vitesse² × sin(gîte)'),
     addedMassSurge: est(0.06, '', "part de la masse, eau entraînée vers l'avant"),
@@ -53,6 +53,9 @@ export const PARAMETERS = {
     bulbWidth: est(0.3, 'm', 'largeur du bulbe, pour le dessin seulement'),
     stall: est(13, '°', "angle de dérive où la quille décroche"),
     effectiveDraft: est(1.42, 'm', 'envergure utile pour la traînée induite'),
+    // Multiplicateur de la traînée induite selon la gîte (°), au près seulement ; il s'efface quand la poussée dépasse 0,4 fois la force latérale.
+    uprightPenalty: doc([[0, 1.56], [5, 1.25], [10, 1.06], [15, 1]], '', 'vpp', 'figure 6.9'),
+    uprightFade: doc([0.3, 0.4], '', 'vpp', '0,4 : § 6.5 ; début du fondu à 0,3 : choisi'),
     centerDepth: doc(0.645, 'm', 'vpp', "0,43 × tirant d'eau, équation 4.29"),
     x: est(0.75, 'm', 'centre de poussée : quart avant de la quille (0,42 m sur le plan), avancé par la coque'),
   },
@@ -106,12 +109,14 @@ export const PARAMETERS = {
   },
   sails: {
     normalForce: doc(1.345, '', 'vpp', 'grand-voile plein vent arrière, tableau 5.1'),
-    lift: cal([1, 3.4], '', 'portance maximale = a + b × creux : 1,44 pour 13 % de creux, comme le tableau 5.1 (1,35 à 1,43)'),
+    lift: cal([0.92, 3.4], '', 'portance maximale = a + b × creux : 1,36 pour 13 % de creux, comme le tableau 5.1 (1,35 à 1,43)'),
     idealAngle: est([11.5, 60], '° ; ° par unité de creux', 'incidence de portance maximale'),
     stallWidth: est(13, '°', 'passage progressif au décrochage complet'),
     draftPosition: est(0.42, '', 'position idéale du creux, en part de la corde'),
     draftBlown: est(0.0011, '1/(m/s)²', 'recul du creux avec la force du vent'),
     effectiveHeight: cal(11.6, 'm', 'hauteur utile du gréement pour la traînée induite ; diagramme J/Boats au près'),
+    // Traînée des voiles selon la part de leur portance maximale : l'aplatissement et l'ouverture coûtent.
+    depowerDrag: doc([[0.55, 1.06], [0.6, 1.055], [0.65, 1.048], [0.7, 1.035], [0.75, 1.02], [0.8, 1.008], [0.85, 1.002], [0.9, 1], [0.95, 1.004], [1, 1.06]], '', 'vpp', 'fcdmult, § 5.4.3'),
     upwash: est(3, '°', 'la grand-voile fait adonner le vent du foc'),
     downwash: est(6, '°', 'le foc fait refuser le vent de la grand-voile'),
     gradient: est(0.11, '', 'le vent forcit avec la hauteur : (z / 10 m)^exposant'),
@@ -131,10 +136,17 @@ export const PARAMETERS = {
     height: est(1.6, 'm', 'hauteur moyenne'),
   },
   sea: {
-    addedResistance: cal(0.5, '', 'environ 60 N au près par 12 nœuds, ordre de grandeur de la formule ORC 6.62'),
+    addedResistance: cal(0.35, '', 'environ 80 N au près par 12 nœuds, comme la mer de référence (formule ORC 6.62)'),
     rollCoupling: est(0.5, '', 'part de la pente des vagues transmise à la gîte'),
   },
 };
+
+/**
+ * Mer supposée par les vitesses publiées. Les courbes J/Boats viennent du programme IMS 2000, qui compte la résistance
+ * des vagues depuis 1990 (`vpp`, § 6.8). Facteur de mer : courbe « 1999 » de la figure 6.13, lue sur le graphique.
+ * `newtons` : formule 6.62 pour le J/80, en unités anglo-saxonnes (interprétation), à 25 % près.
+ */
+export const REFERENCE_SEA = { state: [[0, 0], [4, 0.8], [6, 1.95], [8, 4.25], [10, 7.65], [12, 11.1], [14, 13.8], [16, 16], [30, 30]], newtons: 10.5 };
 
 /** Les seules valeurs numériques, telles que le calcul les utilise. */
 export const J80 = Object.fromEntries(

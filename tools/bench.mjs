@@ -2,22 +2,32 @@
 import { stepBoat } from '../src/sim/boat/boat.js';
 import { autoCrew, autoTrim, steerToWind } from '../src/sim/boat/assist.js';
 import { createBoat, createControls } from '../src/sim/boat/state.js';
+import { J80, REFERENCE_SEA } from '../src/data/j80.js';
 import { STEP } from '../src/sim/clock.js';
-import { DEG, KNOT } from '../src/sim/util.js';
+import { DEG, KNOT, table } from '../src/sim/util.js';
 
-/** @returns moyenne des dernières secondes : {speed (nœuds), heel, leeway, helm (degrés), vmg, state, controls} */
-export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average = 8, tweak = null, u = 2.5, env = {}, step = STEP }) {
+/** Mer moyenne des vitesses publiées, exprimée comme celle du simulateur : un frein, sans mouvement. */
+export function referenceSea(tws, twa) {
+  const force = REFERENCE_SEA.newtons * table(REFERENCE_SEA.state, tws) * Math.max(0, Math.cos(twa * DEG));
+  const { hull: H, sea: S } = J80;
+  const head = force / (S.addedResistance * 1025 * 9.81 * ((H.beam * H.beam) / H.waterline) * 2);
+  return { heave: 0, ahead: 0, abeam: 0, u: 0, v: 0, energy: 0, head };
+}
+
+/** `calm` : eau plate au lieu de la mer de référence. @returns moyenne des dernières secondes : {speed (nœuds), heel, leeway, helm (degrés), vmg, state, controls} */
+export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average = 8, tweak = null, u = 2.5, env = {}, calm = false, step = STEP }) {
   const b = createBoat({ heading: -twa * DEG, u, crewSide: 1 });
   const c = createControls(trim ?? {});
   if (trim) for (const k of Object.keys(b.trim)) b.trim[k] = c[k];
   const wind = { speed: tws * KNOT, dir: 0 };
+  const sea = calm ? undefined : referenceSea(tws, Math.abs(twa));
   const sum = { speed: 0, heel: 0, leeway: 0, helm: 0, n: 0 };
   for (let t = 0; t < seconds; t += step) {
     if (!trim) autoTrim(b, c, step);
     if (crew === null) autoCrew(b, c); else c.crew = crew;
     if (tweak) Object.assign(c, tweak);
     c.helm = steerToWind(b, twa * DEG);
-    stepBoat(b, c, { wind, ...env }, step);
+    stepBoat(b, c, { wind, sea, ...env }, step);
     if (t < seconds - average) continue;
     sum.speed += Math.hypot(b.u, b.v) / KNOT;
     sum.heel += Math.abs(b.heel) / DEG;

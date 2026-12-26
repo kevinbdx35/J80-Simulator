@@ -1,6 +1,6 @@
 // Forces du vent. Chaque voile est coupée en trois tranches, chacune avec son vent, son angle et son creux.
 import { J80 } from '../../data/j80.js';
-import { DEG, clamp, smoothstep } from '../util.js';
+import { DEG, clamp, smoothstep, table } from '../util.js';
 import { idealAngle, jibSheeting, shapeJib, shapeMain } from './shape.js';
 
 const { main: M, jib: F, sails: S, windage: W } = J80;
@@ -12,14 +12,8 @@ const strips = (sail, base, chordAt) => sail.shares.map((share, i) => {
 });
 const MAIN = strips(M, M.boomHeight, (h) => M.foot * (1 - 0.8 * h));
 const JIB = strips(F, F.tackHeight, (h) => F.foot * (1 - h));
+const FULL_LIFT = S.lift[0] + S.lift[1] * 0.13;
 const JIB_RAKE = F.x - M.x; // le guindant du foc recule jusqu'au mât
-
-const table = (rows, v) => {
-  let i = 1;
-  while (i < rows.length - 1 && rows[i][0] < v) i++;
-  const [a, b] = [rows[i - 1], rows[i]];
-  return a[1] + (b[1] - a[1]) * clamp((v - a[0]) / (b[0] - a[0]), 0, 1);
-};
 
 const work = { main: { camber: [0, 0, 0] }, jib: { camber: [0, 0, 0] }, items: Array.from({ length: 6 }, () => ({})), sum: { x: 0, y: 0, k: 0, n: 0 } };
 
@@ -58,6 +52,7 @@ export function sailForces(b, wx, wy, ug, vg) {
 
   let area = 0;
   let lift = 0;
+  let most = 0; // portance disponible, voiles creuses et bien réglées
   for (let i = 0; i < 6; i++) {
     const isJib = i > 2;
     const j = i % 3;
@@ -85,16 +80,21 @@ export function sailForces(b, wx, wy, ug, vg) {
     o.q = 0.5 * RHO * v2;
     area += st.area * o.q;
     lift += st.area * o.q * o.cl;
+    most += st.area * o.q * load * FULL_LIFT;
   }
   // Traînée induite : le gréement entier se comporte comme une seule aile.
   const mean = area > 0 ? lift / area : 0;
   const induced = (mean * (M.area + F.area)) / (Math.PI * S.effectiveHeight ** 2);
 
+  // Hors du près, la portance n'est plus la mesure de la puissance : la correction s'efface.
+  const close = 1 - smoothstep(60 * DEG, 100 * DEG, Math.abs(b.awa));
+  const depower = 1 + (table(S.depowerDrag, most > 0 ? lift / most : 1) - 1) * close;
+
   sum.x = sum.y = sum.k = sum.n = 0;
   for (const o of items) {
     if (o.speed < 1e-3) continue;
     const L = (o.q * o.st.area * o.cl * b.side) / o.speed;
-    const D = (o.q * o.st.area * (o.cd + o.cl * induced)) / o.speed;
+    const D = (o.q * o.st.area * (o.cd + o.cl * induced) * depower) / o.speed;
     const fx = L * o.ay - D * o.ax;
     const fn = -L * o.ax - D * o.ay; // perpendiculaire au mât
     const fy = fn * cosHeel;

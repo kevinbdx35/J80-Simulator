@@ -49,3 +49,11 @@ export function makeRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Interpolation linéaire dans une table [[x, y], …], bornée aux extrémités. */
+export function table(rows, v) {
+  let i = 1;
+  while (i < rows.length - 1 && rows[i][0] < v) i++;
+  const [a, b] = [rows[i - 1], rows[i]];
+  return a[1] + (b[1] - a[1]) * clamp((v - a[0]) / (b[0] - a[0]), 0, 1);
+}
