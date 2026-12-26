@@ -32,7 +32,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 4. Le modèle 3D suit des sources propres au J/80 et distingue le vérifié de l'approximatif.
 5. Chaque réglage a un effet physique mesurable. Aucun avantage artificiel.
 6. Le calcul reste séparé de l'affichage, à pas fixe de 1/120 s.
-7. Une étape à la fois, avec mon accord avant la suivante. Commit et push seulement à ma demande.
+7. Une étape à la fois, avec mon accord avant la suivante. Tu me montres les résultats, j'autorise, puis commit et push ensemble. Jamais de push d'un travail non validé.
 8. Avant un changement d'interface important : audit et validation. Après : contrôle visuel sur ordinateur et en mobile (375 px).
 
 ## 3. Avancement
@@ -42,7 +42,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 1 | Socle : mer, ciel, vent, vagues, horloge | Faite, en ligne |
 | 2 | Physique sans spi | Faite, en ligne |
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
-| **2 ter** | **Prise de ris** | **Physique, manœuvre et modèle 3D faits (étapes 1 à 3 sur 5) ; commande d'essai provisoire dans le panneau** |
+| **2 ter** | **Prise de ris** | **Physique, manœuvre, modèle 3D et interface faits (étapes 1 à 4 sur 5) ; reste la validation** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
 | 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
@@ -51,9 +51,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.7.1.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.0.
 
-**Tests** : 118 sur 118, ris, butée de bôme et changements de bord compris. Compilation réussie.
+**Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -65,7 +65,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - Vent réel et apparent, risées, vagues qui freinent et font rouler, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
 - Modèle 3D d'après les plans du constructeur.
 
-**Ce qui est provisoire ou absent** : le panneau affiché est un banc d'essai, pas l'interface finale. Il n'y a ni terre, ni parcours, ni spi, ni son, ni équipage visible.
+**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni spi, ni son, ni équipage visible.
 
 ## 5. Physique
 
@@ -154,6 +154,8 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 - Réglage automatique perfectible à 100° et 120°.
 - À 90° et 25 nœuds, il laisse le cunningham à zéro, ce qui coûte environ 0,3 nœud.
 - À 25 nœuds, l'empannage volontaire fait gîter autant que le violent. À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
+- Interface complète, sur téléphone : les réglages ouverts cachent le bateau, et le haut du mât sort de l'écran pendant la manœuvre du ris.
+- Interface : essai avec un vrai lecteur d'écran à faire.
 - Étape 5 du ris : refaire les essais sans barreur avec la barre à zéro, en plus de la barre figée.
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
@@ -162,6 +164,9 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 
 - La résistance de coque à haute vitesse se traite d'abord. Elle est calée sur un seul point ORC : 135° à 20 nœuds. Le point 150° à 20 nœuds sert à vérifier.
 - Deux paramètres de spi à calibrer, sur 6 points. Écart accepté, fixé d'avance : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; moyenne des écarts en valeur absolue de 0,10 au plus. L'écart moyen avec son signe est publié aussi.
+- Le seuil de 8,5 nœuds pour réduire la résistance de vagues est **un choix**, fait pour préserver les 33 points déjà vérifiés. Ce n'est pas une donnée du J/80.
+- Ne pas adopter la table ORC du spi tangonné ni ajouter de surface parce que le résultat s'approche. Retrouver d'abord la version ORC de 2019, celle du certificat.
+- À 110° sous foc, par 25 nœuds, la vitesse monte brusquement dès 25 % de réduction : vrai passage au planing ou défaut du modèle ? Donner la courbe de résistance.
 - Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel.
 - Empannage par l'intérieur, comme le décrit le guide J/Boats 2000. Par l'extérieur, que le guide réserve à plus de 20 nœuds : option future.
 

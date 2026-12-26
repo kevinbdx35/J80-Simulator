@@ -1,22 +1,20 @@
 // Panneau d'essai provisoire : barre, réglages et mesures brutes. L'interface définitive viendra à l'étape 6, après audit.
 import { version } from '../../package.json';
 import { DEG, KNOT, clamp, damp } from '../sim/util.js';
+import { el } from './dom.js';
+import { listenKeys } from './keyboard.js';
+import { ReefPanel } from './reef-panel.js';
+import { cappedTrim, idleTrims, percent } from './reef-status.js';
 
 const TRIM = [
   ['mainSheet', 'Écoute de grand-voile', 0], ['traveller', 'Chariot de grand-voile', -1], ['vang', 'Hale-bas', 0], ['cunningham', 'Cunningham', 0],
   ['outhaul', 'Bordure', 0], ['backstay', 'Pataras', 0], ['jibSheet', 'Écoute de foc', 0], ['jibCar', 'Chariots de foc', 0], ['crew', 'Équipage au rappel', -1],
 ];
-const REEF_STEPS = {
-  ease: 'écoute et hale-bas choqués', walk: 'équipier vers le mât', lower: 'drisse mollie', hook: "crochage de l'amure", tighten: 'drisse étarquée',
-  pull: 'bosse reprise', release: 'bosse larguée', unhook: "décrochage de l'amure", hoist: 'grand-voile hissée', return: 'retour au rappel', paused: 'interrompu',
+const IDLE = {
+  outhaul: 'Sans effet : la voile ne tire plus sur la bordure.',
+  cunningham: 'Sans effet : la commande de cunningham n’agit plus sur le guindant.',
 };
-const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
-
-const el = (tag, props = {}, ...children) => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-};
+const CAPPED = { mainSheet: 'Choquée', vang: 'Choqué' };
 
 export class BenchPanel {
   constructor(sim) {
@@ -31,6 +29,7 @@ export class BenchPanel {
       read.append(el('div', {}, el('dt', { textContent: label }), this.values[key]));
     }
     this.sliders = {};
+    this.notes = {};
     const box = el('div', { className: 'sliders' });
     for (const [key, label, min] of TRIM) {
       const input = el('input', { type: 'range', min, max: 1, step: 0.01 });
@@ -40,7 +39,14 @@ export class BenchPanel {
         sim.controls[key] = +input.value;
       });
       this.sliders[key] = input;
-      box.append(el('label', {}, el('span', { textContent: label }), input));
+      const row = el('label', {}, el('span', { textContent: label }), input);
+      box.append(row);
+      if (key in IDLE || key in CAPPED) {
+        const note = el('p', { className: 'note', id: `note-${key}`, hidden: true });
+        input.setAttribute('aria-describedby', note.id);
+        this.notes[key] = { note, row };
+        box.append(note);
+      }
     }
     this.windOut = el('span');
     const wind = el('input', { type: 'range', min: 4, max: 25, step: 1, value: Math.round(sim.wind.baseSpeed / KNOT) });
@@ -74,27 +80,23 @@ export class BenchPanel {
       return b;
     };
     const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turnButton, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
-    // Commande d'essai du ris. Le vrai bouton et la touche R viendront avec l'interface du ris.
-    this.reefState = el('p', { role: 'status' });
-    this.reefMain = button('Prendre le ris', () => {
-      const { reefing, boat } = sim;
-      if (!reefing.goal) reefing.start(boat.reef.hooked ? 'shake' : 'take');
-      else if (reefing.paused) reefing.resume();
-      else reefing.pause();
-    });
-    this.reefCancel = button('Annuler', () => sim.reefing.cancel(), 'Annuler la manœuvre de ris');
-    const reef = el('div', { className: 'reef-test' }, this.reefState, this.reefMain, this.reefCancel);
-    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, reef, box, el('p', { className: 'version', textContent: `Version ${version}` }));
-    this.root = el('section', { className: 'bench', ariaLabel: "Banc d'essai" }, read, more, bar);
-    document.body.append(this.root);
+    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
+    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, bar);
+    this.reef = new ReefPanel(sim);
+    this.deck = el('main', { className: 'deck' }, this.root, this.reef.root);
+    document.body.append(this.deck);
+    // Sur téléphone, les panneaux couvrent le bas de la vue : `top` dit où commence la partie cachée.
+    this.top = null;
+    const narrow = window.matchMedia('(max-width: 700px)');
+    const measure = () => { this.top = narrow.matches ? this.reef.root.getBoundingClientRect().top : null; };
+    const watch = new ResizeObserver(measure);
+    for (const e of [this.deck, this.root, this.reef.root]) watch.observe(e);
 
-    window.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input')) return;
-      if (KEYS[e.code]) { e.preventDefault(); this.hold(e.code, KEYS[e.code]); }
-      else if (e.code === 'KeyV' && !e.repeat) sim.turn();
+    listenKeys({
+      helm: (code, side) => this.hold(code, side), release: (code) => this.release(code),
+      releaseAll: () => { for (const k of [...this.held.keys()]) this.release(k); },
+      turn: () => sim.turn(), reef: (slot) => this.reef.press(slot),
     });
-    window.addEventListener('keyup', (e) => this.release(e.code));
-    window.addEventListener('blur', () => { for (const k of [...this.held.keys()]) this.release(k); });
   }
 
   toggle(key, on) {
@@ -119,6 +121,7 @@ export class BenchPanel {
       const now = sim.steering ? sim.controls.helm : 0;
       sim.steer(clamp(now * side < 0 ? 0 : now + side * dt * 1.4, -1, 1)); // la barre s'enfonce tant qu'on appuie
     }
+    this.reef.update(dt);
     this.leeway = damp(this.leeway, b.leeway, 1, dt); // les vagues la font osciller
     this.wait -= dt;
     if (this.wait > 0) return;
@@ -134,12 +137,31 @@ export class BenchPanel {
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
     set('main', state(b.main));
     set('jib', b.jib.load < 0.2 ? 'déventé' : state(b.jib));
-    const { goal, paused, step, halt } = sim.reefing;
-    const say = (e, text) => { if (e.textContent !== text) e.textContent = text; };
-    say(this.reefState, `Ris (essai) : ${!goal ? (b.reef.hooked ? 'pris' : 'largué') : halt === 'heel' ? "gîte excessive, l'équipier se tient" : halt === 'boom' ? "la bôme passe, l'équipier se tient" : REEF_STEPS[step] ?? ''}`);
-    say(this.reefMain, goal ? (paused ? 'Reprendre' : 'Interrompre') : b.reef.hooked ? 'Larguer le ris' : 'Prendre le ris');
-    this.reefCancel.disabled = !goal;
     this.turnButton.textContent = Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner';
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
+    this.explainTrims();
+  }
+
+  /** Dit au joueur ce que la manœuvre plafonne et ce que le ris rend inutile. La valeur demandée n'est jamais modifiée. */
+  explainTrims() {
+    const { boat, controls } = this.sim;
+    const idle = idleTrims(boat.reef);
+    for (const [key, { note, row }] of Object.entries(this.notes)) {
+      const input = this.sliders[key];
+      let text = '';
+      if (key in IDLE) {
+        if (idle) text = IDLE[key];
+        if (input.disabled !== idle) {
+          if (idle && document.activeElement === input) input.blur(); // un curseur désactivé retiendrait le clavier
+          input.disabled = idle;
+          row.classList.toggle('idle', idle);
+        }
+      } else {
+        const cap = cappedTrim(boat, controls, key);
+        if (cap) text = `${CAPPED[key]} pour le ris, à ${percent(cap.real)}. Demandé : ${percent(cap.asked)}, rendu à la fin.`;
+      }
+      if (note.textContent !== text) note.textContent = text;
+      note.hidden = !text;
+    }
   }
 }

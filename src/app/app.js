@@ -16,7 +16,10 @@ export class App {
     this.world.actors.add(this.boat.group);
     this.panel = new BenchPanel(this.sim);
     this.focus = this.boat.group.position;
-    const fit = () => this.world.resize(window.innerWidth, window.innerHeight);
+    const fit = () => {
+      this.world.resize(window.innerWidth, window.innerHeight);
+      this.view.resize(window.innerWidth, window.innerHeight);
+    };
     window.addEventListener('resize', fit);
     fit();
   }
@@ -25,6 +28,7 @@ export class App {
     this.panel.update(dt);
     this.sim.update(dt);
     this.boat.update(this.sim.boat, this.sim.waves.time, this.sim.clock.lead);
+    this.view.floor = this.panel.top;
     this.view.update(this.focus, dt);
     this.world.render(this.focus, dt);
     this.world.adapt(dt);

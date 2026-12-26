@@ -18,15 +18,17 @@ Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=lo
 
 - `←` `→` ou `A` `D` (`Q` `D` en AZERTY) : barre, tenue tant que la touche est enfoncée. Ensuite le bateau garde son cap.
 - `V` : virer ou empanner.
+- `R` : l'action du bouton jaune du panneau « Ris » (prendre, interrompre, reprendre, larguer). `Maj` + `R` : annuler, donc renvoyer la voile ou reprendre le ris. Après un changement de sens, un bouton attend une seconde.
+- Un curseur atteint avec `Tab` se règle aux flèches. Après la souris ou le doigt, `←` `→` reviennent à la barre et `↑` `↓` règlent encore le curseur.
 - Toucher un réglage le reprend à l'aide automatique. Décocher « Maintien du cap » pour barrer sans aide.
 
 ## Versions
 
-`CHANGELOG.md` décrit chaque version ; le numéro s'affiche en bas des réglages. À chaque modification :
+`CHANGELOG.md` décrit chaque version ; le numéro s'affiche en bas des réglages. Résultats montrés d'abord ; après accord, et seulement alors :
 
 1. `npm version minor --no-git-tag-version` pour une nouveauté, `patch` pour une correction ;
 2. ajouter l'entrée en tête de `CHANGELOG.md` (un test vérifie que les numéros concordent) ;
-3. `npm test`, commit, étiquette `v0.0.0` au bon numéro, puis envoi du commit et de l'étiquette.
+3. `npm test`, puis ensemble : commit, étiquette `v0.0.0` au bon numéro et push. Jamais de push d'un travail non validé.
 
 ## Physique
 

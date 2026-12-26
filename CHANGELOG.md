@@ -4,6 +4,14 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.8.0 (26 décembre 2026)
+
+- Panneau du ris : geste en cours et progression réels, raison de chaque arrêt, conseil en cas de gîte.
+- Touche `R` et `Maj` + `R` ; un bouton qui change de sens attend une seconde.
+- Réglages plafonnés ou sans effet pendant le ris signalés avec leur raison.
+- Clavier de nouveau actif après l'usage d'un curseur ou d'une case.
+- Sur téléphone, la vue remonte pour garder la coque au-dessus des panneaux.
+
 ## 0.7.1 (26 décembre 2026)
 
 - Bilan : effet réel du ris, coût du réglage automatique, empannage à revoir et décisions sur le spi.
