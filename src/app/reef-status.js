@@ -62,7 +62,7 @@ const sailStep = (r, goal) => nextStep({ ...r, eased: true, mate: 1 }, goal);
 export function stopCause({ boat: b, reefing, maneuver }) {
   if (reefing.halt === 'heel') return 'heel';
   if (reefing.halt !== 'boom') return null;
-  if (maneuver) return maneuver.type;
+  if (maneuver?.passing) return maneuver.type;
   if (b.jibSide * b.side >= 0.99) return 'boom'; // elle balaie sans changement de bord
   return Math.abs(b.twa) < Math.PI / 2 ? 'tack' : 'gybe';
 }

@@ -33,7 +33,7 @@ export function keelPlane(profile) {
   return { area, span, aspect, slope: (area * 2 * Math.PI * aspect) / (2 + Math.sqrt(4 + aspect * aspect)) };
 }
 export const KEEL = keelPlane(K.profile);
-const BLADE = outline(R.profile);
+export const BLADE = outline(R.profile);
 
 // Stabilité. Le certificat donne le bateau entier : pente du redressement à l'origine et angle où il s'annule.
 // On en retire l'effet des poids pour isoler celui des formes, puis on pose chaque poids à sa hauteur.

@@ -1,7 +1,7 @@
 // Panneau d'essai provisoire : barre, réglages et mesures brutes. L'interface définitive viendra à l'étape 6, après audit.
 import { version } from '../../package.json';
 import { DEG, KNOT, clamp, damp } from '../sim/util.js';
-import { el } from './dom.js';
+import { el, say } from './dom.js';
 import { listenKeys } from './keyboard.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
@@ -14,6 +14,7 @@ const IDLE = {
   outhaul: 'Sans effet : la voile ne tire plus sur la bordure.',
   cunningham: 'Sans effet : la commande de cunningham n’agit plus sur le guindant.',
 };
+const NOTICES = { gather: 'Prise de vitesse avant de virer', missed: 'Virement manqué : abattez pour reprendre de la vitesse' };
 const CAPPED = { mainSheet: 'Choquée', vang: 'Choqué' };
 
 export class BenchPanel {
@@ -81,7 +82,9 @@ export class BenchPanel {
     };
     const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turnButton, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
     const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
-    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, bar);
+    // Toujours présent, vide au repos : un lecteur d'écran n'annonce que les changements d'une zone déjà connue.
+    this.notice = el('p', { className: 'notice', role: 'status' });
+    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.notice, bar);
     this.reef = new ReefPanel(sim);
     this.deck = el('main', { className: 'deck' }, this.root, this.reef.root);
     document.body.append(this.deck);
@@ -122,6 +125,11 @@ export class BenchPanel {
       sim.steer(clamp(now * side < 0 ? 0 : now + side * dt * 1.4, -1, 1)); // la barre s'enfonce tant qu'on appuie
     }
     this.reef.update(dt);
+    say(this.notice, NOTICES[sim.notice] ?? '');
+    const gathering = sim.notice === 'gather';
+    say(this.turnButton, gathering ? 'Annuler' : Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner');
+    const name = gathering ? 'Annuler le virement' : this.turnButton.textContent;
+    if (this.turnButton.ariaLabel !== name) this.turnButton.ariaLabel = name;
     this.leeway = damp(this.leeway, b.leeway, 1, dt); // les vagues la font osciller
     this.wait -= dt;
     if (this.wait > 0) return;
@@ -137,7 +145,6 @@ export class BenchPanel {
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
     set('main', state(b.main));
     set('jib', b.jib.load < 0.2 ? 'déventé' : state(b.jib));
-    this.turnButton.textContent = Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner';
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
     this.explainTrims();
   }

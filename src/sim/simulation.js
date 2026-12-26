@@ -1,5 +1,5 @@
 // État complet du simulateur. Ne connaît ni Three.js ni le navigateur : il tourne tel quel dans les tests.
-import { Helmsman, Maneuver, autoCrew, autoTrim } from './boat/assist.js';
+import { Helmsman, Maneuver, Refusal, autoCrew, autoTrim, recovered } from './boat/assist.js';
 import { Reefing } from './boat/reefing.js';
 import { stepBoat } from './boat/boat.js';
 import { createBoat, createControls } from './boat/state.js';
@@ -8,7 +8,9 @@ import { Current } from './env/current.js';
 import { Waves } from './env/waves.js';
 import { Wind } from './env/wind.js';
 import { J80 } from '../data/j80.js';
-import { DEG } from './util.js';
+import { DEG, damp } from './util.js';
+
+const K = J80.tack;
 
 export class Simulation {
   /** @param conditions {windFrom: degrés, knots, puff} */
@@ -33,6 +35,9 @@ export class Simulation {
     this.helmsman = new Helmsman();
     this.maneuver = null;
     this.steering = false; // quelqu'un tient la barre
+    this.refusal = null; // virement tenté à la main, en cours
+    this.steadyWind = this.wind.baseSpeed; // vent moyen ressenti, sans les risées
+    this.missed = 0; // secondes depuis un virement manqué, 0 sinon
   }
 
   /** Barre à la main, de -1 à 1 ; null la rend au maintien de cap. */
@@ -43,9 +48,44 @@ export class Simulation {
     this.controls.helm = helm ?? 0;
   }
 
-  /** Virement ou empannage, selon l'allure. */
+  /** Virement ou empannage, selon l'allure. Redemandé pendant la prise de vitesse, il l'annule. */
   turn() {
-    if (!this.maneuver) this.maneuver = new Maneuver(this.boat);
+    const { maneuver: m, boat: b } = this;
+    if (m?.phase === 'gather') {
+      if (m.time < 0.5) return; // double appui
+      this.maneuver = null;
+      this.course = b.heading + b.twa - m.from * m.angle;
+      if (!this.assist.hold) this.controls.helm = 0;
+    } else if (!m || m.phase === 'recover') {
+      this.maneuver = new Maneuver(b, this.steadyWind);
+      this.missed = 0;
+    }
+  }
+
+  /** Message pour le joueur : 'gather', prise de vitesse avant de virer ; 'missed', virement manqué ; sinon null. */
+  get notice() {
+    if (this.maneuver?.phase === 'gather') return 'gather';
+    return this.missed ? 'missed' : null;
+  }
+
+  /** Constate un virement manqué, à la barre comme en automatique, jusqu'à ce que le bateau ait retrouvé sa vitesse. */
+  watchTack(dt) {
+    const { boat: b, controls: c, maneuver: m } = this;
+    if (this.missed) {
+      this.missed += dt;
+      if (recovered(b, this.steadyWind) && this.missed > 4) this.missed = 0;
+    }
+    if (m) this.refusal = null;
+    if (m?.phase === 'recover' && !this.missed) this.missed = dt;
+    if (m) return;
+    const near = Math.abs(b.twa) < K.attempt * DEG;
+    if (!this.refusal && this.steering && near && c.helm * b.twa > 0 && Math.abs(c.helm) > 0.3) this.refusal = new Refusal(b, Math.sign(b.twa));
+    if (!this.refusal) return;
+    if (c.helm * this.refusal.from < 0.3 || b.twa * this.refusal.from < -40 * DEG) this.refusal = null; // il n'essaie plus, ou il a viré
+    else if (this.refusal.update(b)) {
+      this.refusal = null;
+      this.missed = dt;
+    }
   }
 
   update(dt) {
@@ -57,6 +97,7 @@ export class Simulation {
     this.wind.update(dt);
     this.waves.update(dt);
     this.wind.sample(b.x, b.z, null, env.wind);
+    this.steadyWind = damp(this.steadyWind, env.wind.speed, 1 / K.windMemory, dt);
     this.current.sample(b.x, b.z, env.current);
     this.waves.feel(b.x, b.z, b.heading, J80.hull.waterline, J80.hull.beam, env.sea);
     if (this.assist.trim) autoTrim(b, c, dt);
@@ -71,7 +112,8 @@ export class Simulation {
       }
     } else if (this.assist.hold && !this.steering) c.helm = this.helmsman.steer(b, this.course, dt);
     if (this.maneuver || this.steering || !this.assist.hold) this.helmsman.reset();
-    this.reefing.update(b, c, dt, this.maneuver !== null);
+    this.reefing.update(b, c, dt, this.maneuver?.passing ?? false);
     stepBoat(b, c, env, dt);
+    this.watchTack(dt);
   }
 }

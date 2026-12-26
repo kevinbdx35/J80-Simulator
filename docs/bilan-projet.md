@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.4.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.5.
 
 **Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -73,7 +73,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 55 documentés, 89 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 56 documentés, 99 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
 **Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,06 nœud et le pire de 0,17, à l'angle au vent exact (jusqu'à la 0.8.3, le bateau d'essai naviguait jusqu'à 2,8° à côté). **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,09 nœud en moyenne et 0,44 au pire, à 100° et 20 nœuds (à refaire).
 
@@ -106,7 +106,10 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - La poussée du foc paraît un peu forte à 90°.
 - Le guide 2000 annonce 1 315 kg, le certificat ORC 2019 1 438 kg. L'équipage et la surface de spi du guide sont inconnus, comme l'état de mer des deux sources.
 - Jusqu'à la 0.8.3, le barreur automatique naviguait jusqu'à 4° trop près du vent dans les vagues. C'est corrigé, mais les tableaux marqués « à refaire » datent d'avant. Ils seront recalculés une seule fois, avec l'équipage Régate. Premiers écarts mesurés : jusqu'à +0,25 nœud à 90° et 25 nœuds, et 0,15 nœud au plus sur l'effet du ris.
-- À 25 nœuds, environ un virement automatique sur trois échoue. À 22 nœuds et moins, tous réussissent.
+- Depuis la 0.8.5, à 25 nœuds, environ neuf virements automatiques sur dix réussissent du premier coup (210 sur 240 essais) et les autres au second. Le bateau prend de la vitesse avant de virer, dose sa barre et repart sur l'ancien bord en cas d'échec. Avant, un virement sur deux échouait et le bateau restait coincé. À 22 nœuds et moins, tous les essais réussissent.
+
+**Défauts notés, non étudiés**
+- Virement demandé en pleine prise de ris : il échoue souvent à 20 nœuds et presque toujours à 25, la grand-voile étant à moitié descendue.
 - L'effet du cunningham au portant dépasse la plage plausible : +0,44 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.

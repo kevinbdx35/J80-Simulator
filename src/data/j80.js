@@ -75,6 +75,20 @@ export const PARAMETERS = {
     learnWithin: est(15, '°', "au-delà, c'est un changement de cap, pas une erreur à corriger"),
     maxBias: est(8, '°', 'environ 18° de barre au plus'),
   },
+  // Virement automatique : vitesse à avoir avant de lofer, dosage de la barre et constat d'échec.
+  tack: {
+    need: est([[15, 1.5], [18, 2.5], [20, 3.7], [22, 5], [25, 6]], 'nd ; nd', 'vitesse pour réussir, selon le vent réel ; mesurée dans le simulateur, vitesse de départ imposée, 12 essais par cas'),
+    needReefing: est([[10, 0], [15, 4.5]], 'nd ; nd', 'au moins cette vitesse si la grand-voile est choquée pour un ris en cours ; mesurée à 8, 15, 20 et 25 nœuds'),
+    windMemory: est(15, 's', 'moyenne du vent sur laquelle il juge sa vitesse : une risée ne suffit pas à le faire abattre'),
+    gatherAngle: est(60, '°', "allure où il reprend de la vitesse, avant de virer ou après un échec"),
+    gatherMax: est(10, 's', 'au-delà, il tente quand même'),
+    recoverMax: est(20, 's', "au-delà, il reprend le près quelle que soit la vitesse"),
+    bladeAngle: est(15, '°', "incidence de l'eau sur le safran en virant ; il décroche à 21°"),
+    refusal: est(6, '°', "le bateau s'éloigne d'autant du vent alors qu'on barre pour virer : virement manqué"),
+    attempt: est(30, '°', "à la barre, plus près du vent que cet angle, c'est une tentative de virement"),
+    slow: est(0.6, '', 'part de la vitesse normale au près, sous laquelle un virement peut être manqué'),
+    closeHauled: doc([[6, 4.5], [8, 5.36], [10, 5.75], [12, 5.98], [14, 6.11], [16, 6.19], [20, 6.2]], 'nd ; nd', 'guide', 'courbes à 45° ; à 6 nœuds, valeur prolongée'),
+  },
   crew: {
     mass: est(328, 'kg', 'quatre équipiers de 82 kg'),
     maxMass: doc(350, 'kg', 'rules', 'poids maximal, sans limite de nombre'),

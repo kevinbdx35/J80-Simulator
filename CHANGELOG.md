@@ -4,6 +4,13 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.8.5 (26 décembre 2026)
+
+- Virement automatique : dans la brise, si le bateau est trop lent, il abat au plus 10 s pour prendre de la vitesse, puis vire avec une barre dosée.
+- Virement manqué : constaté sur l'état du bateau, qui repart sur l'ancien bord au lieu de rester coincé face au vent.
+- Messages « Prise de vitesse avant de virer » et « Virement manqué : abattez pour reprendre de la vitesse », aussi à la barre pour le second.
+- « Virer » devient « Annuler » pendant la prise de vitesse.
+
 ## 0.8.4 (26 décembre 2026)
 
 - Maintien du cap : le barreur corrige son erreur moyenne (jusqu'à 4° dans les vagues).
