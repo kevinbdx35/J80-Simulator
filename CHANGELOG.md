@@ -4,6 +4,10 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.8.1 (26 décembre 2026)
+
+- Validation du ris : mesures complètes dans `docs/validation-ris.md`, bilan mis à jour. Aucun changement du simulateur.
+
 ## 0.8.0 (26 décembre 2026)
 
 - Panneau du ris : geste en cours et progression réels, raison de chaque arrêt, conseil en cas de gîte.

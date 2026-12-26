@@ -42,7 +42,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 1 | Socle : mer, ciel, vent, vagues, horloge | Faite, en ligne |
 | 2 | Physique sans spi | Faite, en ligne |
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
-| **2 ter** | **Prise de ris** | **Physique, manœuvre, modèle 3D et interface faits (étapes 1 à 4 sur 5) ; reste la validation** |
+| **2 ter** | **Prise de ris** | **Terminée : les 5 étapes sont faites et validées** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
 | 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.0.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.1.
 
 **Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -105,7 +105,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
 - Poids de l'équipage (328 kg), inerties et décrochages sont estimés. L'avis de navigateurs de J/80 serait précieux.
 
-## 6. En cours : le ris
+## 6. Le ris
 
 **Décidé** : un seul ris, à 1,20 m au-dessus du point d'amure (position provisoire, minimum de la jauge), drisse au mât, manœuvre progressive. Pas de second ris : aucune documentation fiable de son équipement n'a été trouvée.
 
@@ -113,40 +113,54 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, regagner le rappel. Environ 34 s pour prendre le ris et 30 s pour le larguer, avec des vitesses de gestes estimées. L'équipier n'est plus au rappel pendant ce temps. On peut interrompre, reprendre ou annuler à tout moment : la suite repart toujours de l'état réel de la voile.
 
-**Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 35° ; il reprend sous 30°. Ces deux seuils sont **estimés**. Avec un barreur, la manœuvre se termine toujours dans les essais. Sans barreur, elle peut rester bloquée : à 45° et 25 nœuds, reprendre la barre et revenir à la route de départ la débloque, mais garder le cap où le bateau s'est arrêté ne suffit pas. À 28 nœuds, il faut lofer jusqu'à 40° ou abattre franchement.
+**Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 35° ; il reprend sous 30°. Ces deux seuils sont **estimés**.
 
-**Empannages involontaires** : ils viennent d'une barre **figée**, pas de la manœuvre elle-même. Au près et au largue, la barre compense un bateau ardent ; quand on choque la grand-voile pour le ris, cette tendance disparaît et la barre figée fait abattre. Sur 108 essais de 20 à 30 nœuds avec ris : 55 empannages barre figée, 1 barre à zéro, 0 avec un barreur. Aucun chavirage dans ces essais. Au-delà de 90° de gîte, le modèle n'a jamais été validé : le certificat ORC donne seulement l'angle où le redressement s'annule (111,7°, sans équipage), que le modèle reprend.
+**Essais de la manœuvre** (8 à 25 nœuds, 45 à 150°, vagues et risées ; prises et largages complets, interrompus, repris ou annulés) : les 3 240 essais se terminent, sans chavirage.
+
+| Barre | Aides de réglage et d'équipage | Prise la plus longue | Gîte max | Empannages involontaires |
+|---|---|---|---|---|
+| Barré | oui | 40 s | 35° | 0 sur 648 |
+| Au milieu | oui | 40 s | 36° | 0 sur 648 |
+| Figée | oui | 41 s | 36° | 9 sur 648 |
+| Au milieu | non | 72 s | 59° | 0 sur 648 |
+| Figée | non | 74 s | 53° | 37 sur 648 |
+
+Les empannages viennent d'une barre figée pendant la manœuvre : la grand-voile choquée, le bateau n'est plus ardent, et la barre qui le compensait le fait abattre. Sans manœuvre, aucun empannage. Au-delà de 90° de gîte, le modèle n'a jamais été validé.
 
 **Commandes** : un bouton et la touche `R`, l'étape en cours affichée, annulation possible. Pas de prise de ris automatique. Bordure et cunningham sans effet sous ris.
 
 **Tension du guindant** : sous ris, la commande de cunningham n'agit pas. C'est la drisse étarquée qui avance le creux, à mesure que le guindant se tend. Cet effet est **estimé** à celui d'un cunningham à mi-course : milieu d'un intervalle inconnu, faute de mesure sur un J/80.
 
-**Effet mesuré dans les vagues du simulateur (vitesse avec ris moins pleine surface, en nœuds)**
+**Effet mesuré** (version 0.8.0 ; tableaux complets dans `docs/validation-ris.md`). Vitesse avec ris moins pleine surface, en nœuds, dans les vagues : réglage automatique, puis meilleur réglage trouvé pour chacun. En gras, les écarts significatifs : plus de 0,05 nœud et plus que la dispersion.
 
-| Vent | 45° | 60° | 90° | 135° |
-|---|---|---|---|---|
-| 8 | −0,31 | −0,29 | −0,47 | −0,16 (−0,42 à +0,04) |
-| 12 | −0,05 | −0,08 | −0,27 | −0,38 (−0,43 à −0,33) |
-| 15 | −0,01 | −0,03 | −0,22 | −0,30 (−0,38 à −0,19) |
-| 18 | −0,01 | 0,00 | −0,14 | −0,01 |
-| 20 | 0,00 | +0,02 | −0,05 | −0,23 (−0,30 à −0,15) |
-| 25 | +0,02 | +0,12 | +0,20 | −0,44 (−0,46 à −0,42) |
+| Vent | 45° | 60° | 90° | 120° | 135° | 150° |
+|---|---|---|---|---|---|---|
+| 8 | **−0,30** ; **−0,31** | **−0,29** ; **−0,28** | **−0,47** ; **−0,59** | **−0,75** ; **−0,66** | −0,05 ; −0,08 | **−0,36** ; **−0,35** |
+| 12 | −0,05 ; **−0,07** | **−0,08** ; **−0,07** | **−0,27** ; **−0,30** | **−0,34** ; **−0,32** | **−0,36** ; **−0,45** | −0,06 ; −0,13 |
+| 15 | −0,01 ; −0,02 | −0,02 ; −0,03 | **−0,20** ; **−0,22** | **−0,32** ; **−0,37** | **−0,37** ; **−0,40** | **−0,33** ; **−0,28** |
+| 18 | −0,00 ; −0,02 | +0,00 ; −0,03 | **−0,13** ; **−0,18** | **−0,29** ; **−0,21** | −0,00 ; −0,03 | +0,00 ; −0,00 |
+| 20 | −0,00 ; −0,01 | +0,02 ; −0,02 | −0,04 ; **−0,18** | −0,04 ; −0,05 | **−0,22** ; **−0,30** | +0,00 ; +0,01 |
+| 25 | +0,02 ; +0,02 | **+0,11** ; +0,01 | **+0,21** ; **−0,11** | **−0,57** ; **−1,05** | **−0,45** ; **−0,53** | **−0,39** ; **−0,45** |
 
-Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
+L'écart de −1,05 nœud à 120° et 25 nœuds, au meilleur réglage, est **inexpliqué** : il ne doit pas être interprété.
 
-- **À 45°**, le ris coûte de la vitesse par petit temps, puis ne change rien de mesurable de 15 à 25 nœuds. Il réduit la gîte de 2 à 4° entre 12 et 25 nœuds.
-- **À 60° et 90°**, il ne fait gagner de la vitesse qu'à 25 nœuds, parmi les vents essayés. **À 90° et 25 nœuds, ce gain n'est pas démontré** : il vient d'une tension de guindant estimée, et la pleine surface fait mieux avec son meilleur réglage : 8,33 nœuds cunningham à fond, contre 8,26 sous ris (8,07 à 8,36 selon la tension supposée).
-- **Conclusion** : le ris réduit la gîte ; aucun gain de vitesse n'est démontré.
-- **À 135°**, il n'apporte rien. Les écarts y sont irréguliers, car la vitesse dépend du calage du bateau sur les vagues.
-- **Incertitude** : au banc d'essai, à 45° et 25 nœuds, l'écart va de −0,37 à +0,24 nœud selon que la drisse n'avance pas du tout le creux, ou autant qu'un cunningham à fond. L'effet du ris sur la vitesse dépend donc d'une valeur estimée.
+Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à une valeur nulle de 15 à 25 nœuds.
 
-Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle laissait agir le cunningham par erreur.
+- **Aucun gain de vitesse n'est démontré.** Les deux gains du réglage automatique, à 25 nœuds et 60 ou 90°, disparaissent quand la pleine surface est bien réglée.
+- **Utile** au près et au petit largue dès 18 nœuds : 2 à 3° de gîte maximale en moins dans les risées et 15 à 20 % de force de safran en moins à 18 et 20 nœuds, sans perte de vitesse mesurable.
+- **Neutre** en vitesse au près de 15 à 25 nœuds. À gîte moyenne égale, la pleine surface dépuissancée va aussi vite.
+- **Pénalisant** jusqu'à 12 nœuds, et presque partout à partir de 90°. Les écarts nuls à 135 et 150° par 18 et 20 nœuds viennent des vagues trop régulières : les deux bateaux s'y calent sur la même vague.
+- **Incertitude principale** : la tension du guindant, estimée. À 45° et 25 nœuds, l'écart va de −0,34 à +0,24 nœud d'un extrême à l'autre : le signe de l'effet dans la brise est donc inconnu.
 
 **Modèle 3D** : il lit l'état de la physique, sans animation propre. À pleine surface, les voiles sont identiques à celles d'avant. Coulisseaux, œillets, chemin de la bosse et toile ferlée sont **estimés** ; le détail est dans `docs/modele-3d.md`.
 
 **Haubans** : ni la voile, entière ou réduite, ni la bôme ne les traversent plus.
 
-**Ordre prévu** : physique, manœuvre et modèle 3D (faits), butée de bôme, interface, validation.
+**Vérifié, plausible, inconnu**
+
+- **Vérifié sur source** : un ris existe sur le J/80, avec crochet d'amure, une bosse et la drisse au mât ; dimensions de la voile entière. **Vérifié par le calcul** : continuité de surface et de force, manœuvre toujours terminée, réglages rendus.
+- **Plausible** : moins de gîte et de force de safran, perte par petit temps et au portant, durée d'environ 30 s.
+- **Inconnu** : tension réelle du guindant et donc effet sur la vitesse dans la brise, hauteur exacte du ris, vitesse des gestes, limites de gîte d'un équipier, effort réel dans la barre, départs au lof avec un barreur ordinaire. Aucune mesure d'un J/80 sous ris n'a été trouvée.
 
 **Améliorations futures, non codées**
 
@@ -156,7 +170,7 @@ Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle
 - À 25 nœuds, l'empannage volontaire fait gîter autant que le violent. À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
 - Interface complète, sur téléphone : les réglages ouverts cachent le bateau, et le haut du mât sort de l'écran pendant la manœuvre du ris.
 - Interface : essai avec un vrai lecteur d'écran à faire.
-- Étape 5 du ris : refaire les essais sans barreur avec la barre à zéro, en plus de la barre figée.
+- Faux arrêt « bôme » de l'équipier, d'un seul pas de calcul, juste après avoir choqué. Sans urgence.
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
 
