@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.2.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.3.
 
 **Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -102,7 +102,10 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 - Aucune vitesse publiée à 25 nœuds, ni au foc au-delà de 100° du vent : ces résultats sont plausibles, pas vérifiés.
 - L'excès du bateau bien réglé grandit quand on s'écarte du vent : 0,05 nœud à 45-52°, 0,30 à 100°. Un recalage unique, avec la courbe de résistance de Delft et des points de vérification choisis avant, a échoué : écart moyen de 0,24 nœud au lieu de 0,13, pire de 1,12. Le modèle est gardé tel quel.
-- À vitesse égale, les données au foc et sous spi ne demandent pas la même résistance de coque : à 8,06 nœuds, environ 1 470 N au foc et 900 N sous spi. À comprendre avant de coder le spi.
+- À 8,06 nœuds, le modèle demandait environ 1 470 N de résistance de vagues au foc et 900 N sous spi. L'écart vient surtout des voiles : spi d'essai trop puissant, bateau trop gîté. Spi dépuissancé, il tombe à environ 360 N. Ni la gîte ni le frein de mer ne l'expliquent. La résistance de coque reste inchangée.
+- La poussée du foc paraît un peu forte à 90°.
+- Le guide 2000 annonce 1 315 kg, le certificat ORC 2019 1 438 kg. L'équipage et la surface de spi du guide sont inconnus, comme l'état de mer des deux sources.
+- Dans les vagues, le barreur automatique navigue jusqu'à 4° trop près du vent : il ne corrige pas son erreur moyenne. Les tableaux mesurés dans les vagues sont donc à refaire : les vitesses ci-dessus, l'effet du ris (section 6) et ceux de `docs/validation-ris.md`.
 - L'effet du cunningham au portant dépasse la plage plausible : +0,44 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
@@ -179,9 +182,21 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à un
 
 **Spi, validé dans son principe, à commencer après le ris et l'équipage moins parfait**
 
-- La résistance de coque à haute vitesse se traite d'abord. Elle est calée sur un seul point ORC : 135° à 20 nœuds. Le point 150° à 20 nœuds sert à vérifier.
-- Deux paramètres de spi à calibrer, sur 6 points. Écart accepté, fixé d'avance : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; moyenne des écarts en valeur absolue de 0,10 au plus. L'écart moyen avec son signe est publié aussi.
-- Le seuil de 8,5 nœuds pour réduire la résistance de vagues est **un choix**, fait pour préserver les 33 points déjà vérifiés. Ce n'est pas une donnée du J/80.
+- Références. Foc : guide 2000. Spi de 90 à 120° : guide 2000 pour le calage, certificat pour comparer. Spi à 135 et 150° : fourchette entre les deux sources, sans calage. Une sortie de fourchette est signalée, pas corrigée d'office. Des mesures réelles en J/80 la remplaceront.
+- Fourchettes de vitesse, en nœuds, de 6 à 20 nœuds de vent (lecture du guide à ± 0,03 nœud) :
+
+  | Vent | 135° | 150° |
+  |---|---|---|
+  | 6 | 4,98 à 5,03 | 3,52 à 4,23 |
+  | 8 | 5,95 à 6,08 | 4,59 à 5,30 |
+  | 10 | 6,58 à 6,67 | 5,34 à 6,11 |
+  | 12 | 7,08 à 7,27 | 5,97 à 6,59 |
+  | 14 | 7,57 à 7,96 | 6,46 à 7,00 |
+  | 16 | 8,02 à 8,81 | 6,88 à 7,61 |
+  | 20 | 8,81 à 10,82 | 7,68 à 9,68 |
+
+- Les points de calage du spi, de 90 à 120°, seront choisis avant tout essai. Écart accepté : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; 0,10 en moyenne absolue.
+- Abandonnés : réduction de 20 % de la résistance de coque et seuil de 8,5 nœuds.
 - Ne pas adopter la table ORC du spi tangonné ni ajouter de surface parce que le résultat s'approche. Retrouver d'abord la version ORC de 2019, celle du certificat.
 - À 110° sous foc, par 25 nœuds, la vitesse monte brusquement dès 25 % de réduction : vrai passage au planing ou défaut du modèle ? Donner la courbe de résistance.
 - Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel.
