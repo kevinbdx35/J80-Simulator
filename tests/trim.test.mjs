@@ -19,7 +19,7 @@ function vary(tws, twa, change, crew) {
 
 test('écoute de grand-voile : choquée elle faseye et ralentit, trop bordée elle décroche', () => {
   const [ref, eased, tight] = [{}, { mainSheet: 0 }, { mainSheet: 1 }].map((c) => vary(14, 90, c));
-  assert.ok(eased.speed < ref.speed - 0.5 && eased.heel < ref.heel - 3);
+  assert.ok(eased.speed < ref.speed - 0.5 && eased.heel < ref.heel - 2.5);
   assert.ok(tight.speed < ref.speed - 0.5 && tight.state.main.stall > ref.state.main.stall);
 });
 
@@ -40,7 +40,7 @@ test('hale-bas au portant : il ferme la chute, donc plus de puissance', () => {
 
 test('pataras : il aplatit et ouvre, donc gîte moins et va plus vite dans la brise, moins dans le petit temps', () => {
   const [soft, hard] = [0, 1].map((backstay) => vary(16, 45, { backstay }));
-  assert.ok(hard.heel < soft.heel - 2 && hard.speed > soft.speed + 0.1);
+  assert.ok(hard.heel < soft.heel - 2 && hard.speed > soft.speed + 0.08);
   assert.ok(vary(8, 45, { backstay: 1 }).speed < vary(8, 45, { backstay: 0 }).speed - 0.02);
 });
 

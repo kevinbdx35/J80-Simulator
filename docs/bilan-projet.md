@@ -51,7 +51,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.3.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.8.4.
 
 **Tests** : 127 sur 127, ris et son interface, butée de bôme et changements de bord compris. Compilation réussie.
 
@@ -73,11 +73,11 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 55 documentés, 85 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 55 documentés, 89 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
-**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18. **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,09 nœud en moyenne et 0,44 au pire, à 100° et 20 nœuds.
+**Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,06 nœud et le pire de 0,17, à l'angle au vent exact (jusqu'à la 0.8.3, le bateau d'essai naviguait jusqu'à 2,8° à côté). **Cet accord est obtenu avec le réglage automatique**, qui a aussi servi au calage. Bien réglé, le bateau va trop vite : 0,09 nœud en moyenne et 0,44 au pire, à 100° et 20 nœuds (à refaire).
 
-**Vitesses dans les vagues du simulateur, réglage automatique (nœuds)**
+**Vitesses dans les vagues du simulateur, réglage automatique (nœuds). À refaire** : mesurées avant la 0.8.4.
 
 | Vent réel | 45° | Gîte à 45° | 60° | 90° | 135° |
 |---|---|---|---|---|---|
@@ -105,7 +105,8 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - À 8,06 nœuds, le modèle demandait environ 1 470 N de résistance de vagues au foc et 900 N sous spi. L'écart vient surtout des voiles : spi d'essai trop puissant, bateau trop gîté. Spi dépuissancé, il tombe à environ 360 N. Ni la gîte ni le frein de mer ne l'expliquent. La résistance de coque reste inchangée.
 - La poussée du foc paraît un peu forte à 90°.
 - Le guide 2000 annonce 1 315 kg, le certificat ORC 2019 1 438 kg. L'équipage et la surface de spi du guide sont inconnus, comme l'état de mer des deux sources.
-- Dans les vagues, le barreur automatique navigue jusqu'à 4° trop près du vent : il ne corrige pas son erreur moyenne. Les tableaux mesurés dans les vagues sont donc à refaire : les vitesses ci-dessus, l'effet du ris (section 6) et ceux de `docs/validation-ris.md`.
+- Jusqu'à la 0.8.3, le barreur automatique naviguait jusqu'à 4° trop près du vent dans les vagues. C'est corrigé, mais les tableaux marqués « à refaire » datent d'avant. Ils seront recalculés une seule fois, avec l'équipage Régate. Premiers écarts mesurés : jusqu'à +0,25 nœud à 90° et 25 nœuds, et 0,15 nœud au plus sur l'effet du ris.
+- À 25 nœuds, environ un virement automatique sur trois échoue. À 22 nœuds et moins, tous réussissent.
 - L'effet du cunningham au portant dépasse la plage plausible : +0,44 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
 - La force de la mer supposée par les vitesses publiées est connue à environ 25 % près.
@@ -137,7 +138,7 @@ Les empannages viennent d'une barre figée pendant la manœuvre : la grand-voile
 
 **Tension du guindant** : sous ris, la commande de cunningham n'agit pas. C'est la drisse étarquée qui avance le creux, à mesure que le guindant se tend. Cet effet est **estimé** à celui d'un cunningham à mi-course : milieu d'un intervalle inconnu, faute de mesure sur un J/80.
 
-**Effet mesuré** (version 0.8.0 ; tableaux complets dans `docs/validation-ris.md`). Vitesse avec ris moins pleine surface, en nœuds, dans les vagues : réglage automatique, puis meilleur réglage trouvé pour chacun. En gras, les écarts significatifs : plus de 0,05 nœud et plus que la dispersion.
+**Effet mesuré. À refaire** (version 0.8.0 ; tableaux complets dans `docs/validation-ris.md`). Vitesse avec ris moins pleine surface, en nœuds, dans les vagues : réglage automatique, puis meilleur réglage trouvé pour chacun. En gras, les écarts significatifs : plus de 0,05 nœud et plus que la dispersion.
 
 | Vent | 45° | 60° | 90° | 120° | 135° | 150° |
 |---|---|---|---|---|---|---|
@@ -176,7 +177,6 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à un
 - À 25 nœuds, l'empannage volontaire fait gîter autant que le violent. À revoir avant l'empannage sous spi : largeur de la zone d'effacement, vitesse de la bôme tirée à la main, inertie de la bôme.
 - Interface complète, sur téléphone : les réglages ouverts cachent le bateau, et le haut du mât sort de l'écran pendant la manœuvre du ris.
 - Interface : essai avec un vrai lecteur d'écran à faire.
-- Faux arrêt « bôme » de l'équipier, d'un seul pas de calcul, juste après avoir choqué. Sans urgence.
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
 

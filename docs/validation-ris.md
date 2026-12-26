@@ -1,5 +1,7 @@
 # Validation du ris (étape 5)
 
+**Tous les tableaux de ce document sont à refaire.** Ils datent d'avant la correction du cap et du réglage automatique (0.8.4) et seront recalculés une seule fois, avec l'équipage Régate.
+
 Mesures du 26 décembre 2026 sur la version 0.8.0, sans correction ni recalibrage. **Tout vient du simulateur : aucune mesure sur un vrai J/80 avec un ris n'a été trouvée.**
 
 ## Ce que couvrent les 36 cas
@@ -243,7 +245,7 @@ Irrégularité 1, 8 départs de 120 s. « Dépuissancée » : pleine surface ram
 | 25, 120° | 8,62 ; 32° ; 17° | 8,15 ; 16° ; 8° | 9,04 ; 30° ; 19° | 8,13 ; 15° ; 7° |
 | 25, 135° | 8,37 ; 21° ; 11° | 7,92 ; 16° ; 8° | 8,47 ; 14° ; 9° | 7,96 ; 8° ; 5° |
 
-Aucun départ au lof (écart de cap de plus de 20°) dans ces 1 000 essais : le barreur automatique est trop bon pour départager les configurations sur ce point.
+Départs au lof (écart de cap de plus de 20°) : aucun dans ces 1 000 essais, faits avant la 0.8.4. Avec le nouveau barreur, 8 sur 800 essais, tous à 25 nœuds et réglages figés ; aucun en réglage automatique.
 
 À 45° et 25 nœuds, la barre monte à 28° dans toutes les configurations : des risées de 30 à 33 nœuds couchent le bateau, qui ralentit vers 4 nœuds ; la quille décroche (glissement de 10 à 20°) et le bateau abat.
 
@@ -261,7 +263,7 @@ Aucun départ au lof (écart de cap de plus de 20°) dans ces 1 000 essais : le 
 | 25, 60° | 443 ; 860 | 431 ; 828 | 505 ; 1098 | 449 ; 1015 |
 | 25, 90° | 1102 ; 1638 | 970 ; 1482 | 1113 ; 2482 | 1062 ; 2036 |
 
-**Au-delà de 25 nœuds**, en réglage automatique seulement : le ris va plus vite de 0,11 à 0,51 nœud à 28 nœuds et de 0,17 à 0,73 à 30 nœuds, de 45 à 90°. Sans meilleur réglage de la pleine surface, ce n'est pas une preuve de gain. Toujours aucun départ au lof.
+**Au-delà de 25 nœuds**, en réglage automatique seulement : le ris va plus vite de 0,11 à 0,51 nœud à 28 nœuds et de 0,17 à 0,73 à 30 nœuds, de 45 à 90°. Sans meilleur réglage de la pleine surface, ce n'est pas une preuve de gain. Aucun départ au lof non plus, avant la 0.8.4.
 
 ## Manœuvre
 

@@ -119,7 +119,8 @@ export function sailForces(b, wx, wy, ug, vg) {
       o.cd = o.cd * (1 - 0.5 * main.slack) + S.flogging * main.slack;
       o.luff = Math.max(o.luff, main.slack);
     }
-    const load = isJib ? jibLoad * table(F.blanket, wind / DEG) : mainLoad;
+    // Une voile vide se moque du côté où est la bôme : seule celle qui porte y perd.
+    const load = isJib ? jibLoad * table(F.blanket, wind / DEG) : mainLoad + (1 - mainLoad) * o.luff;
     o.cl *= load;
     o.cd = o.cd * load + (1 - load) * (isJib ? 0.02 + 0.06 * (1 - jibLoad) : 0.08);
     if (side !== b.side) o.cl = -o.cl; // tout est compté depuis le bord du bateau

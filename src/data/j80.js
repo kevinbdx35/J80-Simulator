@@ -69,6 +69,12 @@ export const PARAMETERS = {
     wash: est(0.6, '', 'part de la dérive encore sentie derrière la quille'),
     ventilation: est([32, 58], '°', "gîte où le safran commence à prendre l'air, puis ne tient presque plus"),
   },
+  // Barreur automatique : correction de son erreur moyenne de cap.
+  helm: {
+    learnRate: est(0.15, '1/s', 'erreur moyenne corrigée en 7 s environ'),
+    learnWithin: est(15, '°', "au-delà, c'est un changement de cap, pas une erreur à corriger"),
+    maxBias: est(8, '°', 'environ 18° de barre au plus'),
+  },
   crew: {
     mass: est(328, 'kg', 'quatre équipiers de 82 kg'),
     maxMass: doc(350, 'kg', 'rules', 'poids maximal, sans limite de nombre'),
@@ -188,6 +194,12 @@ export const PARAMETERS = {
     travellerRadius: est(3.2, 'm', 'du vit-de-mulet au rail'),
     twist: est({ closed: 5, sheet: 24, backstay: 6, cunningham: 3 }, '°', 'vrillage de la grand-voile : chute fermée, puis supplément par réglage'),
     jibTwist: est({ closed: 6, car: 11, sheet: 14 }, '°', 'vrillage du foc'),
+    // North décrit des gestes, pas des pourcentages : les vents viennent du guide, les parts de course sont estimées.
+    north: est({
+      backstay: [[6, 0], [8, 0.15], [12, 0.45], [16, 0.75], [20, 1]], // léger à 8, cintrage maximal à 20
+      cunningham: [[8, 0], [12, 0.3], [16, 0.7], [20, 1]], // libre à 8, petits plis à 12, plus de pli à 16, à fond au-delà de 20
+      vang: [[7, 0], [14, 0.2], [16, 0.6], [20, 1]], // à peine repris de 8 à 14, tendu de 16 à 20, à fond au-delà
+    }, 'nœuds ; part de la course', 'au près, selon le vent réel ; `north` ne précise pas réel ou apparent'),
     rates: est({ mainSheet: 0.45, traveller: 1.2, vang: 0.4, cunningham: 0.4, outhaul: 0.4, backstay: 0.5, jibSheet: 0.45, jibCar: 0.3 }, '1/s', 'vitesse de manœuvre, en part de la course'),
   },
   windage: {

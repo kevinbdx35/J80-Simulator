@@ -11,6 +11,7 @@ import { TRIMS } from './state.js';
 const { hull: H, rudder: R, crew: C, jib: F, trim: T, sea: S } = J80;
 const M_SURGE = MASS * (1 + H.addedMassSurge);
 const M_SWAY = MASS * (1 + H.addedMassSway);
+const ACROSS = 20 * DEG; // au-delà, le vent est passé pour de bon : sans vent, le roulis seul peut garder un peu d'air dans la voile
 const CALM = { heave: 0, ahead: 0, abeam: 0, u: 0, v: 0, energy: 0, head: 0 };
 const STILL = { x: 0, z: 0 };
 
@@ -25,13 +26,14 @@ function handle(b, c, dt) {
 const signed = (f, a) => (a < 0 ? -f(-a) : f(a));
 
 /**
- * Le vent choisit le bord : virement quand il passe l'étrave ; empannage quand, passé l'arrière, il pousse la bôme
+ * Le vent choisit le bord : virement quand il passe l'étrave et que la grand-voile ne porte plus ; empannage quand, passé l'arrière, il pousse la bôme
  * vers l'autre côté. Tant qu'il l'ouvre encore, seul l'équipage peut la ramener.
  */
 function swing(b, c, dt, emit) {
   const beta = b.awa * b.side;
   const crossed = beta < 0 && beta > -Math.PI / 2 ? 'tack' : beta < 0 && beta > -Math.PI + 0.14 ? 'gybe' : null;
-  if (crossed && (crossed === 'gybe' ? b.main.push < 0 : beta < -0.03)) {
+  // En tournant, le vent n'est pas le même tout le long de la voile : elle ne change de bord qu'une fois vide partout.
+  if (crossed && (crossed === 'gybe' ? b.main.push < 0 : beta < -0.03 && (b.main.push <= 0 || beta < -ACROSS))) {
     b.side = -b.side;
     emit?.(crossed, b);
   }

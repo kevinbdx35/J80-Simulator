@@ -69,6 +69,7 @@ export class Reefing {
     const r = b.reef;
 
     this.step = this.paused ? 'paused' : nextStep(r, this.goal);
+    if (this.step === 'walk' && r.mate === 0 && swing > R.boomSwing) this.step = 'ease'; // il ne part qu'une fois la bôme calmée
     const leaving = this.paused || this.step === 'return';
     const crossing = turning || b.jibSide * b.side < 0.99 || swing > R.boomSwing;
     const tilted = this.lean > (this.halt === 'heel' ? R.resumeHeel : R.stopHeel) * DEG;

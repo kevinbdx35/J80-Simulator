@@ -4,6 +4,15 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.8.4 (26 décembre 2026)
+
+- Maintien du cap : le barreur corrige son erreur moyenne (jusqu'à 4° dans les vagues).
+- Réglage automatique : pataras, cunningham et hale-bas progressifs jusqu'à 20 nœuds, selon North ; hale-bas choqué au largue si le bateau gîte trop.
+- Virement : la grand-voile ne change de bord qu'une fois vide, et une voile vide ne dépend plus du côté de la bôme. Plus de saut de force.
+- Ris : l'équipier attend que la bôme soit calmée avant de partir au mât, au lieu de s'arrêter aussitôt.
+- Foc 3D : largeur à mi-hauteur de 1,475 m, maximum des règles de classe.
+- Bilan : précision corrigée, tableaux à refaire signalés.
+
 ## 0.8.3 (26 décembre 2026)
 
 - Bilan : sources de référence du foc et du spi, écart entre foc et spi expliqué, erreur de cap du barreur dans les vagues et tableaux à refaire. Aucun changement du simulateur.

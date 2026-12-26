@@ -1,10 +1,10 @@
 // Bassin d'essai : tient un angle au vent réel et mesure la vitesse établie. Utilisé par les tests et par `npm run polar`.
 import { stepBoat } from '../src/sim/boat/boat.js';
-import { autoCrew, autoTrim, steerToWind } from '../src/sim/boat/assist.js';
+import { Helmsman, autoCrew, autoTrim } from '../src/sim/boat/assist.js';
 import { createBoat, createControls } from '../src/sim/boat/state.js';
 import { J80, REFERENCE_SEA } from '../src/data/j80.js';
 import { STEP } from '../src/sim/clock.js';
-import { DEG, KNOT, table } from '../src/sim/util.js';
+import { DEG, KNOT, table, wrap } from '../src/sim/util.js';
 
 /** Mer moyenne des vitesses publiées, exprimée comme celle du simulateur : un frein, sans mouvement. */
 export function referenceSea(tws, twa) {
@@ -23,6 +23,7 @@ export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average
     Object.assign(b.reef, reef);
     Object.assign(c, { mate: reef.mate, halyard: reef.drop, tackHook: +reef.hooked, reefLine: reef.line });
   }
+  const helmsman = new Helmsman();
   const wind = { speed: tws * KNOT, dir: 0 };
   const sea = calm ? undefined : referenceSea(tws, Math.abs(twa));
   const sum = { speed: 0, heel: 0, leeway: 0, helm: 0, n: 0 };
@@ -30,7 +31,7 @@ export function sail({ tws, twa, trim = null, crew = null, seconds = 60, average
     if (!trim) autoTrim(b, c, step);
     if (crew === null) autoCrew(b, c); else c.crew = crew;
     if (tweak) Object.assign(c, tweak);
-    c.helm = steerToWind(b, twa * DEG);
+    c.helm = helmsman.steer(b, wrap(b.heading + b.twa - twa * DEG), step);
     stepBoat(b, c, { wind, sea, ...env }, step);
     if (t < seconds - average) continue;
     sum.speed += Math.hypot(b.u, b.v) / KNOT;

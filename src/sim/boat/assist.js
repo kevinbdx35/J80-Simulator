@@ -1,16 +1,44 @@
 // Aides facultatives : barre automatique, réglage automatique et manœuvres. Elles n'agissent que sur les commandes.
 import { J80 } from '../../data/j80.js';
-import { DEG, KNOT, clamp, smoothstep, wrap } from '../util.js';
+import { DEG, KNOT, clamp, smoothstep, table, wrap } from '../util.js';
 import { BOOM_STOP, BOOM_TOUCH } from './rig.js';
 import { idealAngle, jibSheetFor, sheetFor } from './shape.js';
 
-const { sails: S, jib: F, rudder: R } = J80;
+const { sails: S, jib: F, rudder: R, trim: T, helm: H } = J80;
 
 /** Barre vers un cap (rad), rotation amortie. */
 export const steerTo = (b, heading) => clamp((2.2 * wrap(heading - b.heading) - 1.7 * b.r) / (R.maxAngle * DEG), -1, 1);
 
 /** Barre vers un angle au vent réel ; positif : vent sur tribord. */
 export const steerToWind = (b, twa) => steerTo(b, wrap(b.heading + b.twa - twa));
+
+/**
+ * Tient un cap moyen. Un bateau ardent demande une barre décalée en permanence : `steerTo` seul ne la donne qu'au prix
+ * d'une erreur de cap. Le barreur apprend ici ce décalage, peu à peu.
+ */
+export class Helmsman {
+  constructor() {
+    this.reset();
+  }
+
+  /** À rappeler dès que quelqu'un d'autre a barré ou que le bateau a changé de bord. */
+  reset() {
+    this.bias = 0; // décalage appris, en cap (rad)
+    this.side = 0;
+  }
+
+  /** @returns commande de barre, de -1 à 1 */
+  steer(b, heading, dt) {
+    if (b.side !== this.side) this.bias = 0;
+    this.side = b.side;
+    const error = wrap(heading - b.heading);
+    const helm = steerTo(b, wrap(heading + this.bias));
+    // Loin du cap, ou barre en butée vers le cap : l'erreur n'apprend rien, le décalage attend.
+    const stuck = Math.abs(helm) === 1 && helm * error > 0;
+    if (!stuck && Math.abs(error) < H.learnWithin * DEG) this.bias = clamp(this.bias + H.learnRate * error * dt, -H.maxBias * DEG, H.maxBias * DEG);
+    return helm;
+  }
+}
 
 /**
  * Règle le bateau comme le conseille le guide North : voiles creuses au médium, plates et ouvertes dans la brise,
@@ -22,10 +50,12 @@ export function autoTrim(b, c, dt) {
   const reach = smoothstep(36 * DEG, 62 * DEG, beta);
   const ease = 1 - reach;
   const over = clamp((Math.abs(b.heel) / DEG - 18) / 9, 0, 1.4); // trop gîté : on ôte de la puissance
-  c.backstay = ease * clamp((kn - 6.5) / 8, 0, 1);
+  c.backstay = ease * table(T.north.backstay, kn);
   c.outhaul = ease * clamp((kn - 5) / 8, 0, 1);
-  c.cunningham = ease * clamp((kn - 9) / 7, 0, 1);
-  c.vang = Math.max(0.8 * reach, clamp((kn - 11) / 6, 0, 1) * ease);
+  c.cunningham = ease * table(T.north.cunningham, kn);
+  // Au largue, trop gîté : hale-bas choqué pour ouvrir le haut de la voile et éviter le départ au lof. Plein vent arrière, il tient la bôme.
+  const aft = smoothstep(100 * DEG, 140 * DEG, beta);
+  c.vang = Math.max(0.8 * reach * (1 - (1 - aft) * Math.min(over, 1)), table(T.north.vang, kn) * ease);
   c.jibCar = ease * clamp((kn - 9) / 9, 0, 0.9);
   c.traveller = ease * clamp((13 - kn) / 9, -0.6, 0.6) - Math.min(over, 1) * 0.4;
   const near = 1 - smoothstep(60 * DEG, 100 * DEG, beta);

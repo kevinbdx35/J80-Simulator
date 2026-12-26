@@ -8,7 +8,7 @@ import { Simulation } from '../src/sim/simulation.js';
 import { DEG, KNOT } from '../src/sim/util.js';
 
 /** Virement ou empannage commandé, eau plate. @returns plus grande variation de force par pas (N), gîte maximale (°), passages */
-function turn(twa, knots, dt, reef) {
+function turn(twa, knots, dt, reef, trim = null) {
   const s = new Simulation({ windFrom: 0, knots, puff: 0 });
   const b = s.boat;
   s.wind.sample = (x, z, q, o) => Object.assign(o, { speed: knots * KNOT, dir: 0 });
@@ -18,6 +18,7 @@ function turn(twa, knots, dt, reef) {
   let [jump, heel, crossings, side, last] = [0, 0, 0, b.side, null];
   for (let i = 0; i < 45 / dt; i++) {
     if (i === Math.round(20 / dt) && reef) s.reefing.start('take');
+    if (i === Math.round(20 / dt) && trim) { s.assist.trim = false; Object.assign(s.controls, trim); }
     if (i === Math.round(26 / dt)) { side = b.side; s.turn(); }
     s.step(dt);
     if (i * dt <= 26) continue;
@@ -38,6 +39,15 @@ for (const [twa, knots] of [[150, 15], [-150, 25], [45, 15], [-45, 25]]) {
       assert.ok(Math.abs(a.heel - b.heel) < 0.5);
     });
   }
+}
+
+// Réglages du joueur : chariot au vent, chute ouverte. La voile est encore pleine en bas quand le vent passe l'étrave.
+for (const [twa, knots] of [[45, 15], [-45, 20]]) {
+  test(`virement à ${twa}°, ${knots} nœuds, chariot au vent et hale-bas largué : aucun saut de force`, () => {
+    const [a, b] = [1 / 120, 1 / 240].map((dt) => turn(twa, knots, dt, false, { traveller: 0.6, vang: 0 }));
+    assert.equal(a.crossings, 1);
+    assert.ok(Math.abs(b.jump / a.jump - 0.5) < 0.06, `${a.jump.toFixed(1)} puis ${b.jump.toFixed(1)} N`);
+  });
 }
 
 test('un peu passé l’arrière, bôme ouverte : le vent la tient encore, elle ne passe pas toute seule', () => {

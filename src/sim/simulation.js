@@ -1,5 +1,5 @@
 // État complet du simulateur. Ne connaît ni Three.js ni le navigateur : il tourne tel quel dans les tests.
-import { Maneuver, autoCrew, autoTrim, steerTo } from './boat/assist.js';
+import { Helmsman, Maneuver, autoCrew, autoTrim } from './boat/assist.js';
 import { Reefing } from './boat/reefing.js';
 import { stepBoat } from './boat/boat.js';
 import { createBoat, createControls } from './boat/state.js';
@@ -30,6 +30,7 @@ export class Simulation {
     this.course = this.boat.heading;
     Object.assign(this.controls, { mate: 0, halyard: 0, tackHook: 0, reefLine: 0, reefEase: 0, reefHold: 0 });
     this.reefing = new Reefing();
+    this.helmsman = new Helmsman();
     this.maneuver = null;
     this.steering = false; // quelqu'un tient la barre
   }
@@ -68,7 +69,8 @@ export class Simulation {
         this.maneuver = null;
         if (!this.assist.hold) c.helm = 0;
       }
-    } else if (this.assist.hold && !this.steering) c.helm = steerTo(b, this.course);
+    } else if (this.assist.hold && !this.steering) c.helm = this.helmsman.steer(b, this.course, dt);
+    if (this.maneuver || this.steering || !this.assist.hold) this.helmsman.reset();
     this.reefing.update(b, c, dt, this.maneuver !== null);
     stepBoat(b, c, env, dt);
   }

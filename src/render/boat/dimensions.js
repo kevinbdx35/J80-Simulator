@@ -30,7 +30,7 @@ export const verified = {
   stanchions: [-1.16, 0.29, 1.79],
   // Largeurs de la grand-voile [part du guindant, corde] et du foc : certificat ORC.
   main: { luff: J80.main.luff, girths: J80.main.girths },
-  jib: { luff: J80.jib.luff, girths: [[0, 2.95], [0.5, 1.48], [1, 0.05]] },
+  jib: { luff: J80.jib.luff, girths: [[0, 2.95], [0.5, 1.475], [1, 0.05]] },
 };
 
 export const approximate = {
