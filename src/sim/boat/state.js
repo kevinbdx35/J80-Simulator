@@ -1,0 +1,41 @@
+// État et commandes du bateau. Angles en radians, vitesses en m/s, positions en mètres.
+
+/** Commandes, de 0 (largué) à 1 (à fond), sauf mention. Les valeurs de départ conviennent au près par brise moyenne. */
+export const createControls = (over = {}) => ({
+  helm: 0, // -1 à 1, positif : le bateau tourne à droite
+  crew: 1, // -1 sous le vent, 0 au milieu, 1 au rappel au vent
+  mainSheet: 0.85,
+  traveller: 0, // -1 sous le vent, 1 au vent
+  vang: 0.3,
+  cunningham: 0.2,
+  outhaul: 0.7,
+  backstay: 0.35,
+  jibSheet: 0.9,
+  jibCar: 0.4, // 0 avancé, 1 reculé
+  ...over,
+});
+
+export const TRIMS = ['mainSheet', 'traveller', 'vang', 'cunningham', 'outhaul', 'backstay', 'jibSheet', 'jibCar'];
+
+export function createBoat(over = {}) {
+  const c = createControls();
+  return {
+    x: 0, z: 0, heading: 0,
+    u: 0, v: 0, r: 0, // vitesses par rapport à l'eau : avant, tribord, lacet (positif à droite)
+    heel: 0, p: 0, // gîte (positive vers tribord) et sa vitesse
+    rudder: 0,
+    crewSide: 0, // place de l'équipage : -1 bâbord, 1 tribord
+    trim: Object.fromEntries(TRIMS.map((k) => [k, c[k]])), // réglages réellement atteints
+    side: 1, // bord d'où vient le vent dans les voiles : 1 tribord, -1 bâbord
+    boom: 0, // angle de bôme, positif vers tribord
+    jibSide: 1, // bord du vent pour lequel le foc est bordé, -1 à 1
+    // Mesures, remises à jour à chaque pas.
+    tws: 0, twa: 0, aws: 0, awa: 0, // vent réel et apparent à 10 m, angles positifs à tribord
+    drive: 0, sideForce: 0, heelMoment: 0, resistance: 0, leeway: 0, // forces en N, moment en N·m
+    main: { luff: 0, stall: 0, twist: 0, boom: 0 },
+    jib: { luff: 0, stall: 0, twist: 0, load: 1 },
+    heave: 0, pitch: 0, // mouvement dans les vagues, pour l'affichage
+    sog: 0, cog: 0, // vitesse et route sur le fond
+    ...over,
+  };
+}

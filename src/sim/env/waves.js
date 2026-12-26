@@ -47,7 +47,37 @@ export class Waves {
     for (const w of this.k) h += w.a * Math.sin(x * w.x + z * w.z - this.time * w.w + w.p);
     return h;
   }
+
+  /**
+   * Mer ressentie par une coque : chaque vague est moyennée sur sa longueur et sa largeur, les plus courtes s'effacent.
+   * @returns out {heave (m), ahead, abeam : pentes vers l'avant et vers tribord, u, v : vitesse de l'eau (m/s), energy, head}
+   */
+  feel(x, z, heading, length, beam, out = {}) {
+    const sh = Math.sin(heading);
+    const ch = Math.cos(heading);
+    out.heave = out.ahead = out.abeam = out.u = out.v = out.energy = out.head = 0;
+    for (const w of this.k) {
+      if (!w.a) continue;
+      const ka = w.x * sh - w.z * ch;
+      const kb = w.x * ch + w.z * sh;
+      const k = Math.hypot(ka, kb);
+      const phase = x * w.x + z * w.z - this.time * w.w + w.p;
+      const a = w.a * sinc((ka * length) / 2) * sinc((kb * beam) / 2);
+      const s = a * Math.sin(phase);
+      const c = a * Math.cos(phase);
+      out.heave += s;
+      out.ahead += ka * c;
+      out.abeam += kb * c;
+      out.u += (w.w * s * ka) / k;
+      out.v += (w.w * s * kb) / k;
+      out.energy += (w.a * w.a) / 2;
+      out.head += ((w.a * w.a) / 2) * (0.5 - (0.5 * ka) / k); // 1 : vague de face, 0 : vague de l'arrière
+    }
+    return out;
+  }
 }
+
+const sinc = (v) => (Math.abs(v) < 1e-3 ? 1 : Math.sin(v) / v);
 
 export const WAVES_GLSL = /* glsl */ `
 uniform vec4 uWaves[${WAVE_COUNT}];

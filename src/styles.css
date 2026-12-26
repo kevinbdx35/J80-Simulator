@@ -1,4 +1,4 @@
-/* Écran de démarrage seulement. L'interface du simulateur viendra à l'étape 6, après audit. */
+/* Écran de démarrage et panneau d'essai provisoire. L'interface du simulateur viendra à l'étape 6, après audit. */
 :root { --ink: #0d1b29; --sail: #f3f5f1; --mute: #b9c6cf; --accent: #f7b90f; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--ink); }
@@ -13,5 +13,24 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
 .boot-title { font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.05; }
 .boot-text { color: var(--mute); max-width: 48ch; }
 #boot button { min-height: 46px; padding: 10px 20px; border: 0; border-radius: 4px; background: var(--accent); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+#boot { z-index: 2; }
+.bench { position: fixed; z-index: 1; left: 12px; bottom: 12px; width: 320px; max-height: calc(100% - 24px); overflow: auto; padding: 12px; border-radius: 6px; background: rgb(13 27 41 / 0.86); font-size: 14px; }
+.readout { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-variant-numeric: tabular-nums; }
+.readout dt { color: var(--mute); font-size: 12px; }
+.readout dd { font-weight: 650; }
+.bench summary { min-height: 40px; padding-top: 10px; cursor: pointer; font-weight: 650; }
+.checks label { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.sliders label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; min-height: 28px; }
+.sliders input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.checks input { width: 18px; height: 18px; accent-color: var(--accent); }
+.helm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.helm button { min-height: 44px; padding: 0 2px; border: 1px solid #4a5d6d; border-radius: 4px; background: #1a2d3e; color: var(--sail); font: inherit; font-size: 13px; cursor: pointer; touch-action: none; user-select: none; }
+.helm button:active { background: #2a4256; }
+@media (max-width: 700px) {
+  .bench { right: 12px; width: auto; max-height: 62%; }
+  .readout { grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
+  .readout dt { font-size: 11px; }
+  .sliders label, .checks label { min-height: 40px; }
+}
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { #boot { transition: none; } }

@@ -1,0 +1,96 @@
+// Voiles : la surface suit la forme calculée par le simulateur (ouverture, vrillage, creux), au même réglage.
+import * as THREE from 'three';
+import { clamp, lerp } from '../../sim/util.js';
+import { jibSheeting, shapeJib, shapeMain } from '../../sim/boat/shape.js';
+import { verified as V } from './dimensions.js';
+import { mastAt } from './model.js';
+
+const ROWS = 14;
+const COLS = 10;
+
+const width = (girths, h) => {
+  let i = 1;
+  while (i < girths.length - 1 && girths[i][0] < h) i++;
+  const [a, b] = [girths[i - 1], girths[i]];
+  const p = girths[i - 2] ?? a;
+  const q = girths[i + 1] ?? b;
+  const d = b[0] - a[0];
+  const t = (h - a[0]) / d;
+  const m1 = ((b[1] - p[1]) / (b[0] - p[0])) * d;
+  const m2 = ((q[1] - a[1]) / (q[0] - a[0])) * d;
+  return (2 * t ** 3 - 3 * t * t + 1) * a[1] + (t ** 3 - 2 * t * t + t) * m1 + (3 * t * t - 2 * t ** 3) * b[1] + (t ** 3 - t * t) * m2; // chute sans angle
+};
+
+/** Ligne de creux de type NACA : maximum `m` à la position `p`. */
+const curve = (s, m, p) => (s < p ? (m / (p * p)) * (2 * p * s - s * s) : (m / (1 - p) ** 2) * (1 - 2 * p + 2 * p * s - s * s));
+
+function grid() {
+  const index = [];
+  for (let i = 0; i < ROWS; i++) {
+    for (let j = 0; j < COLS; j++) {
+      const a = i * (COLS + 1) + j;
+      const c = a + COLS + 1;
+      index.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (COLS + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setIndex(index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5, 0), 9);
+  return g;
+}
+
+/** @param luffAt h → [x, y, z], @param angle h → ouverture vers tribord (rad), @param lee côté sous le vent, -1 à 1 */
+function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop) {
+  const p = geometry.attributes.position;
+  let n = 0;
+  for (let i = 0; i <= ROWS; i++) {
+    const h = i / ROWS;
+    const [x, y, z] = luffAt(h);
+    const c = width(girths, h);
+    const a = angle(h);
+    const sin = Math.sin(a);
+    const cos = Math.cos(a);
+    const m = (h < 0.48 ? lerp(camber[0], camber[1], h / 0.48) : lerp(camber[1], camber[2], (h - 0.48) / 0.52)) * lee;
+    for (let j = 0; j <= COLS; j++) {
+      const s = j / COLS;
+      const beat = flap * 0.05 * Math.sin(time * 19 - s * 7 + h * 5) * s;
+      const out = c * (curve(s, m * (1 - 0.8 * flap), clamp(draft, 0.25, 0.65)) + beat);
+      p.setXYZ(n++, x + sin * s * c + cos * out, y - drop * s * (1 - h), z + cos * s * c - sin * out);
+    }
+  }
+  p.needsUpdate = true;
+  geometry.computeVertexNormals();
+}
+
+export class Sails {
+  constructor() {
+    const material = new THREE.MeshStandardMaterial({ color: '#f1efe6', roughness: 0.75, side: THREE.DoubleSide });
+    this.main = new THREE.Mesh(grid(), material);
+    this.jib = new THREE.Mesh(grid(), material);
+    this.shape = { camber: [0, 0, 0] };
+    const foot = V.boom.height + 0.05;
+    const luff = mastAt(foot);
+    const head = mastAt(foot + V.main.luff);
+    this.mainLuff = (h) => [0, lerp(luff[1], head[1], h), lerp(luff[2], head[2], h) + 0.08];
+    // Le foc est endraillé sur l'étai, au-dessus du tambour.
+    const top = mastAt(V.mast.hounds);
+    const stay = Math.hypot(top[1] - V.stay[1], top[2] - V.stay[2]);
+    // Le certificat mesure le foc perpendiculairement au guindant ; le dessin le coupe à l'horizontale.
+    const slant = stay / (top[1] - V.stay[1]);
+    this.jibGirths = V.jib.girths.map(([h, w]) => [h, w * slant]);
+    this.jibLuff = (h) => {
+      const k = (0.12 + h * V.jib.luff) / stay;
+      return [0, lerp(V.stay[1], top[1], k), lerp(V.stay[2], top[2], k) + 0.02];
+    };
+  }
+
+  update(b, time) {
+    const s = shapeMain(b.trim, b.aws, this.shape);
+    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.side * s.twist * h, s.camber, s.draft, -b.side, b.main.luff, time, V.boom.drop);
+    const f = shapeJib(b.trim, b.aws, this.shape);
+    const open = jibSheeting(b.trim);
+    const crossing = 1 - Math.abs(b.jibSide);
+    drape(this.jib.geometry, this.jibGirths, this.jibLuff, (h) => -b.jibSide * (open + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -0.25);
+  }
+}

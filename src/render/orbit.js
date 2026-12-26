@@ -4,7 +4,7 @@ import { clamp, damp } from '../sim/util.js';
 export class OrbitView {
   constructor(canvas, camera) {
     this.camera = camera;
-    this.want = { yaw: 0.5, pitch: 0.16, distance: 26 };
+    this.want = { yaw: 0.5, pitch: 0.16, distance: 22 };
     this.now = { ...this.want };
     this.pointers = new Map();
     const release = (e) => this.pointers.delete(e.pointerId);
@@ -44,14 +44,14 @@ export class OrbitView {
   }
 
   zoom(factor) {
-    this.want.distance = clamp(this.want.distance * factor, 12, 160);
+    this.want.distance = clamp(this.want.distance * factor, 7, 160);
   }
 
   update(focus, dt) {
     for (const k of Object.keys(this.want)) this.now[k] = damp(this.now[k], this.want[k], 12, dt);
     const { yaw, pitch, distance } = this.now;
     const flat = Math.cos(pitch) * distance;
-    this.camera.position.set(focus.x + Math.sin(yaw) * flat, 1.5 + Math.sin(pitch) * distance, focus.z + Math.cos(yaw) * flat);
-    this.camera.lookAt(focus.x, 1.5, focus.z);
+    this.camera.position.set(focus.x + Math.sin(yaw) * flat, 3 + Math.sin(pitch) * distance, focus.z + Math.cos(yaw) * flat);
+    this.camera.lookAt(focus.x, 3, focus.z);
   }
 }

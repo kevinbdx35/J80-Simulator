@@ -2,22 +2,41 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : étape 1 sur 9, le socle.** La mer, le ciel et le vent sont affichés ; il n'y a pas encore de bateau. Ne pas utiliser pour naviguer.
+**État : étape 2 sur 9, la physique du J/80 sans spi.** Le bateau navigue à toutes les allures dans le vent, les vagues et le courant. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5180
 npm test
+npm run polar    # vitesses simulées et publiées
 npm run build
 ```
 
 Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=low`, `medium` ou `high` choisit la qualité d'image.
 
+## Commandes
+
+- `←` `→` ou `A` `D` (`Q` `D` en AZERTY) : barre, tenue tant que la touche est enfoncée. Ensuite le bateau garde son cap.
+- `V` : virer ou empanner.
+- Toucher un réglage le reprend à l'aide automatique. Décocher « Maintien du cap » pour barrer sans aide.
+
+## Physique
+
+Le J/80 est un **quillard** : sa quille est fixe, lestée de 675 kg, et n'a aucune commande. Le mot « dérive » désigne ici seulement le glissement latéral du bateau.
+
+- **Voiles** : grand-voile et foc coupés en trois tranches, chacune avec son vent apparent, son angle et son creux. Les réglages ne changent que la forme et l'angle des voiles ; la vitesse et la gîte en découlent.
+- **Quille** : surface et allongement mesurés sur le plan du chantier. Le bateau dérive jusqu'à ce que la quille équilibre la force latérale des voiles ; elle décroche au-delà de 13°.
+- **Gîte** : équilibre entre les voiles, la force de la quille et du safran, les formes de coque, le lest, le poids du reste du bateau et l'équipage.
+- **Safran** : seul organe de direction ; il décroche et prend l'air à forte gîte.
+
+`src/data/j80.js` range chaque paramètre en documenté, estimé ou calibré, avec sa source ou sa raison. `docs/modele-3d.md` fait de même pour le dessin.
+
 ## Architecture
 
-- `src/sim/` : le calcul, à pas fixe de 1/120 s, sans Three.js ni navigateur. `env/` contient le vent, les vagues, les grains, le soleil et les feux.
+- `src/sim/` : le calcul, à pas fixe de 1/120 s, sans Three.js ni navigateur. `env/` contient le vent, les vagues, le courant, les grains, le soleil et les feux ; `boat/`, le J/80.
 - `src/data/` : les valeurs et leurs sources.
 - `src/render/` : l'affichage. Il lit le simulateur et ne le modifie jamais.
-- `src/app/` : relie le tout.
+- `src/app/` : relie le tout, avec le panneau d'essai.
+- `tools/` : bassin d'essai et comparaison aux vitesses publiées.
 
-Une partie du vent, de l'eau, du ciel et des outils vient de [Voiles de Quiberon](https://github.com/kevinbdx35/-Voiles-de-Quiberon-), par copie. Les deux projets sont indépendants.
+Une partie du vent, de l'eau, du ciel, des outils et du modèle 3D vient de [Voiles de Quiberon](https://github.com/kevinbdx35/-Voiles-de-Quiberon-), par copie. Les deux projets sont indépendants.

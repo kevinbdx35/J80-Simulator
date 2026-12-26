@@ -1,0 +1,153 @@
+// Paramètres physiques du J/80, quillard à quille fixe lestée. Chaque valeur dit d'où elle vient :
+//   documented : lue dans une source publiée (SOURCES) ;
+//   estimated  : ordre de grandeur choisi, aucune source propre au J/80 trouvée ;
+//   calibrated : réglée pour retrouver un résultat publié, indiqué dans `note`.
+// Repère du bateau : x vers l'avant depuis le centre de gravité, y vers tribord, z vers le haut depuis la flottaison.
+
+export const SOURCES = {
+  builder: 'Manuel du propriétaire J/80, J Europe : https://yachting.web.cern.ch/documentation/keelboats/files/j80/J80_Owner_Guide_Europe.pdf',
+  plan: 'Plan de voilure du même manuel, page A3. Le dessin est étiré de 5 % en hauteur : longueurs à l’échelle de J et E, hauteurs à celle de I, P et du tirant d’eau',
+  guide: 'J/80 Owner Guide, J/Boats 2000, diagramme de vitesses p. 11 : https://yachting.web.cern.ch/documentation/keelboats/files/j80/J80_User_Guide.pdf',
+  orc: 'Certificat ORC monotype J/80, 2019 : https://data.orc.org/public/od/2019/j80.od.pdf',
+  vpp: 'ORC VPP Documentation 2023 : https://orc2.orc.org/rules/ORC%20VPP%20Documentation%202023.pdf',
+  rules: 'Modification des règles de classe J/80, 1er juin 2024 (C.4.1) : https://arbitrage.ffvoile.fr/media/wnsdm2pv/j80_crc_2024-06june-01.pdf',
+  north: 'Guide de réglage J/80, North Sails : https://yachting.web.cern.ch/documentation/keelboats/files/j80/North_Sails_Tuning_Guide.pdf',
+};
+
+const doc = (value, unit, source, note = '') => ({ kind: 'documented', value, unit, source, note });
+const est = (value, unit, note) => ({ kind: 'estimated', value, unit, note });
+const cal = (value, unit, note) => ({ kind: 'calibrated', value, unit, note });
+
+export const PARAMETERS = {
+  hull: {
+    length: doc(8, 'm', 'builder', 'longueur de coque'),
+    waterline: doc(6.7, 'm', 'builder'),
+    beam: doc(2.5, 'm', 'builder'),
+    draft: doc(1.5, 'm', 'builder'),
+    mass: doc(1450, 'kg', 'builder', 'déplacement lège, lest de 675 kg compris'),
+    wetted: doc(11.89, 'm²', 'orc', 'surface mouillée WS'),
+    dynamicLength: doc(6.967, 'm', 'orc', 'LSM0'),
+    rightingPerDegree: doc(27, 'kg·m/°', 'orc', 'moment de redressement mesuré à 1°'),
+    gravityHeight: doc(-0.076, 'm', 'orc', 'centre de gravité du bateau lège, quille comprise (VCGM)'),
+    vanishingAngle: doc(111.7, '°', 'orc', 'limite de stabilité positive'),
+    formFactor: doc(1.05, '', 'vpp', 'équation 6.2'),
+    // Résistance de vagues divisée par le poids, selon le nombre de Froude.
+    residuary: cal([[0, 0], [0.15, 0.0004], [0.2, 0.0011], [0.25, 0.0024], [0.3, 0.0029], [0.35, 0.0069], [0.4, 0.0154], [0.45, 0.0364], [0.5, 0.0664], [0.6, 0.13], [0.7, 0.16], [1, 0.22]], '', 'diagramme J/Boats, 6 à 20 nœuds au foc'),
+    heelDrag: cal(1.4, '1/rad²', 'supplément de traînée de coque à la gîte ; diagramme J/Boats'),
+    railUnder: doc(0.0004, '1/°²', 'vpp', 'traînée au-delà de 30° de gîte, équation 6.60'),
+    heelYaw: est(260, 'kg', 'la carène gîtée, dissymétrique, pousse le bateau à lofer : moment = valeur × vitesse² × sin(gîte)'),
+    addedMassSurge: est(0.06, '', "part de la masse, eau entraînée vers l'avant"),
+    addedMassSway: est(0.55, '', "part de la masse, eau entraînée de côté"),
+    yawInertia: est(9500, 'kg·m²', 'eau entraînée comprise'),
+    rollInertia: est(2500, 'kg·m²', 'mât, quille et eau entraînée compris'),
+    rollDamping: est(1100, 'N·m·s', 'coque seule ; quille et voiles amortissent en plus'),
+    yawDamping: est([900, 2600], 'N·s ; N·m·s²', 'coque seule : part liée à la vitesse, part quadratique'),
+    crossFlow: est([2.6, 1], 'm² ; Cx', 'coque poussée de travers : surface latérale et coefficient'),
+  },
+  // Quille fixe en plomb, boulonnée sous la coque : aucune partie mobile, donc aucune commande.
+  keel: {
+    ballast: doc(675, 'kg', 'builder', 'quille à bulbe, comprise dans le déplacement lège'),
+    // Contour [x, z], de l'avant de l'emplanture au bord de fuite ; le tirant d'eau est celui du bateau lège.
+    profile: doc([[0.82, -0.33], [0.42, -1.43], [0.25, -1.5], [-0.79, -1.45], [-0.27, -1.24], [-0.2, -0.33]], 'm', 'plan'),
+    ballastHeight: est(-1, 'm', 'centre de gravité du plomb, entre le voile et le bulbe'),
+    bulbWidth: est(0.3, 'm', 'largeur du bulbe, pour le dessin seulement'),
+    stall: est(13, '°', "angle de dérive où la quille décroche"),
+    effectiveDraft: est(1.42, 'm', 'envergure utile pour la traînée induite'),
+    centerDepth: doc(0.645, 'm', 'vpp', "0,43 × tirant d'eau, équation 4.29"),
+    x: est(0.75, 'm', 'centre de poussée : quart avant de la quille (0,42 m sur le plan), avancé par la coque'),
+  },
+  rudder: {
+    // Contour [x, z] de la partie immergée, sur le plan. Le safran pivote sur son bord avant.
+    profile: doc([[-3.8, 0], [-3.8, -0.98], [-4.07, -0.98], [-4.15, 0]], 'm', 'plan'),
+    liftSlope: est(3.6, '1/rad', ''),
+    stall: est(21, '°', ''),
+    maxAngle: est(35, '°', 'débattement utile'),
+    rate: est(70, '°/s', 'vitesse de la main à la barre'),
+    wash: est(0.6, '', 'part de la dérive encore sentie derrière la quille'),
+    ventilation: est([32, 58], '°', "gîte où le safran commence à prendre l'air, puis ne tient presque plus"),
+  },
+  crew: {
+    mass: est(328, 'kg', 'quatre équipiers de 82 kg'),
+    maxMass: doc(350, 'kg', 'rules', 'poids maximal, sans limite de nombre'),
+    arm: est(1.05, 'm', 'deux au rappel à 1,22 m, deux à 70 % du demi-bau (répartition du VPP ORC, § 4.4.3)'),
+    height: doc(0.71, 'm', 'vpp', '0,05 × LSM0 + 0,36, équation 4.3'),
+    rate: est(0.55, '1/s', "l'équipage traverse le cockpit en 3,6 s environ"),
+  },
+  main: {
+    area: doc(21, 'm²', 'builder'),
+    luff: doc(9.14, 'm', 'builder', 'P'),
+    foot: doc(3.81, 'm', 'builder', 'E'),
+    boomHeight: doc(2.044, 'm', 'orc', 'BAS 1,300 + franc-bord au mât 0,744'),
+    // Trois tranches de même hauteur. Parts de surface tirées des largeurs du certificat (E, MQW, MHW, MTW, MUW, MHB).
+    shares: doc([0.49, 0.35, 0.16], '', 'orc'),
+    levels: doc([0.16, 0.48, 0.79], '', 'orc', "centre de chaque tranche, en part du guindant"),
+    x: est(1.26, 'm', 'mât sur le plan, depuis le centre de gravité supposé'),
+    center: est(0.4, '', 'centre de poussée, en part de la corde'),
+    parasitic: doc(0.0138, '', 'vpp', 'kpm, tableau 5.1'),
+    baseDrag: doc(0.023, '', 'vpp', 'Cd0 à 12° de vent apparent, tableau 5.1, coefficients bas'),
+    camber: est({ low: [0.15, 0.055], mid: [0.14, 0.07], top: [0.125, 0.055] }, '', 'creux relatif, réglages mous puis étarqués'),
+  },
+  jib: {
+    area: doc(14, 'm²', 'builder', 'solent'),
+    luff: doc(9.3, 'm', 'orc', 'HLU'),
+    foot: doc(2.95, 'm', 'orc', 'HLP'),
+    tackHeight: est(1, 'm', "point d'amure au-dessus de l'eau"),
+    shares: doc([0.555, 0.333, 0.112], '', 'orc', 'triangle coupé en trois tranches'),
+    levels: doc([0.15, 0.47, 0.78], '', 'orc'),
+    x: est(4.22, 'm', "étai sur le plan, depuis le centre de gravité supposé"),
+    center: est(0.4, '', ''),
+    parasitic: doc(0.016, '', 'vpp', 'kpj, tableau 5.4'),
+    baseDrag: doc(0.032, '', 'vpp', 'Cd0 entre 15 et 20°, tableau 5.4'),
+    camber: est({ low: [0.15, 0.085], mid: [0.145, 0.1], top: [0.125, 0.09] }, '', 'creux relatif'),
+    sheeting: est([10, 65], '°', "angle de la bordure, foc bordé puis choqué en grand"),
+    // Foc déventé par la grand-voile : rapport entre la portance du tableau 5.4 et son maximum, selon le vent apparent.
+    blanket: doc([[0, 1], [50, 1], [60, 0.86], [100, 0.28], [150, 0.03], [180, 0.03]], '° ; part', 'vpp', 'tableau 5.4'),
+    crossTime: est(2.4, 's', "pour passer le foc d'un bord à l'autre"),
+  },
+  sails: {
+    normalForce: doc(1.345, '', 'vpp', 'grand-voile plein vent arrière, tableau 5.1'),
+    lift: cal([1, 3.4], '', 'portance maximale = a + b × creux : 1,44 pour 13 % de creux, comme le tableau 5.1 (1,35 à 1,43)'),
+    idealAngle: est([11.5, 60], '° ; ° par unité de creux', 'incidence de portance maximale'),
+    stallWidth: est(13, '°', 'passage progressif au décrochage complet'),
+    draftPosition: est(0.42, '', 'position idéale du creux, en part de la corde'),
+    draftBlown: est(0.0011, '1/(m/s)²', 'recul du creux avec la force du vent'),
+    effectiveHeight: cal(11.6, 'm', 'hauteur utile du gréement pour la traînée induite ; diagramme J/Boats au près'),
+    upwash: est(3, '°', 'la grand-voile fait adonner le vent du foc'),
+    downwash: est(6, '°', 'le foc fait refuser le vent de la grand-voile'),
+    gradient: est(0.11, '', 'le vent forcit avec la hauteur : (z / 10 m)^exposant'),
+    flogging: est(0.1, '', 'Cx ajouté par une voile qui bat'),
+  },
+  trim: {
+    boomMax: est(82, '°', 'bôme contre les haubans'),
+    travellerThrow: doc(0.5, 'm', 'north', 'chariot jusqu’à 50 cm au vent de l’axe'),
+    travellerRadius: est(3.2, 'm', 'du vit-de-mulet au rail'),
+    twist: est({ closed: 5, sheet: 24, backstay: 6, cunningham: 3 }, '°', 'vrillage de la grand-voile : chute fermée, puis supplément par réglage'),
+    jibTwist: est({ closed: 6, car: 11, sheet: 14 }, '°', 'vrillage du foc'),
+    rates: est({ mainSheet: 0.45, traveller: 1.2, vang: 0.4, cunningham: 0.4, outhaul: 0.4, backstay: 0.5, jibSheet: 0.45, jibCar: 0.3 }, '1/s', 'vitesse de manœuvre, en part de la course'),
+  },
+  windage: {
+    front: est(2, 'm²', 'Cx × surface de face : coque, mât, gréement, équipage'),
+    side: est(6, 'm²', 'Cx × surface de côté'),
+    height: est(1.6, 'm', 'hauteur moyenne'),
+  },
+  sea: {
+    addedResistance: cal(0.5, '', 'environ 60 N au près par 12 nœuds, ordre de grandeur de la formule ORC 6.62'),
+    rollCoupling: est(0.5, '', 'part de la pente des vagues transmise à la gîte'),
+  },
+};
+
+/** Les seules valeurs numériques, telles que le calcul les utilise. */
+export const J80 = Object.fromEntries(
+  Object.entries(PARAMETERS).map(([group, items]) => [group, Object.fromEntries(Object.entries(items).map(([k, p]) => [k, p.value]))]),
+);
+
+/** Vitesses publiées au foc, sans spi (nœuds) : [vent réel, angle au vent réel, vitesse]. Lues sur les courbes vectorielles de `guide`, p. 11. */
+export const JIB_POLAR = [
+  [6, 52, 4.96], [6, 60, 5.23], [6, 75, 5.45],
+  [8, 45, 5.36], [8, 52, 5.74], [8, 60, 6.03], [8, 75, 6.27],
+  [10, 45, 5.75], [10, 52, 6.13], [10, 60, 6.44], [10, 75, 6.75],
+  [12, 45, 5.98], [12, 52, 6.34], [12, 60, 6.64], [12, 75, 7.07], [12, 90, 7.14],
+  [14, 45, 6.11], [14, 52, 6.46], [14, 60, 6.77], [14, 75, 7.25], [14, 90, 7.5],
+  [16, 45, 6.19], [16, 52, 6.53], [16, 60, 6.84], [16, 75, 7.37], [16, 90, 7.78], [16, 100, 7.69],
+  [20, 45, 6.2], [20, 52, 6.58], [20, 60, 6.93], [20, 75, 7.54], [20, 90, 8.06], [20, 100, 8.2],
+];
