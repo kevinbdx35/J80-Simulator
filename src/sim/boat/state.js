@@ -18,6 +18,8 @@ export const createControls = (over = {}) => ({
   halyard: 0,
   tackHook: 0,
   reefLine: 0,
+  reefEase: 0, // 1 : écoute et hale-bas choqués pour la manœuvre
+  reefHold: 0, // 1 : l'équipier se tient, rien ne bouge au mât
   ...over,
 });
 

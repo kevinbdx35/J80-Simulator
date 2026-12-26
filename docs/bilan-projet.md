@@ -42,7 +42,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 1 | Socle : mer, ciel, vent, vagues, horloge | Faite, en ligne |
 | 2 | Physique sans spi | Faite, en ligne |
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
-| **2 ter** | **Prise de ris** | **Physique faite en local (étape 1 sur 5), pas encore utilisable dans le jeu** |
+| **2 ter** | **Prise de ris** | **Physique et manœuvre faites en local (étapes 1 et 2 sur 5), pas encore visibles dans le jeu** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
 | 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
@@ -53,7 +53,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile).
 
-**Tests** : 53 sur 53 sur GitHub ; 67 sur 67 en local avec la physique du ris. Compilation réussie.
+**Tests** : 53 sur 53 sur GitHub ; 91 sur 91 en local avec la physique et la manœuvre du ris. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. Au dernier push, tests et compilation ont réussi, mais la publication a échoué parce que Pages n'est pas activé sur le dépôt. Le code est donc sur GitHub, mais le jeu n'est pas jouable en ligne.
 
@@ -73,7 +73,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Dimensions** : coque 8,00 m, flottaison 6,70 m, bau 2,50 m, tirant d'eau 1,50 m, 1 450 kg lège, grand-voile 21 m², foc 14 m².
 
-**Paramètres** : 42 documentés, 67 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
+**Paramètres** : 42 documentés, 75 estimés, 5 calibrés. Sources principales : manuel J Europe, guide J/Boats 2000, certificat ORC 2019, documentation ORC VPP 2023, règles de classe 2024, guide North Sails.
 
 **Précision** : comparé aux 33 vitesses publiées au foc (6 à 20 nœuds de vent), l'écart moyen est de 0,05 nœud et le pire de 0,18.
 
@@ -101,7 +101,11 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 
 **Géométrie** : guindant 7,94 m au lieu de 9,14 m, bordure 3,51 m, surface 16,6 m² (79 %). Le centre d'effort de la grand-voile descend de 5,45 à 4,94 m.
 
-**Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, reprendre les réglages. Environ 40 s pour prendre le ris et 30 s pour le larguer (estimations). Pendant ce temps, l'équipier n'est plus au rappel.
+**Manœuvre** : choquer écoute et hale-bas, envoyer un équipier au mât, mollir la drisse, crocher le point d'amure, étarquer la drisse, border la bosse, regagner le rappel. Environ 34 s pour prendre le ris et 30 s pour le larguer, avec des vitesses de gestes estimées. L'équipier n'est plus au rappel pendant ce temps. On peut interrompre, reprendre ou annuler à tout moment : la suite repart toujours de l'état réel de la voile.
+
+**Arrêts de l'équipier** : il se tient pendant un virement ou un empannage, et quand la gîte dépasse 40° ; il reprend sous 37°. **Ces deux seuils sont provisoires** : ils évitent un blocage quand personne ne barre, ils ne décrivent pas une pratique réelle. Les seuils de 35° et 30° restent à étudier avec un barreur.
+
+**Chavirage observé** : dans 1 essai sur 864 (personne à la barre, 25 nœuds avec risées), le bateau, grand-voile choquée, a empanné seul dans une rafale à 33 nœuds et a chaviré. Au-delà de 90° de gîte, le modèle n'a jamais été validé. Cause et redressement restent à étudier avant l'étape 5.
 
 **Commandes** : un bouton et la touche `R`, l'étape en cours affichée, annulation possible. Pas de prise de ris automatique. Bordure et cunningham sans effet sous ris.
 
@@ -127,7 +131,7 @@ Un écart inférieur à 0,05 nœud n'est pas significatif. Donc :
 
 Une version antérieure de ce bilan annonçait un gain au près plus tôt : elle laissait agir le cunningham par erreur.
 
-**Ordre prévu** : physique (faite), manœuvre, modèle 3D, interface, validation.
+**Ordre prévu** : physique et manœuvre (faites), modèle 3D, interface, validation.
 
 ## 7. Décisions à prendre
 

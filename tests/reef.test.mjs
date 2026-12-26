@@ -13,7 +13,7 @@ const { main: M, reef: R } = J80;
 const near = (a, b, tolerance, what) => assert.ok(Math.abs(a - b) <= tolerance, `${what} : ${a} au lieu de ${b}`);
 const strips = M.shares.map((s, i) => ({ area: M.area * s, level: M.levels[i], z: M.boomHeight + M.levels[i] * M.luff, chord: 1, wind: 1 }));
 const CLOTH = M.girths.slice(1).reduce((a, [h, w], i) => a + ((w + M.girths[i][1]) / 2) * (h - M.girths[i][0]) * M.luff, 0);
-const REEFED = { drop: R.height, hooked: true, grip: 1, line: R.height, mate: 0 };
+const REEFED = { drop: R.height, hooked: true, grip: 1, line: R.height, mate: 0, ease: 0, eased: false };
 
 /** Voile seule : surface, centre d'effort et tranches pour une descente donnée. */
 function geometry(drop) {

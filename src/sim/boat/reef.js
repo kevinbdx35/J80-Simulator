@@ -1,12 +1,13 @@
 // Prise de ris : l'état du gréement, et ce qu'il fait à la voile. Rien ici ne dépend du temps écoulé ni d'un avancement.
 //   drop : descente de la têtière sous sa position haute (m)      hooked : œillet de ris croché au vit-de-mulet
 //   grip : geste de crochage, 0 à 1, sans effet sur la voile      line : longueur de bosse reprise (m)
-//   mate : place de l'équipier, 0 au rappel, 1 au pied du mât
+//   mate : place de l'équipier, 0 au rappel, 1 au pied du mât     ease : écoute et hale-bas choqués pour la manœuvre, 0 à 1
+//   eased : ils le sont vraiment, la drisse peut travailler
 import { J80 } from '../../data/j80.js';
 import { approach, clamp, smoothstep, table } from '../util.js';
 
 const { main: M, sails: S, reef: R } = J80;
-export const createReef = () => ({ drop: 0, hooked: false, grip: 0, line: 0, mate: 0 });
+export const createReef = () => ({ drop: 0, hooked: false, grip: 0, line: 0, mate: 0, ease: 0, eased: false });
 const FULL = createReef();
 
 /** Mou du guindant (m) : la voile est tenue en bas par son amure, ou par l'œillet une fois croché. */
@@ -63,7 +64,7 @@ export function reefedMain(drop, full, strips, out) {
     const s = strips[i];
     s.area = (M.area * (a.area + (b.area - a.area) * f)) / cloth + rounded * (full[i].area - (M.area * whole[i].area) / cloth);
     s.level = a.level + (b.level - a.level) * f + rounded * (full[i].level - whole[i].level);
-    s.z = M.boomHeight + s.level * luff;
+    s.z = M.boomHeight - R.boomSag * Math.min(1, drop / R.leechSlack) + s.level * luff;
     s.chord = full[i].chord * (s.area / full[i].area) * (M.luff / luff);
     s.wind = (s.z / 10) ** S.gradient;
     out.area += s.area;
@@ -73,10 +74,23 @@ export function reefedMain(drop, full, strips, out) {
   return out;
 }
 
-/** @param r état, @param c commandes `mate`, `halyard`, `tackHook`, `reefLine`. L'équipage exécute les ordres, à la vitesse des bras. Tout ce qui touche au ris se fait au pied du mât. */
-export function stepReef(r, c, dt) {
+/**
+ * Écoute et hale-bas demandés pendant la manœuvre. Les commandes du joueur ou de l'aide ne sont pas modifiées :
+ * elles sont plafonnées, puis retrouvées telles quelles quand `ease` revient à zéro.
+ */
+export const easedTrim = (r, key, asked) => {
+  const cap = key === 'mainSheet' ? R.easedSheet : key === 'vang' ? 0 : null;
+  return cap === null || r.ease === 0 ? asked : asked + (Math.min(asked, cap) - asked) * r.ease;
+};
+
+/** @param r état, @param c commandes `mate`, `halyard`, `tackHook`, `reefLine`, `reefEase`, `reefHold`, @param trim réglages atteints. L'équipage exécute les ordres, à la vitesse des bras. Tout ce qui touche au ris se fait au pied du mât. */
+export function stepReef(r, c, dt, trim = null) {
+  r.ease = approach(r.ease, c.reefEase > 0.5 ? 1 : 0, (c.reefEase > 0.5 ? R.easeOut : R.easeBack) * dt);
+  r.eased = r.ease === 1 && trim !== null && trim.mainSheet <= R.easedSheet + 1e-9 && trim.vang <= 1e-9;
+  if (c.reefHold > 0.5) return; // l'équipier se tient, drisse et bosse bloquées
   const atMast = r.mate === 1;
-  r.mate = approach(r.mate, clamp(c.mate, 0, 1), R.walk * dt);
+  const busy = r.grip > 0 && r.grip < 1; // il finit son geste avant de partir
+  if (!busy) r.mate = approach(r.mate, clamp(c.mate, 0, 1), R.walk * dt);
   if (!atMast) return;
 
   // Crocher et décrocher demandent du mou au guindant : la toile n'est donc pas tendue à cet instant.
