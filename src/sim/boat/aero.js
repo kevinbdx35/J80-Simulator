@@ -162,6 +162,7 @@ export function sailForces(b, wx, wy, ug, vg) {
 
   const report = (out, from, shape) => {
     out.luff = (items[from].luff + items[from + 1].luff + items[from + 2].luff) / 3;
+    for (let i = 0; i < 3; i++) out.luffs[i] = items[from + i].luff;
     out.stall = (items[from].stall + items[from + 1].stall + items[from + 2].stall) / 3;
     out.twist = shape.twist;
   };

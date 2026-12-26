@@ -42,8 +42,8 @@ export function createBoat(over = {}) {
     // Mesures, remises à jour à chaque pas.
     tws: 0, twa: 0, aws: 0, awa: 0, // vent réel et apparent à 10 m, angles positifs à tribord
     drive: 0, sideForce: 0, heelMoment: 0, resistance: 0, leeway: 0, // forces en N, moment en N·m
-    main: { luff: 0, stall: 0, twist: 0, boom: 0, push: 0, face: over.side ?? 1 }, // push : moment du vent sur la bôme ; face : côté du vent dans la toile, -1 à 1
-    jib: { luff: 0, stall: 0, twist: 0, load: 1 },
+    main: { luff: 0, luffs: [0, 0, 0], stall: 0, twist: 0, boom: 0, push: 0, face: over.side ?? 1 }, // push : moment du vent sur la bôme ; face : côté du vent dans la toile, -1 à 1 ; luffs : faseyement de chaque tranche, de bas en haut, pour l'affichage
+    jib: { luff: 0, luffs: [0, 0, 0], stall: 0, twist: 0, load: 1 },
     heave: 0, pitch: 0, // mouvement dans les vagues, pour l'affichage
     sog: 0, cog: 0, // vitesse et route sur le fond
     ...over,

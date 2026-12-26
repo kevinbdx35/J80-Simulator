@@ -5,6 +5,7 @@ import { el, say } from './dom.js';
 import { listenKeys } from './keyboard.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
+import { SailWatch, realTrim } from './trim-status.js';
 
 const TRIM = [
   ['mainSheet', 'Écoute de grand-voile', 0], ['traveller', 'Chariot de grand-voile', -1], ['vang', 'Hale-bas', 0], ['cunningham', 'Cunningham', 0],
@@ -24,14 +25,17 @@ export class BenchPanel {
     this.wait = 0;
     this.leeway = 0;
     this.values = {};
+    this.sails = { main: new SailWatch(), jib: new SailWatch() };
     const read = el('dl', { className: 'readout' });
     for (const [key, label] of [['speed', 'Vitesse'], ['heel', 'Gîte'], ['twa', 'Vent réel'], ['awa', 'Vent apparent'], ['leeway', 'Glissement latéral'], ['vmg', 'Gain au vent'], ['main', 'Grand-voile'], ['jib', 'Foc']]) {
       this.values[key] = el('dd', { textContent: '0' });
       read.append(el('div', {}, el('dt', { textContent: label }), this.values[key]));
     }
     this.sliders = {};
+    this.marks = {}; // position réelle, sous chaque curseur
     this.notes = {};
-    const box = el('div', { className: 'sliders' });
+    const box = el('div', { className: 'sliders' }, el('p', { className: 'legend' },
+      el('span', { className: 'key-asked' }), 'demandé', el('span', { className: 'key-real' }), 'position réelle'));
     for (const [key, label, min] of TRIM) {
       const input = el('input', { type: 'range', min, max: 1, step: 0.01 });
       // Toucher un réglage le reprend à l'aide automatique.
@@ -40,7 +44,9 @@ export class BenchPanel {
         sim.controls[key] = +input.value;
       });
       this.sliders[key] = input;
-      const row = el('label', {}, el('span', { textContent: label }), input);
+      const mark = el('i');
+      this.marks[key] = { mark, min, at: null };
+      const row = el('label', {}, el('span', { textContent: label }), el('span', { className: 'track' }, input, el('span', { className: 'real', ariaHidden: 'true' }, mark)));
       box.append(row);
       if (key in IDLE || key in CAPPED) {
         const note = el('p', { className: 'note', id: `note-${key}`, hidden: true });
@@ -134,23 +140,37 @@ export class BenchPanel {
     const name = gathering ? 'Annuler le virement' : this.turnButton.textContent;
     if (this.turnButton.ariaLabel !== name) this.turnButton.ariaLabel = name;
     this.leeway = damp(this.leeway, b.leeway, 1, dt); // les vagues la font osciller
+    this.showReal();
+    const main = this.sails.main.update(b.main, dt);
+    const jib = this.sails.jib.update(b.jib, dt);
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.15;
     this.showWind();
     const set = (k, text) => { if (this.values[k].textContent !== text) this.values[k].textContent = text; };
     const deg = (a) => `${Math.round(Math.abs(a) / DEG)}°`;
-    const state = (s) => (s.luff > 0.3 ? 'faseye' : s.stall > 0.4 ? 'décroche' : 'porte');
     set('speed', `${(b.u / KNOT).toFixed(1)} nd`);
     set('heel', deg(b.heel));
     set('twa', `${(b.tws / KNOT).toFixed(0)} nd, ${deg(b.twa)}`);
     set('awa', `${(b.aws / KNOT).toFixed(0)} nd, ${deg(b.awa)}`);
     set('leeway', deg(this.leeway));
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
-    set('main', state(b.main));
-    set('jib', b.jib.load < 0.2 ? 'déventé' : state(b.jib));
+    set('main', main);
+    set('jib', b.jib.load < 0.2 ? 'Voile déventée' : jib);
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
     this.explainTrims();
+  }
+
+  /** Place chaque repère là où le réglage est vraiment, à chaque image : pendant une manœuvre, il suit le mouvement. */
+  showReal() {
+    for (const [key, m] of Object.entries(this.marks)) {
+      const real = realTrim(this.sim.boat, key);
+      const at = real === null ? null : (((real - m.min) / (1 - m.min)) * 100).toFixed(1);
+      if (at === m.at) continue;
+      m.at = at;
+      m.mark.hidden = at === null;
+      if (at !== null) m.mark.style.transform = `translateX(${at}%)`;
+    }
   }
 
   /** Dit au joueur ce que la manœuvre plafonne et ce que le ris rend inutile. La valeur demandée n'est jamais modifiée. */

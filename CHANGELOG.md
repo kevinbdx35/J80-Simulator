@@ -4,6 +4,14 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.9.1 (26 décembre 2026)
+
+- Curseurs : un trait blanc montre la position réellement atteinte par chaque réglage, et une légende la distingue de la commande. Sous ris, la bordure et le cunningham n'ont pas de trait, car ils n'agissent plus.
+- État des voiles : « Voile porte », « Porte, haut ouvert » quand seul le haut est dépuissancé, « Voile faseye » quand le milieu ou le bas bat. Avant, un haut ouvert suffisait à afficher « faseye » presque en continu au près dans 20 nœuds.
+- Ces messages restent stables dans les vagues : le passage entre « Voile porte » et « Porte, haut ouvert » doit durer 2 secondes pour s'afficher.
+- Firefox : curseurs de la même taille et des mêmes couleurs que dans Chrome.
+- Affichage seulement : trajectoires, réglages automatiques et vitesses identiques à la 0.9.0.
+
 ## 0.9.0 (26 décembre 2026)
 
 - Équipage Régate : les aides ne sont plus parfaites. Barreur, équipage et réglages réagissent avec un délai ; l'équipage se fie à la gîte moyenne des 3 dernières secondes et accompagne les manœuvres commandées. Tous ces temps et seuils sont estimés.

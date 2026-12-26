@@ -27,6 +27,22 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
 .checks label { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .sliders label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; min-height: 28px; }
 .sliders input { width: 100%; min-width: 0; accent-color: var(--accent); }
+/* Firefox dessine un bouton gris de 20 px, qui ne correspond ni au trait ni à la légende. Dès qu'on le change, il faut aussi redessiner la piste. */
+@supports (-moz-appearance: none) {
+  .sliders input { appearance: none; background: transparent; }
+  .sliders input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--accent); }
+  .sliders input::-moz-range-track { box-sizing: border-box; height: 8px; border: 1px solid #858585; border-radius: 4px; background: #3b3b3b; }
+  .sliders input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--accent); }
+  .sliders .idle input::-moz-range-thumb, .sliders .idle input::-moz-range-progress { background: var(--mute); }
+}
+/* Le trait suit le centre du bouton du curseur, large de 16 px : il parcourt la piste moins une demi-largeur de chaque côté. */
+.track { position: relative; display: flex; align-items: center; height: 28px; min-width: 0; }
+.real { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.real i { position: absolute; left: 8px; right: 8px; bottom: 0; height: 7px; }
+.real i::before { content: ''; position: absolute; left: -1px; width: 2px; height: 100%; background: var(--sail); }
+.legend { display: flex; align-items: center; gap: 6px; min-height: 24px; color: var(--mute); font-size: 12px; }
+.key-asked { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.key-real { width: 2px; height: 10px; margin-left: 10px; background: var(--sail); }
 .checks input { width: 18px; height: 18px; accent-color: var(--accent); }
 .sliders .note { margin: 0 0 4px; padding-left: 8px; border-left: 2px solid var(--mute); color: var(--mute); font-size: 12px; }
 .sliders .idle span { color: var(--mute); }
@@ -79,7 +95,8 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
   .reef-rest .reef-info { margin: 0; }
   .reef-rest .reef-actions { grid-column: 2; grid-row: 1 / 3; margin: 0; }
   .reef-rest .reef-actions button { padding: 4px 16px; }
-  .readout { grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
+  .readout { grid-template-columns: 1fr 1fr 1.3fr 1.3fr; gap: 4px 8px; }
+  .readout div:nth-last-child(-n + 2) { min-height: 58px; } /* deux lignes réservées : le message change sans déplacer le reste */
   .sliders label, .checks label { min-height: 40px; }
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
