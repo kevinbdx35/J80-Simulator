@@ -29,6 +29,7 @@ export class App {
     this.sim.update(dt);
     this.boat.update(this.sim.boat, this.sim.waves.time, this.sim.clock.lead);
     this.view.floor = this.panel.top;
+    this.view.spi = this.sim.boat.spi?.on ?? 0;
     this.view.update(this.focus, dt);
     this.world.render(this.focus, dt);
     this.world.adapt(dt);

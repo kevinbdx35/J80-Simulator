@@ -8,11 +8,12 @@ export function command(e, slider = null) {
   if (side) return e.code.startsWith('Arrow') && slider === 'keys' ? null : { type: 'helm', side };
   if (e.repeat) return null;
   if (e.code === 'KeyV') return { type: 'turn' };
+  if (e.code === 'KeyC') return { type: 'loose' };
   if (e.code === 'KeyR') return { type: e.shiftKey ? 'reef-cancel' : 'reef-main' };
   return null;
 }
 
-/** @param on {helm(code, side), release(code), releaseAll(), turn(), reef(slot)} */
+/** @param on {helm(code, side), release(code), releaseAll(), turn(), loose(), reef(slot)} */
 export function listenKeys(on) {
   let grabbed = null; // dernier élément touché à la souris ou au doigt
   window.addEventListener('pointerdown', (e) => { grabbed = e.target.closest?.('label')?.querySelector('input') ?? e.target; }, true);
@@ -23,6 +24,7 @@ export function listenKeys(on) {
     if (!c) return;
     if (c.type === 'helm') { e.preventDefault(); on.helm(e.code, c.side); }
     else if (c.type === 'turn') on.turn();
+    else if (c.type === 'loose') on.loose();
     else on.reef(c.type === 'reef-main' ? 'main' : 'cancel');
   });
   window.addEventListener('keyup', (e) => on.release(e.code));

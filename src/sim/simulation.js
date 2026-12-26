@@ -2,6 +2,9 @@
 import { Helmsman, Maneuver, Refusal, recovered } from './boat/assist.js';
 import { Crew } from './boat/crew.js';
 import { Reefing } from './boat/reefing.js';
+import { SpiCrew } from './boat/spi-crew.js';
+import { SpiRecovery } from './boat/spi-recovery.js';
+import { createSpi } from './boat/spinnaker.js';
 import { stepBoat } from './boat/boat.js';
 import { createBoat, createControls } from './boat/state.js';
 import { FixedClock } from './clock.js';
@@ -22,7 +25,7 @@ export class Simulation {
     this.waves = new Waves();
     this.current = new Current();
     this.controls = createControls();
-    this.assist = { trim: true, crew: true, hold: true }; // aides, toutes débrayables
+    this.assist = { trim: true, crew: true, hold: true, spi: true }; // aides, toutes débrayables
     this.env = { wind: {}, current: {}, sea: {} };
     this.reset();
   }
@@ -32,12 +35,14 @@ export class Simulation {
     this.wind.settle();
     this.waves.configure(this.wind.baseDir, this.wind.seaStrength);
     this.seaWind = this.wind.baseSpeed; // vent moyen qui a levé la mer du moment
+    this.recovery = null; // retour après un virement subi sous spi, pour les messages
     this.boat = createBoat({ heading: this.wind.baseDir - 55 * DEG, u: 2, crewSide: 0.5 });
     this.course = this.boat.heading;
     Object.assign(this.controls, { mate: 0, halyard: 0, tackHook: 0, reefLine: 0, reefEase: 0, reefHold: 0 });
     this.reefing = new Reefing();
     this.helmsman = new Helmsman(this.level);
     this.crew = new Crew(this.level);
+    this.spiCrew = null;
     this.boat.twa = 55 * DEG;
     if (this.assist.trim) this.crew.prepare(this.boat, this.controls, this.wind.baseSpeed);
     this.maneuver = null;
@@ -46,6 +51,36 @@ export class Simulation {
     this.steadyWind = this.wind.baseSpeed; // vent moyen ressenti, sans les risées
     this.missed = 0; // secondes depuis un virement manqué, 0 sinon
     this.stuck = 0; // secondes barre à fond sans pouvoir repasser le vent
+  }
+
+  /** Spi d'essai : demande de l'établir ou de le retirer, foc roulé et déroulé en même temps. Ni hissage ni affalage. */
+  askSpi(want) {
+    const { boat: b } = this;
+    if (want && !b.spi) {
+      this.setSpi(Math.abs(b.awa) / DEG);
+      Object.assign(b.spi, { on: 0, fill: 0 });
+      this.assist.spi = true;
+    }
+    if (b.spi) b.spi.want = want ? 1 : 0;
+  }
+
+  /** « Choquer tout », ou reprendre les réglages. Ne touche ni à la barre, ni aux valeurs demandées. */
+  loosen(on) {
+    const { boat: b } = this;
+    if (!on || b.spi) b.loose = on;
+  }
+
+  /** Le spi d'essai ne sait pas changer de bord : tant qu'il est du bon côté, ni virement ni empannage commandé. */
+  get spiBlocks() {
+    const { boat: b } = this;
+    return b.spi !== null && b.side === b.spi.set;
+  }
+
+  /** Pose un spi déjà établi, pour les mesures. @param options voir SpiCrew */
+  setSpi(beta, options = {}) {
+    this.boat.spi = createSpi(beta, options.params, this.boat.side);
+    this.recovery = new SpiRecovery();
+    this.spiCrew = new SpiCrew(this.level ?? J80.regate, options);
   }
 
   /** Barre à la main, de -1 à 1 ; null la rend au maintien de cap. */
@@ -59,6 +94,7 @@ export class Simulation {
   /** Virement ou empannage, selon l'allure. Redemandé pendant la prise de vitesse, il l'annule. */
   turn() {
     const { maneuver: m, boat: b } = this;
+    if (this.spiBlocks) return;
     if (m?.phase === 'gather') {
       if (m.time < 0.5) return; // double appui
       this.maneuver = null;
@@ -70,8 +106,9 @@ export class Simulation {
     }
   }
 
-  /** Message pour le joueur : 'gather', prise de vitesse avant de virer ; 'missed', virement manqué ; sinon null. */
+  /** Message pour le joueur : après un virement subi sous spi, 'back' à contre, 'steady' revenu du bon bord, 'trim' reparti ; 'gather', prise de vitesse avant de virer ; 'missed', virement manqué ; sinon null. */
   get notice() {
+    if (this.recovery?.stage) return this.recovery.stage;
     if (this.maneuver?.phase === 'gather') return 'gather';
     return this.missed ? 'missed' : null;
   }
@@ -111,6 +148,15 @@ export class Simulation {
     this.maneuver.resume = this.course;
   }
 
+  /** Suit le retour après un virement subi. Le spi retiré rend sa place au foc. */
+  watchSpi(dt) {
+    const { boat: b } = this;
+    this.recovery.update(b, !this.assist.trim || !this.assist.spi, dt);
+    if (this.recovery.stage) this.missed = 0; // un seul conseil à la fois
+    if (b.spi.want || b.spi.on > 0) return;
+    b.spi = this.spiCrew = this.recovery = null;
+  }
+
   update(dt) {
     this.clock.advance(dt, (step) => this.step(step));
   }
@@ -129,9 +175,10 @@ export class Simulation {
     this.waves.feel(b.x, b.z, b.heading, J80.hull.waterline, J80.hull.beam, env.sea);
     if (this.assist.trim) this.crew.trim(b, c, dt, this.maneuver !== null);
     else this.crew.dropTrim();
+    if (this.assist.spi) this.spiCrew?.update(b, dt, this.course);
     if (this.assist.crew) this.crew.hike(b, c, dt, this.maneuver);
     else this.crew.dropHike();
-    c.haul = this.assist.trim ? this.crew.clear(b, dt) : 0; // une manœuvre commandée décide à sa place
+    c.haul = this.assist.trim && !b.loose ? this.crew.clear(b, dt) : 0; // une manœuvre commandée décide à sa place
     if (this.maneuver) {
       this.maneuver.update(b, c, dt);
       if (this.maneuver.done) {
@@ -140,12 +187,13 @@ export class Simulation {
         if (!this.assist.hold) c.helm = 0;
       }
     } else if (this.assist.hold && !this.steering) {
-      c.helm = this.helmsman.steer(b, this.course, dt);
+      c.helm = this.helmsman.steer(b, this.spiCrew ? this.spiCrew.course(b, this.course) : this.course, dt);
       this.regainCourse(dt);
     } else this.stuck = 0;
     if (this.maneuver || this.steering || !this.assist.hold) this.helmsman.reset();
     this.reefing.update(b, c, dt, this.maneuver?.passing ?? false);
     stepBoat(b, c, env, dt);
     this.watchTack(dt);
+    if (b.spi) this.watchSpi(dt);
   }
 }

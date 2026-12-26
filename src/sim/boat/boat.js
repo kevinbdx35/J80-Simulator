@@ -3,9 +3,11 @@ import { J80 } from '../../data/j80.js';
 import { DEG, approach, clamp, wrap } from '../util.js';
 import { sailForces } from './aero.js';
 import { G, MASS, RHO, crewMoment, righting, waterForces } from './hydro.js';
-import { easedTrim, stepReef } from './reef.js';
+import { cappedAim, sheetAim } from './loose.js';
+import { stepReef } from './reef.js';
 import { againstShrouds, withoutShrouds } from './rig.js';
 import { boomLimit } from './shape.js';
+import { stepSpi } from './spinnaker.js';
 import { TRIMS } from './state.js';
 
 const { hull: H, rudder: R, crew: C, jib: F, trim: T, sea: S } = J80;
@@ -19,11 +21,12 @@ const STILL = { x: 0, z: 0 };
 function handle(b, c, dt) {
   b.rudder = approach(b.rudder, clamp(c.helm, -1, 1) * R.maxAngle * DEG, R.rate * DEG * dt);
   for (const k of TRIMS) {
-    const want = clamp(easedTrim(b.reef, k, c[k]), k === 'traveller' ? -1 : 0, 1);
+    const want = clamp(cappedAim(b, k, c[k]), k === 'traveller' ? -1 : 0, 1);
     b.trim[k] = approach(b.trim[k], want, T.rates[k][want < b.trim[k] ? 0 : 1] * dt); // border est plus lent que choquer
   }
   b.crewSide = approach(b.crewSide, clamp(c.crew, -1, 1) * b.side, C.rate * dt);
   stepReef(b.reef, c, dt, b.trim);
+  if (b.spi) stepSpi(b.spi, dt, sheetAim(b));
 }
 
 const signed = (f, a) => (a < 0 ? -f(-a) : f(a));

@@ -1,10 +1,16 @@
 // Vue libre autour d'un point : glisser pour tourner, molette ou pincement pour s'approcher.
-import { clamp, damp } from '../sim/util.js';
+import { clamp, damp, lerp } from '../sim/util.js';
+
+const START = 22; // recul de départ (m)
+const TALL = 15.5; // hauteur à montrer sous spi, de l'eau devant la coque à la tête de mât (m)
+const WIDE = 20; // largeur à montrer, coque et spi débordé (m)
 
 export class OrbitView {
   constructor(canvas, camera) {
     this.camera = camera;
-    this.want = { yaw: 0.5, pitch: 0.16, distance: 22 };
+    this.want = { yaw: 0.5, pitch: 0.16, distance: START };
+    this.chosen = false; // le joueur a choisi son zoom : la vue n'y touche plus
+    this.spi = 0; // part du spi en place, 0 à 1
     this.now = { ...this.want };
     this.pointers = new Map();
     this.floor = null; // hauteur d'écran (px) où commencent les panneaux, ou null
@@ -47,7 +53,15 @@ export class OrbitView {
   }
 
   zoom(factor) {
+    this.chosen = true;
     this.want.distance = clamp(this.want.distance * factor, 7, 160);
+  }
+
+  /** Recul (m) qui montre tout le spi au-dessus des panneaux. */
+  spiDistance() {
+    const { width, height } = this.size;
+    const metre = Math.min(Math.max(this.floor, 0.3 * height) / TALL, width / WIDE);
+    return Math.max(START, height / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * metre));
   }
 
   resize(width, height) {
@@ -65,6 +79,8 @@ export class OrbitView {
   }
 
   update(focus, dt) {
+    // Sur téléphone, tant que le joueur n'a pas zoomé, la vue recule à mesure que le spi se met en place, puis revient.
+    if (!this.chosen) this.want.distance = damp(this.want.distance, this.floor === null ? START : lerp(START, this.spiDistance(), this.spi), 2, dt);
     for (const k of Object.keys(this.want)) this.now[k] = damp(this.now[k], this.want[k], 12, dt);
     const { yaw, pitch, distance } = this.now;
     const flat = Math.cos(pitch) * distance;

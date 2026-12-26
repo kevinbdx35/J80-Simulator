@@ -84,7 +84,7 @@ export function autoCrew(b, c) {
 const tackSpeed = (b, wind) => Math.max(table(K.need, wind / KNOT), b.reef.ease > 0.5 ? table(K.needReefing, wind / KNOT) : 0) * KNOT;
 
 /** Vitesse normale au près (m/s) pour le vent du moment. */
-const closeHauled = (b) => table(K.closeHauled, b.tws / KNOT) * KNOT;
+export const closeHauled = (b) => table(K.closeHauled, b.tws / KNOT) * KNOT;
 
 /** Barre qui tient le safran à son meilleur angle dans l'eau, sans le faire décrocher. `turn` : sens de rotation voulu. */
 function dosedHelm(b, turn) {

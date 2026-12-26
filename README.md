@@ -2,7 +2,7 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : physique du J/80 sans spi, prise de ris comprise.** Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
+**État : physique du J/80, prise de ris comprise, et un spi d'essai provisoire, désactivé au départ.** Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install
@@ -20,6 +20,7 @@ Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=lo
 - `V` : virer ou empanner.
 - `R` : l'action du bouton jaune du panneau « Ris » (prendre, interrompre, reprendre, larguer). `Maj` + `R` : annuler, donc renvoyer la voile ou reprendre le ris. Après un changement de sens, un bouton attend une seconde.
 - Un curseur atteint avec `Tab` se règle aux flèches. Après la souris ou le doigt, `←` `→` reviennent à la barre et `↑` `↓` règlent encore le curseur.
+- « Spi, essai provisoire » (Réglages, décoché au départ) : établit ou retire le spi, foc roulé. `C` ou le bouton « Choquer tout » : largue grand-voile, hale-bas, foc déroulé et spi ; un second appui reprend les réglages. Le bateau reste à barrer.
 - Toucher un réglage le reprend à l'aide automatique. Décocher « Maintien du cap » pour barrer sans aide.
 
 ## Versions
@@ -42,7 +43,7 @@ Le J/80 est un **quillard** : sa quille est fixe, lestée de 675 kg, et n'a aucu
 - **Calage** : les vitesses publiées supposent une mer formée par le vent. Le bassin d'essai applique donc cette mer (`REFERENCE_SEA`).
 - **Safran** : seul organe de direction ; il décroche et prend l'air à forte gîte.
 
-`src/data/j80.js` range chaque paramètre en documenté, estimé ou calibré, avec sa source ou sa raison. `docs/modele-3d.md` fait de même pour le dessin.
+`src/data/j80.js`, et `src/data/spinnaker.js` pour le spi, rangent chaque paramètre en documenté, estimé ou calibré, avec sa source ou sa raison. `docs/modele-3d.md` fait de même pour le dessin.
 
 ## Architecture
 

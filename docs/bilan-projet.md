@@ -14,7 +14,7 @@ Réponds en français, simplement. Tu n'as pas accès au code : si une informati
 
 Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/80. Il est indépendant de mon ancien jeu, Voiles de Quiberon, dont certaines parties ont été copiées (vent, eau, ciel, outils, modèle 3D).
 
-- **Technique** : JavaScript, Three.js, Vite. Environ 4 700 lignes.
+- **Technique** : JavaScript, Three.js, Vite. Environ 5 400 lignes.
 - **Dépôt public** : https://github.com/kevinbdx35/J80-Simulator
 
 **Objectif final**
@@ -44,16 +44,16 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
 | **2 ter** | **Prise de ris** | **Terminée : les 5 étapes sont faites et validées** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
-| 4 | Spi : hissage, empannage, affalage, départ au lof | À faire |
+| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai en ligne (B bis). Suite : bout-dehors et gréement (C) |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
 | 6 | Interface complète, mode expert, aides | À faire |
 | 7 | Golfe du Morbihan, puis Saint-Malo | À faire |
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.9.1 (affichage seulement, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.10.0 (spi d'essai, désactivé au départ ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 184 sur 184 (173 dans la 0.9.0). Compilation réussie.
+**Tests** : 227 sur 227 (184 dans la 0.9.1). Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -64,8 +64,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - Trois aides débrayables : réglage des voiles, équipage, maintien du cap.
 - Vent réel et apparent, risées, vagues qui freinent et font rouler et dont la hauteur suit le vent moyen, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
 - Modèle 3D d'après les plans du constructeur.
+- Spi d'essai provisoire, à activer dans Réglages, et « Choquer tout » (touche `C`).
 
-**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni spi, ni son, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, pas les positions réelles. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
+**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni son, ni manœuvre de spi (hissage, affalage, empannage), ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
 
 ## 5. Physique
 
@@ -147,7 +148,6 @@ Aucune mesure de vagues exploitable n'a été trouvée pour la Baie de Quiberon,
 
 **Défauts notés, non étudiés**
 - Chavirage non géré : à 40 nœuds, hors du curseur limité à 25, le bateau se retourne et ne se redresse pas.
-- « Faseye » s'affiche 90 % du temps ou plus de 45 à 60° dès 20 nœuds. L'affichage fait la moyenne des trois tranches de la voile et bascule à 30 % : le tiers haut, vidé pour limiter la gîte, suffit à le déclencher, alors que les deux tiers bas portent. Le calcul est cohérent, le mot est trompeur. À préciser, par exemple « porte, haut ouvert ».
 - Virement demandé en pleine prise de ris : il échoue souvent à 20 nœuds et presque toujours à 25, la grand-voile étant à moitié descendue.
 - L'effet du cunningham au portant dépasse la plage plausible : +0,43 nœud à 120° et 25 nœuds, contre −0,07 à +0,29. Il vient du recul du creux par le vent, estimé. À corriger lors d'un prochain changement de physique.
 - Le coût de la gîte sur la coque est mal déterminé.
@@ -222,7 +222,7 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à 0,
 - Vagues trop régulières, qui favorisent le calage du bateau sur l'une d'elles.
 - Voiles immergées calculées comme si elles étaient dans l'air.
 
-**Spi, validé dans son principe, pas commencé**
+**Spi : règles décidées avant le calage**
 
 - Références. Foc : guide 2000. Spi de 90 à 120° : guide 2000 pour le calage, certificat pour comparer. Spi à 135 et 150° : fourchette entre les deux sources, sans calage. Une sortie de fourchette est signalée, pas corrigée d'office. Des mesures réelles en J/80 la remplaceront.
 - Fourchettes de vitesse, en nœuds, de 6 à 20 nœuds de vent (lecture du guide à ± 0,03 nœud) :
@@ -237,14 +237,60 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à 0,
   | 16 | 8,02 à 8,81 | 6,88 à 7,61 |
   | 20 | 8,81 à 10,82 | 7,68 à 9,68 |
 
-- Les points de calage du spi, de 90 à 120°, seront choisis avant tout essai. Écart accepté : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; 0,10 en moyenne absolue.
+- Les points de calage du spi, de 90 à 120°, ont été choisis avant tout essai. Écart accepté : 0,25 nœud jusqu'à 14 nœuds de vent, 0,40 au-delà ; 0,10 en moyenne absolue.
 - Abandonnés : réduction de 20 % de la résistance de coque et seuil de 8,5 nœuds.
-- Ne pas adopter la table ORC du spi tangonné ni ajouter de surface parce que le résultat s'approche. Retrouver d'abord la version ORC de 2019, celle du certificat.
+- Ne pas adopter la table ORC du spi tangonné ni ajouter de surface parce que le résultat s'approche. La version ORC de 2019, celle du certificat, a été retrouvée et sert de base.
 - À 110° sous foc, par 25 nœuds, la vitesse monte brusquement dès 25 % de réduction : vrai passage au planing ou défaut du modèle ? Donner la courbe de résistance.
-- Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel.
+- Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel. **Pas encore appliqué** : la 0.10.0 accepte les deux ensemble.
 - Empannage par l'intérieur, comme le décrit le guide J/Boats 2000. Par l'extérieur, que le guide réserve à plus de 20 nœuds : option future.
 
-## 7. Décisions à prendre
+## 7. Le spi (modèle provisoire, 0.10.0)
+
+Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétractable : ni tangon, ni bras.
+
+**Sources**
+
+| Donnée | Source | Nature |
+|---|---|---|
+| Cotes : guindant 12,20 m, chute 9,90, bordure 7,37, mi-largeur 6,98, mât–amure 4,80 | Certificat ORC monotype J/80, 2019 ; règles de classe 2024 | Documenté |
+| Portance et traînée selon l'angle | ORC VPP Documentation 2019, table du spi asymétrique amuré dans l'axe | Documenté |
+| Effet de l'écoute | Aubin et al., *Ocean Engineering*, 2018 : maquette de J/80 en soufflerie, de 80 à 120° | Mesuré ; force latérale à 100° seulement |
+| Forces, gîte et vitesses en mer | J. Deparday, thèse, 2016 : un J/80, une voile | Mesuré, conditions limitées |
+| Vitesses | Guide J/Boats 2000 et certificat ORC | Calculées par leurs auteurs, pas mesurées |
+
+**Convention** : tout est rapporté au vent non perturbé par le spi, soit le vent mesuré en tête de mât × 0,85 et 10° plus avant (correction proposée dans la thèse).
+
+**Facteurs appliqués à la table ORC**
+
+- Poussée : **1**. Les mesures donnent 1,26 à 57° et 1,38 à 89°, mais sans grand-voile, alors que la table contient son ombre. La table n'est donc jamais augmentée.
+- Force latérale : **0,50** jusqu'à 70° (calibré sur les mesures), **0,85** dès 100° (**estimé**).
+
+**Écarts de force** : en mer, poussée de 22 à 28 % sous les mesures, force latérale de −14 à +3 %. En soufflerie, −12 % à 80°, −7 % à 100° et **−24 % à 120°, hors de la tolérance de 15 %**.
+
+**Écarts de vitesse, vent dans les risées du jeu**
+
+- 11 vitesses mesurées en mer, vers 10 à 13 nœuds : 8 dans leur marge, les 3 autres à 0,2 nœud au plus.
+- Guide, de 90 à 120° : 15 points sur 19 dans la tolérance. Manqués : 90° à 14 nœuds (+0,26), 110° à 14 (+0,30), 16 (+0,50) et 20 nœuds (−2,74).
+- À 135°, le bateau dépasse le guide de 0,2 à 1,0 nœud ; à 150°, de 0,6 à 1,2 nœud.
+
+**Départ au lof et virement subi, à 20 nœuds**
+
+- Le bateau part au lof, peut virer malgré lui et prendre son spi à contre. Rien ne l'en empêche artificiellement.
+- Un joueur simulé qui choque, abat et reborde repart toujours : 35 s au plus sur 511 départs au lof, 53 s depuis des positions forcées.
+- Avec « Choquer tout », en ne suivant que les messages affichés, il repart dans les 288 cas essayés à 12 et 20 nœuds, en 55 s au plus.
+- **L'équipage automatique seul peut rester bloqué** après un virement subi : c'est ce qui explique les −2,74 nœuds à 110° et 20 nœuds. À traiter à l'étape E.
+
+**Continuité** : avec le pas de calcul divisé par deux, la variation de force par pas diminue d'environ moitié, à 12 et 20 nœuds : pas de saut de force à l'établissement, au retrait, au dégonflement, au regonflement ni au passage à contre.
+
+**Limites**
+
+- Forces mesurées sans grand-voile et vers 10 nœuds : au-delà, c'est une extrapolation. La vitesse à 110° et 20 nœuds n'est pas validée.
+- La correction du vent de tête de mât est un premier ordre, calculé vers 65°.
+- Sont **estimés** : le facteur 0,85, les angles où le spi se vide, le spi à contre, le temps de gonflage, la vitesse d'écoute, la position du centre de poussée.
+- L'établissement en 6 secondes est une commodité d'essai, pas une manœuvre.
+- Le dessin est provisoire (`docs/modele-3d.md`).
+
+## 8. Décisions à prendre
 
 1. Le jeu restera-t-il gratuit et non commercial ? Le service météo envisagé (Open-Meteo) n'est gratuit que dans ce cas.
 2. Ordinateur d'abord, avec un mode mobile simplifié ?

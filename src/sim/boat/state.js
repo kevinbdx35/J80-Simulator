@@ -37,6 +37,8 @@ export function createBoat(over = {}) {
     trim: Object.fromEntries(TRIMS.map((k) => [k, c[k]])), // réglages réellement atteints
     side: 1, // bord d'où vient le vent dans les voiles : 1 tribord, -1 bâbord
     reef: createReef(), // état réel du ris (reef.js)
+    loose: false, // « Choquer tout » en cours (loose.js)
+    spi: null, // spi d'essai (spinnaker.js), ou null
     boom: 0, // angle de bôme, positif vers tribord
     jibSide: 1, // bord du vent pour lequel le foc est bordé, -1 à 1
     // Mesures, remises à jour à chaque pas.

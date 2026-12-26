@@ -1,6 +1,7 @@
 // Prise de ris : ce que le joueur voit et peut faire, déduit de l'état réel du bateau. Sans DOM : testé tel quel.
 import { J80 } from '../data/j80.js';
 import { DEG } from '../sim/util.js';
+import { isLoose } from '../sim/boat/loose.js';
 import { reefedMain, sailHold } from '../sim/boat/reef.js';
 import { nextStep } from '../sim/boat/reefing.js';
 
@@ -28,8 +29,9 @@ const area = (v) => `${v.toFixed(1).replace('.', ',').replace(',0', '')} m²`;
 /** Bordure et cunningham n'agissent plus : le calcul des voiles ne les lit plus du tout. */
 export const idleTrims = (reef) => sailHold(reef).seat === 1;
 
-/** Plafond imposé à un réglage par la manœuvre, ou null. */
+/** Plafond imposé à un réglage par la manœuvre ou par « Choquer tout », ou null. */
 export function cappedTrim(boat, controls, key) {
+  if (isLoose(boat, key)) return { real: boat.trim[key], asked: controls[key], all: true };
   const cap = { mainSheet: R.easedSheet, vang: 0 }[key];
   return cap !== undefined && boat.reef.ease > 0 && controls[key] > cap + 0.005 ? { real: boat.trim[key], asked: controls[key] } : null;
 }

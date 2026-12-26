@@ -4,6 +4,16 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.10.0 (26 décembre 2026)
+
+- **Spi, essai provisoire** : option dans Réglages, décochée au départ. Le spi asymétrique de 65 m² s'établit et se retire en 6 secondes, foc roulé en même temps. Ni hissage, ni affalage, ni empannage pour l'instant : « Virer » et « Empanner » sont bloqués tant qu'il est là, du bon bord.
+- Forces du spi : tables ORC 2019, effet de l'écoute mesuré en soufflerie, force latérale ajustée sur des mesures en mer. Modèle provisoire ; ses écarts et ses limites sont dans le bilan.
+- Écoute de spi automatique ou au curseur. Le spi se vide, regonfle, et passe à contre si le bateau vire malgré lui.
+- « Choquer tout » (touche `C`) : largue grand-voile, hale-bas, foc déroulé et spi aux vitesses normales ; un second appui rend les réglages.
+- Après un virement subi, trois messages accompagnent le retour : choquer et abattre, redresser la barre, puis reprendre les réglages. Aucune action automatique.
+- Forme 3D simple du spi, avec bout-dehors sorti. Sur téléphone, la vue recule pour le montrer, puis respecte le zoom choisi.
+- Sans spi, trajectoires et vitesses identiques à la 0.9.1.
+
 ## 0.9.1 (26 décembre 2026)
 
 - Curseurs : un trait blanc montre la position réellement atteinte par chaque réglage, et une légende la distingue de la commande. Sous ris, la bordure et le cunningham n'ont pas de trait, car ils n'agissent plus.

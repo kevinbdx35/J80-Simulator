@@ -28,7 +28,15 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Accastillage** : tailles et formes simplifiées, balcons et filières compris. Largeur du second étage de barres de flèche, écartement des cadènes.
 - **Couleurs** : choisies.
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
-- **Bout-dehors** : montré rentré ; il servira au spi, à l'étape 4.
+- **Bout-dehors** : montré rentré ; un tube simple le prolonge quand le spi d'essai est en place.
+
+## Spi d'essai (provisoire)
+
+Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage, écoute, vent apparent. Il n'a aucun effet sur les forces. Il n'apparaît que si l'option est cochée. La forme définitive viendra à l'étape F bis.
+
+- **Documenté** (certificat ORC) : bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure.
+- **Estimé** : autres largeurs, creux, avancée du guindant, hauteur du point d'écoute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
+- **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; pas de hissage, d'affalage ni d'empannage ; ni drisse, ni bras, ni chaussette, ni coutures.
 
 ## Prise de ris
 

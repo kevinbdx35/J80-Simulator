@@ -3,7 +3,7 @@ import { J80 } from '../../data/j80.js';
 import { DEG, clamp, damp } from '../util.js';
 import { autoCrew, autoTrim } from './assist.js';
 import { Delayed } from './delay.js';
-import { easedTrim } from './reef.js';
+import { cappedAim } from './loose.js';
 import { createControls } from './state.js';
 
 const QUICK = ['mainSheet', 'jibSheet', 'traveller']; // toujours une main dessus
@@ -143,9 +143,9 @@ export class Crew {
     return this.lee > L.byTheLee[1] ? 1 : 0;
   }
 
-  /** Écart entre le réglage voulu, plafonné par le ris en cours, et le réglage réel. */
+  /** Écart entre le réglage voulu, plafonné par le ris en cours ou « Choquer tout », et le réglage réel. */
   gap(b, k) {
-    return Math.abs(easedTrim(b.reef, k, this.want[k]) - b.trim[k]);
+    return Math.abs(cappedAim(b, k, this.want[k]) - b.trim[k]);
   }
 
   /** Quelqu'un d'autre règle les voiles : il repartira de ce qu'il trouvera. */

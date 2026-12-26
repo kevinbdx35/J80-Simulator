@@ -134,6 +134,8 @@ export class Sails {
     const f = shapeJib(b.trim, b.aws, this.shape);
     const sheeting = jibSheeting(b.trim);
     const crossing = 1 - Math.abs(b.jibSide);
-    drape(this.jib.geometry, this.jibGirths, this.jibLuff, (h) => -b.jibSide * (sheeting + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -0.25);
+    const furl = b.spi ? b.spi.on : 0; // foc roulé autour de l'étai pendant que le spi est en place
+    const girths = furl ? this.jibGirths.map(([h, w]) => [h, w * (1 - furl) + 0.07 * furl]) : this.jibGirths;
+    drape(this.jib.geometry, girths, this.jibLuff, (h) => -b.jibSide * (sheeting + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -0.25);
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ORIGIN, approximate as A, verified as V } from './dimensions.js';
 import { RUDDER_Z, j80Geometry } from './model.js';
 import { Sails } from './sails.js';
+import { SpiView } from './spinnaker.js';
 
 export class BoatView {
   constructor() {
@@ -40,6 +41,8 @@ export class BoatView {
       body.add(m);
     }
     body.add(this.sails.gear.group);
+    this.spi = new SpiView();
+    body.add(this.spi.group);
   }
 
   /** @param lead temps écoulé depuis le dernier pas de calcul (s) */
@@ -51,5 +54,6 @@ export class BoatView {
     this.rudder.rotation.y = b.rudder;
     this.boom.rotation.y = b.boom;
     this.sails.update(b, time);
+    this.spi.update(b, time);
   }
 }

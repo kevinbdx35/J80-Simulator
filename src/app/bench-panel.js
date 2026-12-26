@@ -2,9 +2,11 @@
 import { version } from '../../package.json';
 import { DEG, KNOT, clamp, damp } from '../sim/util.js';
 import { el, say } from './dom.js';
+import { LooseButton } from './loose-button.js';
 import { listenKeys } from './keyboard.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
+import { sheetToSlider, sliderToSheet, spiState } from './spi-status.js';
 import { SailWatch, realTrim } from './trim-status.js';
 
 const TRIM = [
@@ -15,8 +17,10 @@ const IDLE = {
   outhaul: 'Sans effet : la voile ne tire plus sur la bordure.',
   cunningham: 'Sans effet : la commande de cunningham n’agit plus sur le guindant.',
 };
-const NOTICES = { gather: 'Prise de vitesse avant de virer', missed: 'Virement manqué : abattez pour reprendre de la vitesse' };
-const CAPPED = { mainSheet: 'Choquée', vang: 'Choqué' };
+const NOTICES = {
+  back: 'Viré sans le vouloir : choquez toutes les voiles (C), puis abattez', steady: 'Bon bord : redressez la barre et laissez le bateau prendre de la vitesse', trim: 'Reprenez les réglages', gather: 'Prise de vitesse avant de virer', missed: 'Virement manqué : abattez pour reprendre de la vitesse',
+};
+const CAPPED = { mainSheet: 'Choquée', vang: 'Choqué', jibSheet: 'Choquée' };
 
 export class BenchPanel {
   constructor(sim) {
@@ -77,6 +81,10 @@ export class BenchPanel {
       checks.append(el('label', {}, input, el('span', { textContent: label })));
     }
 
+    this.spiCheck = el('input', { type: 'checkbox' });
+    this.spiCheck.addEventListener('change', () => sim.askSpi(this.spiCheck.checked));
+    checks.append(el('label', {}, this.spiCheck, el('span', { textContent: 'Spi, essai provisoire' })));
+
     const button = (text, action, name = text) => {
       const b = el('button', { type: 'button', textContent: text, ariaLabel: name });
       b.addEventListener('click', action);
@@ -93,13 +101,13 @@ export class BenchPanel {
     const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
     // Toujours présent, vide au repos : un lecteur d'écran n'annonce que les changements d'une zone déjà connue.
     this.notice = el('p', { className: 'notice', role: 'status' });
-    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.notice, bar);
+    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.spiBox(button), this.notice, this.spiBar, bar);
     this.reef = new ReefPanel(sim);
     this.deck = el('main', { className: 'deck' }, this.root, this.reef.root);
     document.body.append(this.deck);
     // Sur téléphone, les panneaux couvrent le bas de la vue : `top` dit où commence la partie cachée.
     this.top = null;
-    const narrow = window.matchMedia('(max-width: 700px)');
+    const narrow = this.narrow = window.matchMedia('(max-width: 700px)');
     const measure = () => { this.top = narrow.matches ? this.reef.root.getBoundingClientRect().top : null; };
     const watch = new ResizeObserver(measure);
     for (const e of [this.deck, this.root, this.reef.root]) watch.observe(e);
@@ -107,8 +115,49 @@ export class BenchPanel {
     listenKeys({
       helm: (code, side) => this.hold(code, side), release: (code) => this.release(code),
       releaseAll: () => { for (const k of [...this.held.keys()]) this.release(k); },
-      turn: () => sim.turn(), reef: (slot) => this.reef.press(slot),
+      turn: () => sim.turn(), loose: () => this.loose.press(), reef: (slot) => this.reef.press(slot),
     });
+  }
+
+  /** Commandes du spi d'essai, visibles seulement quand il est là. */
+  spiBox(button) {
+    const { sim } = this;
+    const input = el('input', { type: 'range', min: 0, max: 1, step: 0.01 });
+    input.addEventListener('input', () => {
+      if (!sim.boat.spi) return;
+      sim.assist.spi = this.spiAuto.checked = false; // toucher l'écoute la reprend à l'équipier
+      sim.boat.spi.order = sliderToSheet(+input.value);
+    });
+    this.spiAuto = el('input', { type: 'checkbox', checked: true });
+    this.spiAuto.addEventListener('change', () => { sim.assist.spi = this.spiAuto.checked; });
+    this.spiInput = input;
+    this.spiMark = el('i');
+    this.spiState = el('span', { className: 'spi-state' });
+    this.spi = el('div', { className: 'spi sliders', role: 'group', ariaLabel: 'Spi, essai provisoire', hidden: true },
+      el('div', { className: 'spi-head' }, el('p', { className: 'spi-title', textContent: 'Spi, essai provisoire' }), this.spiState),
+      el('label', {}, el('span', { textContent: 'Écoute de spi' }), el('span', { className: 'track' }, input, el('span', { className: 'real', ariaHidden: 'true' }, this.spiMark))),
+      el('label', { className: 'spi-auto' }, this.spiAuto, el('span', { textContent: 'Écoute automatique' })),
+      el('p', { className: 'note', textContent: 'Pour virer ou empanner, retirez d’abord le spi.' }));
+    // Hors du groupe : voiles choquées, « Reprendre les réglages » doit rester là même quand le spi est retiré.
+    this.loose = new LooseButton(sim);
+    this.spiRemove = button('Retirer', () => sim.askSpi(false), 'Retirer le spi');
+    this.spiBar = el('div', { className: 'spi-bar', hidden: true }, this.spiRemove, this.loose.node);
+    return this.spi;
+  }
+
+  showSpi() {
+    const { sim } = this;
+    const { spi } = sim.boat;
+    this.spiCheck.checked = !!spi?.want;
+    if (this.turnButton.disabled !== sim.spiBlocks) this.turnButton.disabled = sim.spiBlocks;
+    if (this.spi.hidden !== !spi) this.spi.hidden = this.spiRemove.hidden = !spi;
+    this.loose.update();
+    this.spiBar.hidden = this.loose.node.hidden;
+    if (!spi) return;
+    say(this.spiState, spiState(sim.boat));
+    this.spiAuto.checked = sim.assist.spi;
+    if (document.activeElement !== this.spiInput || sim.assist.spi) this.spiInput.value = sheetToSlider(spi.order);
+    this.spiMark.style.transform = `translateX(${(sheetToSlider(spi.sheet) * 100).toFixed(1)}%)`;
   }
 
   toggle(key, on) {
@@ -134,7 +183,9 @@ export class BenchPanel {
       sim.steer(clamp(now * side < 0 ? 0 : now + side * dt * 1.4, -1, 1)); // la barre s'enfonce tant qu'on appuie
     }
     this.reef.update(dt);
-    say(this.notice, NOTICES[sim.notice] ?? '');
+    this.showSpi();
+    const text = NOTICES[sim.notice] ?? '';
+    say(this.notice, this.narrow.matches ? text.replace(' (C)', '') : text); // pas de clavier sur téléphone
     const gathering = sim.notice === 'gather';
     say(this.turnButton, gathering ? 'Annuler' : Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner');
     const name = gathering ? 'Annuler le virement' : this.turnButton.textContent;
@@ -156,7 +207,7 @@ export class BenchPanel {
     set('leeway', deg(this.leeway));
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
     set('main', main);
-    set('jib', b.jib.load < 0.2 ? 'Voile déventée' : jib);
+    set('jib', b.spi?.on === 1 ? 'Roulé' : b.jib.load < 0.2 ? 'Voile déventée' : jib);
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
     this.explainTrims();
   }
@@ -189,7 +240,8 @@ export class BenchPanel {
         }
       } else {
         const cap = cappedTrim(boat, controls, key);
-        if (cap) text = `${CAPPED[key]} pour le ris, à ${percent(cap.real)}. Demandé : ${percent(cap.asked)}, rendu à la fin.`;
+        if (cap?.all) text = `${CAPPED[key]} par « Choquer tout ». Demandé : ${percent(cap.asked)}, rendu à la reprise.`;
+        else if (cap) text = `${CAPPED[key]} pour le ris, à ${percent(cap.real)}. Demandé : ${percent(cap.asked)}, rendu à la fin.`;
       }
       if (note.textContent !== text) note.textContent = text;
       note.hidden = !text;
