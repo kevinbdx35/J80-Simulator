@@ -4,6 +4,16 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.14.1 (27 décembre 2026)
+
+- **Étrave fermée** : vue de face, une fente de 5,6 cm laissait voir la mer, déjà dans la 0.13.0 et avant. Deux jours au tableau arrière et de fines fissures entre la coque et le pont sont fermés aussi. Un test cherche désormais tout trou, de face, de l'arrière, des côtés et de dessus.
+- **Bout-dehors rentré** : il dépasse l'étrave de 7,6 cm, le maximum de la jauge, au lieu de 32 cm. L'erreur n'était que dans le dessin.
+- **Balcon et filières** : à 0,45 m au-dessus du livet, comme au devis, au lieu de 0,60 m. Le balcon avant est fermé devant l'étai, d'après des photos de J/80.
+- **Haubans, étai, pataras, filières et chandeliers** : à leur vrai diamètre de près, sans pointillés de loin. Ils ne portent plus d'ombre.
+- **Lignes d'ombre** sur la coque supprimées.
+- **Défauts connus, comptés et plafonnés** : le spi, son amure et ses écoutes passent encore sous le balcon au hissage et à l'affalage ; le foc déroulé traverse le balcon et la filière. Sur 2 748 images de huit manœuvres, 789 ont au moins un défaut du spi, contre 880 avec l'ancien balcon. **Trois comptes montent** : voile 661 → 665, amure 625 → 639, écoute sous le vent 133 → 139. Les trajets n'ont pas changé : c'est le balcon, plus juste, qui révèle ces passages. L'écoute au vent baisse de 880 à 139. Ces comptes sont des plafonds : ils ne peuvent plus que baisser. Objectif : zéro, avec les nouveaux trajets.
+- Physique, trajectoires et commandes identiques à la 0.14.0.
+
 ## 0.14.0 (27 décembre 2026)
 
 - **Instruments** : compas, vitesse, cap, gîte, vent apparent et vent réel avec leur côté, glissement latéral, gain au vent, et état de chaque voile. Ils lisent le simulateur sans jamais le modifier.

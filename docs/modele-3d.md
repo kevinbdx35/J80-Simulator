@@ -17,6 +17,9 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 | Bôme | hauteur du vit-de-mulet, longueur, pente | ORC et plan A3 |
 | Voiles | guindants, largeurs et surfaces : 21 et 14 m² | manuel et ORC |
 | Roof, capot, hublots, cockpit | position et dimensions en plan | plans A2 et A3 |
+| Filières et balcons | 0,45 m au-dessus du livet | spécifications de construction, lignes 26 et 27 |
+| Câbles | 4,7 mm (étai, galhaubans, bas-haubans), 4 mm (diagonales, pataras), 3 mm (patte d'oie) | spécifications, lignes 59 à 65 ; le manuel J Europe donne 5 mm au lieu de 4,7 |
+| Bout-dehors rentré | 7,6 cm devant l'étrave, à tribord | règle C.8.3 (maximum), axe du plan A2 |
 | Barre d'écoute, winchs, rails de foc, chandeliers | position | plan A2 |
 
 ## Approximatif
@@ -26,6 +29,8 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Safran** : épaisseur. **Barre franche** : longueur et cintre.
 - **Cockpit** : hauteur des hiloires, arrière ouvert ; le plan ne tranche pas.
 - **Accastillage** : tailles et formes simplifiées, balcons et filières compris. Largeur du second étage de barres de flèche, écartement des cadènes.
+- **Balcon avant** : fermé devant l'étai, sans barre à mi-hauteur, comme sur les photos de J/80 étudiées ; le plan A2 le montre en deux moitiés. Largeur et pieds arrière lus sur le plan, pieds avant mesurés sur photo (5 cm près). Diamètre de la filière estimé.
+- **Câbles et chandeliers** : à leur vrai diamètre de près, jamais plus fins qu'un pixel de loin. Ils ne portent plus d'ombre : elle dessinait des pointillés sur le pont.
 - **Couleurs** : choisies.
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
 - **Bout-dehors** : un tube simple le prolonge, à la longueur réelle donnée par la physique (`b.sprit`), de rentré à sorti.
@@ -53,7 +58,8 @@ Le dessin suit les états réels de la manœuvre (amure, drisse, ramassage, foc)
 - **Trappe** : ouverte avant que l'amure parte, fermée une fois le bout-dehors rentré ; fermée aussi foc roulé, spi établi.
 - **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; les contacts avec les haubans et le balcon ne sont pas contrôlés ; l'écoute disparaît une fois le spi rangé.
 - **Empannage** : la toile vide se replie entre l'étai et le guindant, identique des deux bords au passage, puis se rouvre. Les deux écoutes contournent l'étai, le balcon et les haubans. Toute cette forme est **estimée**. Aucune traversée ni contact dans les essais de 8 à 20 nœuds ; 0,13 m au plus par image. Outil : `tools/spi/gybe-view.mjs`.
-- **À reprendre avec le gréement** : la voile, l'amure et les écoutes passent sous le balcon avant au hissage et à l'affalage, et l'amure sous l'écoute. Le foc déroulé traverse le balcon. Filières et balcons dessinés à 0,60 m ; le devis du constructeur donne 0,45 m.
+- **À reprendre avec les trajets du spi** : la voile, l'amure et les écoutes passent sous le balcon avant au hissage et à l'affalage. Le foc déroulé traverse le balcon et la filière. Ces défauts sont comptés dans `tests/rigging.test.mjs` (`tools/spi/fence.mjs`) et ne doivent jamais augmenter.
+- **Coque fermée** : `tests/hull.test.mjs` cherche tout jour de face, de l'arrière, des côtés et de dessus, au pas de 4 mm. L'étrave est restée ouverte sur 5,6 cm jusqu'à la 0.14.0.
 - **Contrôle** : `tools/spi/cross.mjs` cherche ce que le spi traverse, sur les maillages affichés ; `tests/spi-hatch.test.mjs` l'applique tous les dixièmes de seconde.
 
 ## Prise de ris
