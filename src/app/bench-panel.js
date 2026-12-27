@@ -1,14 +1,17 @@
-// Panneau d'essai provisoire : barre, réglages et mesures brutes. L'interface définitive viendra à l'étape 6, après audit.
+// Panneau de gauche : instruments, réglages et barre.
 import { version } from '../../package.json';
-import { DEG, KNOT, clamp, damp } from '../sim/util.js';
+import { DEG, KNOT, clamp } from '../sim/util.js';
 import { el, say } from './dom.js';
+import { InstrumentPanel } from './instruments.js';
+import { meanWindText } from './instruments-status.js';
 import { listenKeys } from './keyboard.js';
+import { PHONE, PHONE_WIDE } from './layout.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
 import { SpiPanel } from './spi-panel.js';
 import { sheetToSlider, sliderToSheet, spiState, spritState } from './spi-status.js';
 import { TurnButton } from './turn-button.js';
-import { SailWatch, realTrim } from './trim-status.js';
+import { realTrim } from './trim-status.js';
 
 const TRIM = [
   ['mainSheet', 'Écoute de grand-voile', 0], ['traveller', 'Chariot de grand-voile', -1], ['vang', 'Hale-bas', 0], ['cunningham', 'Cunningham', 0],
@@ -21,6 +24,7 @@ const IDLE = {
 const NOTICES = {
   back: 'Viré sans le vouloir : choquez toutes les voiles (C), puis abattez', steady: 'Bon bord : redressez la barre et laissez le bateau prendre de la vitesse', trim: 'Reprenez les réglages', gather: 'Prise de vitesse avant de virer', missed: 'Virement manqué : abattez pour reprendre de la vitesse',
 };
+const DIAL_SPACE = 116; // compas de 108 px et 8 px d'écart, voir styles.css
 const CAPPED = { mainSheet: 'Choquée', vang: 'Choqué', jibSheet: 'Choquée' };
 
 export class BenchPanel {
@@ -28,14 +32,9 @@ export class BenchPanel {
     this.sim = sim;
     this.held = new Map(); // commandes de barre maintenues
     this.wait = 0;
-    this.leeway = 0;
-    this.values = {};
-    this.sails = { main: new SailWatch(), jib: new SailWatch() };
-    const read = el('dl', { className: 'readout' });
-    for (const [key, label] of [['speed', 'Vitesse'], ['heel', 'Gîte'], ['twa', 'Vent réel'], ['awa', 'Vent apparent'], ['leeway', 'Glissement latéral'], ['vmg', 'Gain au vent'], ['main', 'Grand-voile'], ['jib', 'Foc']]) {
-      this.values[key] = el('dd', { textContent: '0' });
-      read.append(el('div', {}, el('dt', { textContent: label }), this.values[key]));
-    }
+    this.phone = window.matchMedia(PHONE);
+    this.wide = window.matchMedia(PHONE_WIDE);
+    this.instruments = new InstrumentPanel();
     this.sliders = {};
     this.marks = {}; // position réelle, sous chaque curseur
     this.notes = {};
@@ -63,8 +62,7 @@ export class BenchPanel {
     this.windOut = el('span');
     const wind = el('input', { type: 'range', min: 4, max: 25, step: 1, value: Math.round(sim.wind.baseSpeed / KNOT) });
     this.showWind = () => {
-      const now = Math.round(sim.wind.baseSpeed / KNOT);
-      say(this.windOut, `Vent moyen : ${sim.wind.target && now !== +wind.value ? `${now} → ` : ''}${wind.value} nœuds`);
+      say(this.windOut, meanWindText(sim.wind, +wind.value));
     };
     wind.addEventListener('input', () => {
       sim.wind.shift(sim.wind.baseDir / DEG, +wind.value, sim.wind.puff);
@@ -100,10 +98,10 @@ export class BenchPanel {
       return b;
     };
     const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turn.node, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
-    const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
+    const more = this.more = el('details', { open: !this.phone.matches }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
     // Toujours présent, vide au repos : un lecteur d'écran n'annonce que les changements d'une zone déjà connue.
     this.notice = el('p', { className: 'notice', role: 'status' });
-    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.notice, bar);
+    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, this.instruments.root, this.instruments.sails, more, this.notice, bar);
     this.spi = new SpiPanel(sim);
     this.reef = new ReefPanel(sim);
     this.right = el('div', { className: 'works' }, this.spi.root, this.reef.root);
@@ -111,8 +109,18 @@ export class BenchPanel {
     document.body.append(this.deck);
     // Sur téléphone, les panneaux couvrent le bas de la vue : `top` dit où commence la partie cachée.
     this.top = null;
-    const narrow = this.narrow = window.matchMedia('(max-width: 700px)');
-    const measure = () => { this.top = narrow.matches ? this.right.getBoundingClientRect().top : null; };
+    const measure = () => {
+      const tall = this.phone.matches && !this.wide.matches;
+      const { top } = this.right.getBoundingClientRect();
+      this.top = tall ? top : null;
+      // Le compas flotte en haut à gauche ; à l'horizontale, il passe à droite si ce coin est pris. Sans place, il s'efface : le cap reste écrit, avec sa direction en lettres.
+      const free = this.deck.getBoundingClientRect().top + DIAL_SPACE;
+      const left = (tall ? top : this.root.getBoundingClientRect().top) >= free;
+      const right = this.wide.matches && !left && top >= free;
+      this.deck.classList.toggle('dial-right', right);
+      this.deck.classList.toggle('no-dial', this.phone.matches && !left && !right);
+    };
+    more.addEventListener('toggle', measure);
     const watch = new ResizeObserver(measure);
     for (const e of [this.deck, this.root, this.right]) watch.observe(e);
 
@@ -145,7 +153,9 @@ export class BenchPanel {
     const { sim } = this;
     const { spi } = sim.boat;
     this.deck.classList.toggle('busy', sim.spiBusy);
-    this.deck.classList.toggle('tight', sim.spiBusy || sim.reefing.goal !== null); // sur téléphone, l'essentiel seulement
+    const tight = sim.spiBusy || sim.reefing.goal !== null;
+    this.deck.classList.toggle('tight', tight); // sur téléphone, l'essentiel seulement
+    this.deck.classList.toggle('brief', tight || (this.wide.matches && this.more.open)); // instruments sur deux lignes
     this.spritCheck.checked = sim.spiBusy || sim.controls.sprit === 1;
     this.spritCheck.disabled = sim.spiBusy;
     say(this.spritText, spritState(sim.boat).text);
@@ -183,26 +193,15 @@ export class BenchPanel {
     this.reef.update(dt);
     this.showSpi();
     const text = this.spi.stopped ? '' : NOTICES[sim.notice] ?? ''; // le panneau du spi le dit déjà
-    say(this.notice, this.narrow.matches ? text.replace(' (C)', '') : text); // pas de clavier sur téléphone
+    say(this.notice, this.phone.matches ? text.replace(' (C)', '') : text); // pas de clavier sur téléphone
     this.turn.update();
-    this.leeway = damp(this.leeway, b.leeway, 1, dt); // les vagues la font osciller
+    this.instruments.update(sim, dt);
     this.showReal();
-    const main = this.sails.main.update(b.main, dt);
-    const jib = this.sails.jib.update(b.jib, dt);
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.15;
     this.showWind();
-    const set = (k, text) => { if (this.values[k].textContent !== text) this.values[k].textContent = text; };
-    const deg = (a) => `${Math.round(Math.abs(a) / DEG)}°`;
-    set('speed', `${(b.u / KNOT).toFixed(1)} nd`);
-    set('heel', deg(b.heel));
-    set('twa', `${(b.tws / KNOT).toFixed(0)} nd, ${deg(b.twa)}`);
-    set('awa', `${(b.aws / KNOT).toFixed(0)} nd, ${deg(b.awa)}`);
-    set('leeway', deg(this.leeway));
-    set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
-    set('main', main);
-    set('jib', b.spi?.furl === 1 ? 'Roulé' : b.jib.load < 0.2 ? 'Voile déventée' : jib);
+    this.instruments.show(sim);
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
     this.explainTrims();
   }
