@@ -55,8 +55,9 @@ En attente de décision :
 | Étape | Contenu | État |
 |---|---|---|
 | Faites | Socle, physique sans spi, ris, spi de A à D2 (détails au § 7) | Publiées, 0.13.0 |
-| **E. Équipage sous spi** | E1 à E4, ci-dessous | **E1 en cours, non validée** |
-| **FINITION** | Forme 3D définitive du spi ; instruments ; affichage des valeurs réelles des réglages (en partie fait : trait blanc depuis la 0.9.1) ; ergonomie sur téléphone ; autres améliorations issues de l'audit et points notés au § 7 | À faire |
+| Finition, première partie | Instruments, adaptation au téléphone, voiles translucides, forme du spi, spi trop bordé | Publiée, 0.14.0 |
+| **E. Équipage sous spi** | E1 à E4, ci-dessous | **E1 suspendue, non validée** |
+| **FINITION** | **Fait** : instruments, ergonomie sur téléphone, voiles et forme du spi, spi trop bordé (dessin seulement). **À faire, dans l'ordre** : gréement et trajets du spi (balcon, filières), sillage, ambiance, équipage visible. Valeurs réelles des réglages : trait blanc depuis la 0.9.1. Restent les points notés au § 7 | En cours |
 | **F. Calibration** | Seulement si de nouvelles mesures réelles sont disponibles. Ne jamais modifier la physique pour obtenir un résultat souhaité | En attente de mesures |
 | **F bis. Validation globale** | Manœuvres, voiles, interruptions et récupérations, non-régression, ergonomie et affichage | À faire |
 | **G. Finalisation 1.0.0** | Audit technique et physique, notice, guides de réglage et de manœuvre, licence et dépendances (§ 8), compatibilité, performances, préparation de la distribution | À faire |
@@ -64,7 +65,7 @@ En attente de décision :
 
 | Sous-étape de E | Contenu | État |
 |---|---|---|
-| **E1** | Récupération après un incident sous spi : virement subi, empannage subi, départ au lof prolongé sans changement de bord | En cours, sur une copie d'essai |
+| **E1** | Récupération après un incident sous spi : virement subi, empannage subi, départ au lof prolongé sans changement de bord | Suspendue ; code sur une copie d'essai |
 | **E2** | Annonce imparfaite des risées : retard, force mal estimée, risées manquées ou fausses | Pas commencée ; attend la validation d'E1 |
 | **E3** | Abattée progressive sur l'annonce, réduite avant 130° du vent ; jugée avec les résultats d'E2 | Une première abattée, fixe, de 10°, a été essayée sur une copie ; la version progressive n'est pas commencée |
 | **E4** | Écoute de spi choquée plus tôt | À décider après E3 |
@@ -74,12 +75,13 @@ En attente de décision :
 | Statut | Fonctions |
 |---|---|
 | **Publiées (0.13.0)** | Navigation, réglages, virements et empannages ; ris avec interruption et annulation ; équipage Régate ; « Choquer tout » et conseils au joueur |
-| **Publiées, mais provisoires** | Spi : hissage, réglage, empannage, affalage, forme 3D ; panneau de gauche (banc d'essai) |
+| **Publiées (0.14.0)** | Instruments (compas, mesures, état des voiles), mise en page téléphone, voiles translucides, forme du spi d'après le certificat |
+| **Publiées, mais provisoires** | Spi : hissage, réglage, empannage, affalage ; panneau de gauche (banc d'essai) |
 | **Expérimentales, non validées** | E1, sur une copie seulement, absente du dépôt et du site |
 | **Essayées sur une copie, ni validées ni intégrées** | Abattée sur risée annoncée (E3), écoute choquée plus tôt (E4) |
 | **Essayées et écartées** | Séquence du foc roulé après l'écoute ; hale-bas choqué à la gîte, sans effet utile mesuré à l'étape E ; foc libre à l'affalage : sans effet utile avec une risée de +40 %, moins de gîte dans une seule série sans risée, à 20 nœuds, résultat non validé (détails en D1, § 7) |
 | **Étudié, non modélisé** | Abri du foc (A2), faute de mesures |
-| **Seulement annoncées** | FINITION, F, F bis, G et la suite |
+| **Seulement annoncées** | Reste de FINITION, F, F bis, G et la suite |
 
 ### Informations attendues de l'extérieur
 
@@ -111,9 +113,11 @@ Aucune de ces informations ne figure encore dans les documents du projet. Ne pas
 
 ### Versions, tests et mise en ligne
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version publiée : 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 278 sur 278 (254 dans la 0.12.0), relancés avec succès le 27 décembre 2026. Compilation réussie.
+**Tests** : 278 sur 278 (254 dans la 0.12.0), relancés avec succès le 27 décembre 2026. Compilation réussie. **0.14.0 : 312 sur 312**, compilation réussie, physique identique au bit près à la 0.13.0 sur 280 800 pas de calcul (18 parcours, à 10, 16 et 20 nœuds).
+
+**Contrôle des instruments (0.14.0)**, avec le nouveau spi : virement, empannage, ris, hissage, empannage sous spi, affalage, interruptions, annulations et « Choquer tout ». Au clavier et au clic sur ordinateur, au toucher en 375 px et à l'horizontale (812 × 375). Réglages automatiques et manuels, chaque curseur glissé à la souris et au doigt. Mêmes états partout, et les mêmes qu'avec la 0.13.0 au clavier. Le toucher est simulé dans Chromium : ni vrai téléphone, ni Safari.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -124,9 +128,10 @@ Aucune de ces informations ne figure encore dans les documents du projet. Ne pas
 - Trois aides débrayables : réglage des voiles, équipage, maintien du cap.
 - Vent réel et apparent, risées, vagues qui freinent et font rouler et dont la hauteur suit le vent moyen, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
 - Modèle 3D d'après les plans du constructeur.
-- Spi provisoire, hissé et affalé par l'équipage (touche `H`), et « Choquer tout » (touche `C`).
+- Instruments (0.14.0) : compas, vitesse, cap, gîte, vent apparent et réel avec leur côté, glissement latéral, gain au vent, état de chaque voile. Ils lisent le simulateur sans le modifier.
+- Spi provisoire, hissé, empanné et affalé par l'équipage (touche `H`), et « Choquer tout » (touche `C`).
 
-**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seuls les panneaux du ris et du spi ont été dessinés et validés en maquette. Il n'y a ni terre, ni parcours, ni son, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
+**Ce qui est provisoire ou absent** : les réglages du panneau de gauche sont un banc d'essai, pas l'interface finale ; les instruments et les panneaux du ris et du spi ont été dessinés et validés en maquette. Il n'y a ni terre, ni parcours, ni son, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
 
 ## 5. Physique
 
@@ -317,6 +322,10 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 | Effet de l'écoute | Aubin et al., *Ocean Engineering*, 2018 : maquette de J/80 en soufflerie, de 80 à 120° | Mesuré ; force latérale à 100° seulement |
 | Forces, gîte et vitesses en mer | J. Deparday, thèse, 2016 : un J/80, une voile | Mesuré, conditions limitées |
 | Vitesses | Guide J/Boats 2000 et certificat ORC | Calculées par leurs auteurs, pas mesurées |
+| Trajets de l'écoute et de l'amure, ordre des gestes | [Mini-guide J80, Club nautique de la Marine à Brest](https://brest.clubnautiquemarine.fr/la-voile-la-flotte/la-voile-sportive/mini-guide-j80?showall=1) | Pratique d'un club, sans valeur chiffrée utilisable ; le guide dit lui-même ne pas définir une référence |
+| Amure par-dessus le balcon et l'écoute, écoutes par-dessus les filières | [J80 User Guide, J/Boats](https://yachting.web.cern.ch/documentation/keelboats/files/j80/J80_User_Guide.pdf) | Documenté par le constructeur |
+| Filière, balcons : 450 mm au-dessus du livet ; poulies d'écoute de spi au pied du balcon arrière et des chandeliers du milieu | [J/80 Standard Building Specifications](https://www.rzvnaarden.nl/bestanden/j80standardbuildingspecifications.pdf) | Documenté ; le dessin met la filière à 0,60 m : à corriger |
+| « Manœuvres de spinnaker en J80 », J-Venture | PDF à fournir par le porteur du projet | **Pas encore lu** |
 
 **Convention** : tout est rapporté au vent non perturbé par le spi, soit le vent mesuré en tête de mât × 0,85 et 10° plus avant (correction proposée dans la thèse).
 
@@ -362,7 +371,7 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 - La correction du vent de tête de mât est un premier ordre, calculé vers 65°.
 - Sont **estimés** : le facteur 0,85, les angles où le spi se vide, le spi à contre, le temps de gonflage, la vitesse d'écoute, la position du centre de poussée.
 - L'établissement en 6 secondes, commodité d'essai de la 0.10.0 et de la 0.11.0, est remplacé par le hissage de D1.
-- Le dessin est provisoire (`docs/modele-3d.md`).
+- Trajet, plis et creux de la toile sont dessinés, pas calculés (`docs/modele-3d.md`).
 
 **Abri du foc (A2) : étude close.** Effet réel, mais aucune mesure foc-spi trouvée. Aucune modélisation n'est retenue, faute de mesures suffisantes. Ni A2, ni une éventuelle suite (A3, A4, sans trace écrite) ne sont des étapes à faire. Le blocage à 16 nœuds et 120° reste ouvert.
 
@@ -379,12 +388,26 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **Regonflement du spi** : sa durée suit la règle « 3 × √surface ÷ vent apparent ». Le facteur 3 est **estimé**, sans source : durée à vérifier sur des vidéos chronométrées. Il doit rester facile à changer : une seule valeur, `fillTime`, dans `src/data/spinnaker.js`.
 
-**À reprendre dans l'étape FINITION :**
+**Forme 3D du spi : faite (0.14.0).** Guindant 12,2 m, chute 9,9 m, bordure 7,37 m, mi-hauteur 6,98 m, d'après le certificat ORC. Creux, tenue de la toile et part de lumière transmise restent **estimés**, sans photo réelle. Détails dans `docs/modele-3d.md`.
 
-- Forme 3D définitive du spi, prévue auparavant à l'étape F bis.
-- Au hissage et à l'affalage, une écoute frôle le balcon sur environ 40 % des images contrôlées. Dessin seulement.
-- Sur téléphone, à forte gîte, la coque passe en partie derrière le panneau.
-- Fluidité à mesurer sur un vrai téléphone. Sur ordinateur, empannage : 22 ms par image, avant comme après le nouveau dessin.
+**Défauts connus du dessin, à reprendre dans l'étape FINITION :**
+
+- **Balcon et filières** : au hissage et à l'affalage, la voile et l'amure passent sous le balcon avant sur 30 % et 29 % des images, l'écoute sous le vent sur 9 %, celle au vent sur 44 % (dessous ou au contact). L'amure passe sous l'écoute à chaque croisement. Déroulé, le foc traverse le balcon par le bas. Relevé sur 13 645 images. À corriger avec le gréement ; filières et balcons à ramener de 0,60 à 0,45 m.
+- **Spi trop bordé : corrigé dans le dessin (0.14.0).** La toile s'appuie sur la grand-voile, la physique ne change pas. Curseur balayé par pas de 1 %, dans les deux sens, de 80 à 160°, des deux bords, à 8, 12, 16 et 20 nœuds, soit 14 544 images :
+
+| Contact | Avant | Après |
+|---|---|---|
+| Toile et grand-voile | 1 815 | 0 |
+| Toile et bôme | 1 509 | 0 |
+| Écoute et foc roulé | 502 | 0 |
+| Écoute et haubans (frôlement) | 75 | 33 |
+| Toile et balcon, étai, foc ou haubans, bateau parti au lof | 34 | 34 |
+
+- **Écarts de physique avec la pratique, notés seulement** : ordre de l'affalage et amure qui s'envole si on la largue trop tôt. À étudier avec l'étape E.
+- Sur téléphone, le haut du mât sort du cadre sans spi, et la coque passe en partie derrière le panneau à forte gîte. Réglages ouverts, le bateau est presque caché.
+- Le contour d'un curseur choisi au clavier est coupé à droite.
+- L'ombre du spi sur l'eau reste opaque : à voir avec l'ambiance.
+- Fluidité à mesurer sur un vrai téléphone. Sur ordinateur, la durée médiane d'une image passe de 17,9 à 18,1 ms en qualité haute.
 
 ### Étape E : équipage sous spi
 
@@ -411,7 +434,7 @@ Tout ce qui suit vient d'essais sur une copie, le 27 décembre 2026, avec l'équ
 - L'annonce essayée est trop parfaite : l'équipage connaît la vraie risée à venir. Le gain de l'abattée est donc un maximum probable, à revoir avec E2.
 - **Critères non remplis** par l'ensemble abattée et récupération, gardés tels quels : gîte (+1,2° à 110° avec +40 %, pour 1° permis), route utile à 20 nœuds (−2,1 % à 140° et −1,3 % à 150°, pour 1 %), glissement sous le vent (5,1 % à 130° et 5,6 % à 140° avec +40 %, pour 5 %).
 
-#### E1. Récupération après un incident : en cours, non validée
+#### E1. Récupération après un incident : suspendue, non validée
 
 **Trois incidents** : virement subi, empannage subi, départ au lof prolongé sans changement de bord. Le troisième vient d'être ajouté. Orientation proposée pour « prolongé » : barre en butée et cap qui ne revient plus. Le délai n'est pas fixé ; il reste à décider avant les essais, si possible avec l'avis du club. La version actuelle ne le traite que si le spi est resté entre deux bords.
 

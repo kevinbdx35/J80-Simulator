@@ -39,7 +39,7 @@ Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage
 - **Estimé** : corde de la bordure (88 % de la toile), bombé de la chute, rond de bordure (0,40 m), sens où partent guindant et chute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
 - **Lumière** : une part traverse la toile, 36 % pour le spi et 30 % pour les voiles blanches. Valeurs estimées, réglées à l'œil.
 - **Limite** : aucune photographie réelle n'a servi de référence. Silhouette, gonflement et translucidité restent à comparer à des photos de J/80.
-- **À reprendre** : spi trop bordé à la main, bôme ouverte, la toile traverse la grand-voile et la bôme, et l'écoute le foc.
+- **Spi trop bordé** : l'angle dessiné ralentit sur ses 3 derniers degrés, puis s'arrête à 12 cm de la grand-voile (deux valeurs estimées). La limite est calculée sur la grand-voile dessinée, battements compris. La physique ne connaît que la longueur d'écoute.
 - **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; ni drisse, ni bras, ni chaussette, ni coutures.
 
 ### Hissage et affalage
@@ -53,7 +53,7 @@ Le dessin suit les états réels de la manœuvre (amure, drisse, ramassage, foc)
 - **Trappe** : ouverte avant que l'amure parte, fermée une fois le bout-dehors rentré ; fermée aussi foc roulé, spi établi.
 - **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; les contacts avec les haubans et le balcon ne sont pas contrôlés ; l'écoute disparaît une fois le spi rangé.
 - **Empannage** : la toile vide se replie entre l'étai et le guindant, identique des deux bords au passage, puis se rouvre. Les deux écoutes contournent l'étai, le balcon et les haubans. Toute cette forme est **estimée**. Aucune traversée ni contact dans les essais de 8 à 20 nœuds ; 0,13 m au plus par image. Outil : `tools/spi/gybe-view.mjs`.
-- **À reprendre (FINITION)** : une écoute frôle le balcon au hissage et à l'affalage, sur environ 40 % des images contrôlées.
+- **À reprendre avec le gréement** : la voile, l'amure et les écoutes passent sous le balcon avant au hissage et à l'affalage, et l'amure sous l'écoute. Le foc déroulé traverse le balcon. Filières et balcons dessinés à 0,60 m ; le devis du constructeur donne 0,45 m.
 - **Contrôle** : `tools/spi/cross.mjs` cherche ce que le spi traverse, sur les maillages affichés ; `tests/spi-hatch.test.mjs` l'applique tous les dixièmes de seconde.
 
 ## Prise de ris

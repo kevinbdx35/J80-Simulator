@@ -4,6 +4,17 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.14.0 (27 décembre 2026)
+
+- **Instruments** : compas, vitesse, cap, gîte, vent apparent et vent réel avec leur côté, glissement latéral, gain au vent, et état de chaque voile. Ils lisent le simulateur sans jamais le modifier.
+- **Téléphone** : la mise en page suit l'orientation et la hauteur de l'écran. Le compas flotte dans un coin et s'efface s'il n'y a pas la place ; le cap reste alors écrit. À l'horizontale, les panneaux passent en deux colonnes.
+- **Voiles translucides** : une part de la lumière traverse la toile. Le spi n'est plus noir à l'ombre. Valeurs estimées, réglées à l'œil.
+- **Forme du spi** : guindant, chute, bordure et largeur à mi-hauteur suivent le certificat ORC, à 5 cm près. La chute n'a plus d'angles, la bordure est arrondie et le point d'écoute monte quand on choque. Les écoutes de spi passent sous la bôme et par-dessus le balcon.
+- **Spi trop bordé** : la toile s'appuie peu à peu sur la grand-voile au lieu de la traverser, et l'écoute ne coupe plus le foc roulé. Dessin seulement : la vitesse et la gîte sont celles d'avant. Le panneau affiche « Spi trop bordé : choquez l'écoute ».
+- **Défauts connus** : au hissage et à l'affalage, le spi, son amure et ses écoutes passent sous le balcon avant au lieu de passer par-dessus, et l'amure passe sous l'écoute. Déroulé, le foc traverse le balcon par le bas. Filières et balcons sont dessinés à 0,60 m, contre 0,45 m sur le vrai bateau. À corriger avec le gréement.
+- **Limites** : spi trop bordé, l'écoute frôle parfois les haubans. Aucune photo réelle n'a servi de référence pour la forme ni pour la lumière. Essayé dans Chromium et Firefox, pas dans Safari ni sur un vrai téléphone.
+- Trajectoires, vitesses et commandes identiques à la 0.13.0.
+
 ## 0.13.0 (27 décembre 2026)
 
 - **Empannage du spi**, encore provisoire. Le barreur abat, le point d'écoute passe entre l'étai et le guindant, la grand-voile traverse, puis l'équipage reprend l'écoute et le spi se regonfle. Le spi se vide selon le chemin parcouru par le point d'écoute et ne change de bord que devant l'étai, vide.
