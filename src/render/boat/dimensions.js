@@ -2,13 +2,20 @@
 // `verified` : lu sur les plans du chantier (SOURCES.builder, SOURCES.plan) ou le certificat ORC.
 // `approximate` : interprété, faute de cote publiée. Le détail est dans docs/modele-3d.md.
 import { J80 } from '../../data/j80.js';
+import { SPI } from '../../data/spinnaker.js';
 
 const G = J80.rig; // cotes du gréement, partagées avec la physique ; leur classement est dans j80.js
 
 /** Place du centre de gravité supposé sur l'axe z du dessin. */
 export const ORIGIN = J80.jib.x - J80.hull.length / 2;
 
+// Bout-dehors rentré : il sort à tribord, dans l'axe tracé sur le plan A2, et dépasse l'étrave d'autant que la jauge le permet.
+const SPRIT = { root: [0.25, 0.8, -3.4], far: [0.14, 0.8, -4.32] };
+const TIP_Z = -J80.hull.length / 2 - SPI.sprit[0];
+const along = (TIP_Z - SPRIT.root[2]) / (SPRIT.far[2] - SPRIT.root[2]);
+
 export const verified = {
+  sprit: { root: SPRIT.root, tip: [SPRIT.root[0] + along * (SPRIT.far[0] - SPRIT.root[0]), 0.8, TIP_Z], radius: 0.045 },
   length: J80.hull.length,
   beam: J80.hull.beam,
   draft: J80.hull.draft,
@@ -30,6 +37,12 @@ export const verified = {
   traveller: 2.2,
   winch: [0.72, 1.19],
   stanchions: [-1.16, 0.29, 1.79],
+  railHeight: 0.45, // filières et balcons au-dessus du livet : spécifications de construction, lignes 26 et 27
+  // Balcon avant, [x, z] : largeur et pieds arrière du plan A2. Fermé devant l'étai, sans barre à mi-hauteur, comme sur les photos de J/80 étudiées
+  // (le plan A2 le montre en deux moitiés). Pieds avant mesurés sur photo, à 5 cm près.
+  pulpit: { end: [0.43, -3.32], front: [0.17, -3.93], nose: -4.03, feet: [[0.337, -3.15], [0.12, -3.6]], tops: [[0.396, -3.4], [0.225, -3.8]] },
+  // Diamètres (m) : spécifications de construction, lignes 59 à 65. Le manuel J Europe donne 5 mm au lieu de 4,7.
+  wires: { stay: 0.0047, upper: 0.0047, lower: 0.0047, diagonal: 0.004, backstay: 0.004, bridle: 0.003, lifeline: 0.005, post: 0.025 }, // filière : estimée, le devis ne la donne pas ; chandelier : 1 pouce, guide du propriétaire
   // Largeurs de la grand-voile [part du guindant, corde] et du foc : certificat ORC.
   main: { luff: J80.main.luff, girths: J80.main.girths },
   jib: { luff: J80.jib.luff, girths: [[0, 2.95], [0.5, 1.475], [1, 0.05]] },

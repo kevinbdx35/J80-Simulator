@@ -464,9 +464,9 @@ export class SpiView {
     this.cloth.castShadow = true;
     const dark = new THREE.MeshStandardMaterial({ color: '#23282e', roughness: 0.5 });
     // Bout-dehors : prolonge le tube dessiné rentré jusqu'au point d'amure.
-    const from = new THREE.Vector3(0.14, 0.8, -4.32);
+    const from = new THREE.Vector3(...V.sprit.tip);
     this.reach = new THREE.Vector3(TACK[0], 0.8, TACK[2] - 0.05).sub(from);
-    this.sprit = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 12).translate(0, 0.5, 0), dark);
+    this.sprit = new THREE.Mesh(new THREE.CylinderGeometry(V.sprit.radius, V.sprit.radius, 1, 12).translate(0, 0.5, 0), dark);
     this.sprit.position.copy(from);
     this.sprit.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.reach.clone().normalize());
     const strand = new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0);

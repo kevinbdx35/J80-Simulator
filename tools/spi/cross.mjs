@@ -1,7 +1,7 @@
 // Ce que le spi dessiné traverse à un instant : foc, étai, grand-voile, mât, et l'écoute dans le foc.
 // Sur les maillages réellement affichés : arêtes de l'un dans les triangles de l'autre, dans les deux sens.
 import { verified as V } from '../../src/render/boat/dimensions.js';
-import { mastAt } from '../../src/render/boat/model.js';
+import { mastAt, railing } from '../../src/render/boat/model.js';
 import { Sails } from '../../src/render/boat/sails.js';
 import { COLS, ROWS, lazyPath, shapeSpi, sheetPath, slacks } from '../../src/render/boat/spinnaker.js';
 import { hang } from '../../src/render/boat/spi-pass.js';
@@ -16,7 +16,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (x) => Math.min(1, Math.max(0, x));
 /** Plus courte distance entre deux segments. */
-function distance([a, b], [c, d]) {
+export function distance([a, b], [c, d]) {
   const [u, v, w] = [sub(b, a), sub(d, c), sub(a, c)]; const [uu, uv, vv, uw, vw] = [dot(u, u) || 1e-12, dot(u, v), dot(v, v) || 1e-12, dot(u, w), dot(v, w)];
   const det = uu * vv - uv * uv; let s = det > 1e-12 ? unit((uv * vw - vv * uw) / det) : 0; const t = unit((uv * s + vw) / vv); s = unit((uv * t - uw) / uu);
   return Math.hypot(...[0, 1, 2].map((i) => w[i] + s * u[i] - t * v[i]));
@@ -110,8 +110,8 @@ export function drawSpi(b, time) {
 }
 
 const SHROUDS = [1, -1].map((side) => { const w = shrouds(J80.rig, side); return ['upper', 'middle', 'top', 'lower', 'diagonal'].map((k) => line(...w[k])).concat(w.spreaders.map((l) => line(...l))); }).flat();
-// Main courante du balcon, d'après model.js : une ligne brisée par bord.
-const RAILS = [1, -1].flatMap((side) => { const p = [[side * 0.42, 1.45, -3.05], [side * 0.4, 1.5, -3.2], [side * 0.29, 1.54, -3.65], [side * 0.1, 1.52, -4.05], [side * 0.06, 1.26, -4]]; return p.slice(1).map((q, i) => line(p[i], q)); });
+// Balcon avant tel qu'il est dessiné : une ligne brisée par bord.
+const RAILS = [1, -1].flatMap((side) => { const { pulpit, legs } = railing(side); const p = pulpit.getPoints(16).map((v) => v.toArray()); return [...p.slice(1).map((q, i) => line(p[i], q)), ...legs.map(([a, b]) => line(a.toArray(), b.toArray()))]; });
 
 /** Dessine l'instant présent. @returns { obstacle: point de contact } ; vide si rien ne se touche. Les contacts sont à part : `touches`. */
 export function crossings(b, time) {
@@ -134,4 +134,8 @@ export function touches() {
   const all = { 'toile et haubans': SHROUDS.some((l) => pierced(l, ONE, cloth, SPI.faces)), 'toile et balcon': RAILS.some((l) => pierced(l, ONE, cloth, SPI.faces)), 'écoute et haubans': SHROUDS.some((l) => close(l, 0.02)), 'écoute et balcon': RAILS.some((l) => close(l, 0.02)) };
   return Object.keys(all).filter((k) => all[k]);
 }
+/** Pour fence.mjs : arêtes de la toile, foc du dernier dessin, et si un segment perce une voile. */
+export const clothEdges = SPI.edges;
+export const jibPoints = () => sails.jib.geometry.attributes.position.array;
+export const piercedBy = (a, b, p) => pierced(line(a, b), ONE, p, p === cloth ? SPI.faces : sail(p).faces) !== null;
 export const spiOut = (b) => b.spi !== null && b.spi.tack + b.spi.hoist > 0;

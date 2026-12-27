@@ -5,6 +5,7 @@ import { ORIGIN, approximate as A, verified as V } from './dimensions.js';
 import { RUDDER_Z, j80Geometry } from './model.js';
 import { Sails } from './sails.js';
 import { SpiView, hatchOpening } from './spinnaker.js';
+import { wires } from './wires.js';
 
 export class BoatView {
   constructor() {
@@ -24,6 +25,7 @@ export class BoatView {
     };
     add(g.hull);
     add(g.deck);
+    body.add(wires());
     this.rudder = add(g.rudder);
     this.rudder.position.z = RUDDER_Z;
     // Trappe avant : le couvercle pivote sur sa charnière, au bord arrière.

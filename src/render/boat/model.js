@@ -41,7 +41,7 @@ function lineAt(t) {
 }
 
 const tAt = (z) => (z - BOW) / LENGTH;
-const sheer = (z) => lineAt(tAt(z)).yg;
+export const sheer = (z) => lineAt(tAt(z)).yg;
 /** Étrave élancée : le pied d'étrave est en retrait du pont. */
 const zAt = (t, y) => BOW + t * LENGTH + (1 - t) ** 7 * (lineAt(t).yg - y) * 0.42;
 const breadth = (l, y) => l.hb * Math.max(0, 1 - Math.max(0, (l.yg - y) / (l.yg - l.yb)) ** (l.n + 0.35)) ** (1 / l.n);
@@ -57,31 +57,36 @@ const side = (t, from, to, n, s) => {
 /** Bas et haut du liseré ; il s'efface vers l'arrière, où la carène sort de l'eau. */
 const bootLow = (l) => Math.max(BOOT, l.yb);
 const bootTop = (l) => Math.max(BOOT + 0.035 * Math.min(1, Math.max(0, -l.yb / 0.08)), l.yb);
-const STATIONS = [0, 0.01, 0.025, 0.05, ...Array.from({ length: 26 }, (_, i) => 0.08 + (i / 25) * 0.92)];
+const OPENING = (COCKPIT - BOW) / LENGTH; // début du cockpit
+// Mêmes sections pour la coque et le pont : sinon, leurs bords ne se touchent pas entre deux sections.
+const SPREAD = Array.from({ length: 26 }, (_, i) => 0.08 + (i / 25) * 0.92);
+const NEAREST = SPREAD.reduce((a, b) => (Math.abs(b - OPENING) < Math.abs(a - OPENING) ? b : a)); // section amenée à l'ouverture : une de plus, trop proche, marquerait un pli
+const HULL_AT = [0, 0.01, 0.025, 0.05, ...SPREAD.map((t) => (t === NEAREST ? OPENING : t))];
+const DECK_AT = HULL_AT.flatMap((t) => (t === OPENING ? [t - 1e-4, t + 1e-4] : [t])); // le cockpit s'ouvre d'un coup
 
 function band(from, to, n) {
-  return [-1, 1].map((s) => loft(STATIONS.map((t) => side(t, from, to, n, s)), { flip: s > 0 }));
+  const stem = [-1, 1].map((s) => side(0, from, to, n, s)); // l'étrave a 6 cm de large : une face relie les deux bords
+  return [...[-1, 1].map((s) => loft(HULL_AT.map((t) => side(t, from, to, n, s)), { flip: s > 0 })), loft(stem, { flip: true })];
 }
 
 function hullGeometry() {
   const b = new Builder();
   for (const g of band(bootTop, (l) => l.yg, 12)) b.add(g, '#ffffff');
-  // Tableau.
+  // Tableau, aux hauteurs de la dernière section de coque : leurs bords se touchent partout.
   const l = lineAt(1);
-  const n = 14;
-  const rows = Array.from({ length: n + 1 }, (_, i) => {
-    const y = lerp(l.yb, FLOOR - 0.01, i / n);
-    const w = breadth(l, y);
-    return [[-w, y, LENGTH / 2], [0, y, LENGTH / 2], [w, y, LENGTH / 2]];
-  });
-  b.add(loft(rows, { flip: true }), '#ffffff');
-  for (const s of [-1, 1]) {
-    const post = Array.from({ length: 6 }, (_, i) => {
-      const y = lerp(FLOOR - 0.01, l.yg, i / 5);
-      return [[s * V.cockpit.halfWidth, y, LENGTH / 2], [s * breadth(l, y), y, LENGTH / 2]];
-    });
-    b.add(loft(post, { flip: s > 0 }), '#ffffff');
-  }
+  const back = LENGTH / 2;
+  const sill = FLOOR - 0.01;
+  const outline = side(1, bootTop, (k) => k.yg, 12, 1);
+  const k = outline.findIndex(([, y]) => y > sill);
+  const [p, q] = [outline[k - 1], outline[k]];
+  const cut = [lerp(p[0], q[0], (sill - p[1]) / (q[1] - p[1])), sill];
+  b.add(loft([...outline.slice(0, k), cut].map(([w, y]) => [[-w, y, back], [0, y, back], [w, y, back]]), { flip: true }), '#ffffff');
+  for (const s of [-1, 1]) b.add(loft([cut, ...outline.slice(k)].map(([w, y]) => [[s * V.cockpit.halfWidth, y, back], [s * w, y, back]]), { flip: s > 0 }), '#ffffff');
+  // Fond du cockpit et hiloires, vus de l'arrière : ferme ce qui reste entre le tableau et le pont.
+  const edge = deckRow(1);
+  b.add(loft([edge, edge.map(([x, , z]) => [x, Math.abs(x) > V.cockpit.halfWidth + 1e-6 ? l.yg : sill, z])]), '#ffffff');
+  const nose = deckRow(0); // bombé du pont au-dessus de l'étrave
+  b.add(loft([nose.map(([x, , z]) => [x, lineAt(0).yg, z]), nose]), '#ffffff');
   return b.build();
 }
 
@@ -115,13 +120,27 @@ const ROOF = [[R.front - 0.06, 0.24, 0.84, 0.86], [R.front + 0.06, R.halfFront, 
 
 export const mastAt = (h, x = 0) => mastPoint(J80.rig, h, x);
 
-function interiorGeometry() {
-  const b = new Builder();
-  const zs = [...Array.from({ length: 16 }, (_, i) => i / 15 * 0.524), 0.5249, 0.5251, ...Array.from({ length: 14 }, (_, i) => 0.54 + (i / 13) * 0.46)];
-  b.add(loft(zs.map(deckRow)), WHITE);
+/** Peau du bateau hors coque blanche : pont, cockpit, carène et roof. */
+function skin(b) {
+  b.add(loft(DECK_AT.map(deckRow)), WHITE);
   // Antifouling noir et liseré de flottaison.
   for (const g of band((l) => l.yb, bootLow, 12)) b.add(g, '#1d242b');
   for (const g of band(bootLow, bootTop, 1)) b.add(g, '#1c5fa8');
+  b.add(loft(ROOF.map(roofRing), { flip: true }), WHITE);
+  b.add(cap(roofRing(ROOF.at(-1))), WHITE);
+  b.add(cap(roofRing(ROOF.at(-1)), true), WHITE);
+}
+
+/** Tout ce qui doit être étanche au regard, sans l'accastillage ni la quille : lu par le contrôle des trous. */
+export function shellGeometry() {
+  const b = new Builder();
+  skin(b);
+  return [hullGeometry(), b.build()];
+}
+
+function interiorGeometry() {
+  const b = new Builder();
+  skin(b);
   // Antidérapant des passavants, de la plage avant et du cockpit.
   const patch = (x0, x1, z0, z1, y) => {
     const rows = Array.from({ length: 13 }, (_, i) => {
@@ -135,10 +154,7 @@ function interiorGeometry() {
   patch((h) => -h + 0.08, (h) => -0.76, 0.35, 3.5);
   patch((h) => -h + 0.1, (h) => h - 0.1, -3.4, -2.4);
   patch(() => -0.5, () => 0.5, 0.35, 3.95, FLOOR + 0.012);
-  // Roof, descente, capot et hublots.
-  b.add(loft(ROOF.map(roofRing), { flip: true }), WHITE);
-  b.add(cap(roofRing(ROOF.at(-1))), WHITE);
-  b.add(cap(roofRing(ROOF.at(-1)), true), WHITE);
+  // Descente, capot et hublots.
   b.add(new THREE.BoxGeometry(0.56, 0.58, 0.02), '#20272e', { pos: [0, 0.78, COCKPIT + 0.012] });
   b.add(new THREE.BoxGeometry(0.61, 0.035, 1.08), '#dfe3e1', { pos: [0, 1.135, -0.37], rot: [0, 0, 0] });
   const H = V.hatch;
@@ -147,37 +163,26 @@ function interiorGeometry() {
   for (const s of [-1, 1]) {
     b.add(new THREE.BoxGeometry(0.02, 0.08, 0.53), '#1d242b', { pos: [s * 0.622, 0.915, -0.4], rot: [0, s * 0.09, -s * 0.12] });
     b.rod([s * 0.42, 1.13, -0.85], [s * 0.5, 1.15, 0.05], 0.011, STEEL);
-    const edge = (z, up, inset = 0.05) => new THREE.Vector3(s * (lineAt(tAt(z)).hb - inset), sheer(z) + up, z);
+    const edge = (z, up, inset) => new THREE.Vector3(s * (lineAt(tAt(z)).hb - inset), sheer(z) + up, z);
     const rail = Array.from({ length: 22 }, (_, i) => edge(lerp(-3.7, -1.2, i / 21), 0.03, 0.03));
     b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 24, 0.013, 5), '#cfd5d6');
-    const H = 0.6;
-    const posts = V.stanchions;
-    for (const z of posts) b.rod(edge(z, 0).toArray(), edge(z, H, 0.02).toArray(), 0.0125, STEEL, 0.011, 7);
-    const tops = [edge(-3.05, H, 0.03), ...posts.map((z) => edge(z, H, 0.02)), edge(3.35, H, 0.04)];
-    for (let i = 1; i < tops.length; i++) b.rod(tops[i - 1].toArray(), tops[i].toArray(), 0.005, STEEL, 0.005, 5);
-    const tube = (pts) => b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p)))), 18, 0.0125, 6), STEEL);
-    tube([edge(-3.05, 0), edge(-3.07, H * 0.7, 0.03), edge(-3.2, H + 0.02, 0.02), edge(-3.65, H + 0.05, -0.05), [s * 0.1, 1.52, -4.05], [s * 0.06, 1.26, -4.0], [s * 0.05, 0.93, -3.86]]);
-    tube([edge(3.35, 0), edge(3.35, H * 0.7, 0.04), edge(3.45, H, 0.04), edge(3.85, H, 0.05), edge(3.95, H * 0.6, 0.06), edge(3.95, 0, 0.08)]);
+    const { pulpit, pushpit } = railing(s); // chandeliers, pieds du balcon et filières : wires.js
+    b.add(new THREE.TubeGeometry(pulpit, 32, 0.0125, 6), STEEL);
+    b.add(new THREE.TubeGeometry(pushpit, 18, 0.0125, 6), STEEL);
     // Winchs, rails de foc et poulies de spi.
     b.add(new THREE.CylinderGeometry(0.055, 0.07, 0.13, 18), STEEL, { pos: [s * V.winch[0], sheer(1.2) + 0.13, V.winch[1]] });
     b.add(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 18), BLACK, { pos: [s * V.winch[0], sheer(1.2) + 0.07, V.winch[1]] });
     b.add(new THREE.BoxGeometry(0.035, 0.022, 0.65), BLACK, { pos: [s * 0.66, sheer(-0.65) + 0.045, -0.65], rot: [0, s * 0.13, 0] });
     b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 12), BLACK, { pos: [s * 0.98, sheer(2.9) + 0.07, 2.9], rot: [0, 0, Math.PI / 2] });
-    // Haubans, deux étages de barres de flèche, pataras en patte d'oie.
+    // Barres de flèche. Les câbles sont dans standingRigging.
     const w = shrouds(J80.rig, s);
-    b.rod(...w.upper, 0.006, STEEL, 0.006, 5);
-    for (const l of [w.middle, w.top, w.lower]) b.rod(...l, 0.005, STEEL, 0.005, 5);
-    b.rod(...w.diagonal, 0.004, STEEL, 0.004, 5);
-    b.rod([s * 0.7, sheer(3.9) + 0.02, 3.92], [0, 3.1, 3.4], 0.004, STEEL, 0.004, 5);
     for (const l of w.spreaders) b.rod(...l, 0.02, STEEL, 0.012, 8);
   }
-  b.rod([0, 3.1, 3.4], mastAt(M.length), 0.005, STEEL, 0.005, 5);
-  // Étai et tambour d'enrouleur.
-  b.rod(V.stay, mastAt(M.hounds), 0.006, STEEL, 0.006, 5);
+  // Tambour d'enrouleur.
   b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.07, 18), BLACK, { pos: [0, 1.0, -3.95], rot: [0.31, 0, 0] });
   // Barre d'écoute en travers du cockpit, et bout-dehors rentré, qui sort à tribord de l'étrave.
   b.rod([-0.54, FLOOR + 0.16, V.traveller], [0.54, FLOOR + 0.16, V.traveller], 0.022, BLACK);
-  b.rod([0.14, 0.8, -4.32], [0.25, 0.8, -3.4], 0.045, '#23282e', 0.045, 12);
+  b.rod(V.sprit.tip, V.sprit.root, V.sprit.radius, '#23282e', V.sprit.radius, 12);
   b.merge(keelGeometry(), new THREE.Matrix4());
   return b.build();
 }
@@ -256,6 +261,42 @@ function hatchGeometry() {
   const size = V.hatch.size + 0.02;
   b.add(new THREE.BoxGeometry(size, 0.03, size), '#2b3640', { pos: [0, 0, -size / 2] });
   return b.build();
+}
+
+/**
+ * Balcons, chandeliers et filière d'un bord : ce que le dessin montre et ce que les contrôles lisent. Points en Vector3.
+ * `pulpit` est la moitié du tube du haut, de la filière à l'axe du bateau ; `legs`, ses deux pieds.
+ */
+export function railing(s) {
+  const H = V.railHeight;
+  const P = V.pulpit;
+  const edge = (z, up, inset = 0.05) => new THREE.Vector3(s * (lineAt(tAt(z)).hb - inset), sheer(z) + up, z);
+  const at = ([x, z], up) => new THREE.Vector3(s * x, sheer(z) + up, z);
+  const mix = (t) => at([lerp(P.end[0], P.front[0], t), lerp(P.end[1], P.front[1], t)], H);
+  const nose = [0, 0.25, 0.5, 0.75, 1].map((t) => at([P.front[0] * Math.cos((t * Math.PI) / 2), lerp(P.front[1], P.nose, Math.sin((t * Math.PI) / 2))], H)); // arrondi devant l'étai
+  const pulpit = [mix(0), mix(0.3), mix(0.6), mix(0.85), ...nose];
+  const legs = P.feet.map((foot, i) => [at(foot, 0), at(P.tops[i], H)]);
+  const posts = V.stanchions.map((z) => [edge(z, 0), edge(z, H, 0.02)]);
+  const pushpit = [edge(3.35, 0), edge(3.35, H * 0.7, 0.04), edge(3.45, H, 0.04), edge(3.85, H, 0.05), edge(3.95, H * 0.6, 0.06), edge(3.95, 0, 0.08)];
+  const cable = [pulpit[0], ...posts.map(([, top]) => top), pushpit[2]];
+  const curve = (list) => new THREE.CatmullRomCurve3(list);
+  return { pulpit: curve(pulpit), legs, pushpit: curve(pushpit), posts, cable };
+}
+
+/** Gréement dormant, filières, chandeliers et pieds du balcon : [départ, arrivée, diamètre], affichés par wires.js. */
+export function standingRigging() {
+  const D = V.wires;
+  const fork = [0, 3.1, 3.4]; // départ de la patte d'oie
+  const list = [[V.stay, mastAt(M.hounds), D.stay], [fork, mastAt(M.length), D.backstay]];
+  for (const s of [-1, 1]) {
+    const w = shrouds(J80.rig, s);
+    for (const l of [w.upper, w.middle, w.top]) list.push([...l, D.upper]);
+    list.push([...w.lower, D.lower], [...w.diagonal, D.diagonal], [[s * 0.7, sheer(3.9) + 0.02, 3.92], fork, D.bridle]);
+    const { cable, posts, legs } = railing(s);
+    for (const [low, top] of [...posts, ...legs]) list.push([low.toArray(), top.toArray(), D.post]);
+    for (let i = 1; i < cable.length; i++) list.push([cable[i - 1].toArray(), cable[i].toArray(), D.lifeline]);
+  }
+  return list;
 }
 
 export const j80Geometry = () => ({ hatch: hatchGeometry(), hull: hullGeometry(), deck: interiorGeometry(), rudder: rudderGeometry(), lid: lidGeometry(), mast: mastGeometry(), boom: boomGeometry() });

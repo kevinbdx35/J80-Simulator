@@ -8,6 +8,7 @@ import { Water } from './water.js';
 export const QUALITIES = ['low', 'medium', 'high'];
 const PIXEL_BUDGET = { low: 0.8e6, medium: 1.5e6, high: 3.2e6 };
 const SHADOW_SIZE = { low: 512, medium: 1024, high: 2048 };
+const SHADOW_REACH = 12; // m, autour du bateau
 const MIN_SCALE = 0.62;
 
 export class World {
@@ -32,9 +33,9 @@ export class World {
     this.sun = new THREE.DirectionalLight('#fff', 3);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.normalBias = (SHADOW_REACH * 2.6 * 2) / SHADOW_SIZE[quality]; // 2,6 points de la carte : moins, la coque se couvre de lignes d'ombre
     this.sun.shadow.mapSize.setScalar(SHADOW_SIZE[quality]);
-    Object.assign(this.sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 90 });
+    Object.assign(this.sun.shadow.camera, { left: -SHADOW_REACH, right: SHADOW_REACH, top: SHADOW_REACH, bottom: -SHADOW_REACH, near: 1, far: 90 });
     this.hemi = new THREE.HemisphereLight('#cfe6f5', '#1c5a70', 0.6);
     this.scene.add(this.sky.mesh, this.water.mesh, this.rain.mesh, this.actors, this.sun, this.sun.target, this.hemi);
 
