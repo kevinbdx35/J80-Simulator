@@ -104,7 +104,7 @@ const mast = line(mastAt(0), mastAt(V.mast.length));
 export function drawSpi(b, time) {
   sails.update(b, time);
   const jib = sails.jib.geometry.attributes.position.array;
-  const clew = shapeSpi(b, time, cloth, jib);
+  const clew = shapeSpi(b, time, cloth, jib, sails.lean);
   const [taut, idle] = slacks(b.spi);
   ropes = [hang(sheetPath(b, clew, jib), taut), hang(lazyPath(b, clew, jib), idle)];
 }

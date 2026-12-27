@@ -60,7 +60,7 @@ export class BoatView {
     this.rudder.rotation.y = b.rudder;
     this.boom.rotation.y = b.boom;
     this.sails.update(b, time);
-    this.spi.update(b, time, this.sails.jib.geometry.attributes.position.array);
+    this.spi.update(b, time, this.sails.jib.geometry.attributes.position.array, this.sails.lean);
     this.hatch.rotation.x = V.hatch.slope + hatchOpening(b) * A.hatchOpen * DEG;
   }
 }

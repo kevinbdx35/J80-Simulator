@@ -2,7 +2,7 @@
 import { el, say } from './dom.js';
 import { GYBE_ACTIONS, GybeWatch, gybeActions, gybeStatus, runGybe } from './gybe-status.js';
 import { LooseButton } from './loose-button.js';
-import { SPI_ACTIONS, SpiTips, runSpi, spiActions, spiStatus } from './spi-status.js';
+import { SPI_ACTIONS, SpiTips, TightWatch, runSpi, spiActions, spiStatus } from './spi-status.js';
 import { WorkPanel } from './work-panel.js';
 
 export class SpiPanel extends WorkPanel {
@@ -10,6 +10,8 @@ export class SpiPanel extends WorkPanel {
     super(sim, 'Spi', 'H');
     this.tips = new SpiTips();
     this.watch = new GybeWatch();
+    this.tight = new TightWatch();
+    this.pressed = 0; // spi appuyé sur la grand-voile dessinée, donné par app.js
     this.loose = new LooseButton(sim);
     this.tip = el('p', { className: 'spi-tip', role: 'status' });
     this.root.classList.add('spi-panel');
@@ -27,11 +29,13 @@ export class SpiPanel extends WorkPanel {
 
   run(action) { (action in GYBE_ACTIONS ? runGybe : runSpi)(this.sim, action); }
 
-  status() { return gybeStatus(this.sim, this.watch) ?? spiStatus(this.sim, this.tips); }
+  status() { return gybeStatus(this.sim, this.watch) ?? spiStatus(this.sim, { shown: this.tips.shown, advice: this.tips.advice, tight: this.tight.on }); }
 
   update(dt) {
     this.tips.update(this.sim, dt);
     this.watch.update(this.sim, dt);
+    const { boat, spiWork, gybe } = this.sim;
+    this.tight.update(this.pressed, !!boat.spi && !spiWork.goal && !gybe && !boat.loose && boat.side === boat.spi.set, dt);
     this.loose.update();
     super.update(dt);
   }

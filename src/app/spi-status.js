@@ -85,8 +85,27 @@ export function spiStop({ boat, spiWork: { stuck, halt } }) {
   return null;
 }
 
-/** Tout ce qu'affiche le panneau du spi, hors empannage. @param tip, advice conseils à montrer, voir SpiTips */
-export function spiStatus(sim, { shown: tip = null, advice = null } = {}) {
+/**
+ * Le spi s'appuie-t-il sur la grand-voile ? Lu dans le dessin (degrés bordés au-delà du contact) : le message n'agit sur rien.
+ * Il attend une seconde avant d'apparaître et deux avant de partir : une bôme qui bouge ne le fait pas clignoter.
+ */
+export class TightWatch {
+  constructor() {
+    this.on = false;
+    this.held = 0;
+  }
+
+  update(pressed, able, dt) {
+    if (!able) { this.on = false; this.held = 0; return; }
+    this.held = pressed > 0 === this.on ? 0 : this.held + dt;
+    if (this.held < (this.on ? 2 : 1)) return;
+    this.on = !this.on;
+    this.held = 0;
+  }
+}
+
+/** Tout ce qu'affiche le panneau du spi, hors empannage. @param tip, advice conseils à montrer, voir SpiTips @param tight spi appuyé sur la grand-voile */
+export function spiStatus(sim, { shown: tip = null, advice = null, tight = false } = {}) {
   const { boat, spiWork: work } = sim;
   const { goal, paused } = work;
   const none = { steps: [], measure: null, stop: null, step: null, title: null, tip: '' };
@@ -105,7 +124,7 @@ export function spiStatus(sim, { shown: tip = null, advice = null } = {}) {
     return {
       ...none, name: aback ? 'À contre' : boat.loose ? 'Voiles choquées' : 'Établi',
       info: aback ? 'Le bateau a changé de bord sans le spi.' : boat.loose ? 'Le spi se vide. Affalez, ou reprenez les réglages.' : high ? 'Virer est impossible sous spi : il se plaquerait sur l’étai. Affalez-le, ou abattez pour empanner.' : 'Empanner est possible. Pour virer, affalez d’abord le spi.',
-      tip: aback ? '' : tip !== 'drop' ? bear : boat.loose ? `Abattez vers ${to}°, puis affalez.` : bear ? `Avant d’empanner ou d’affaler dans cette brise, abattez vers ${to}°. Pour affaler, choquez tout d’abord.` : `Pour affaler dans cette brise : choquez tout, abattez vers ${to}°, puis affalez.`,
+      tip: aback ? '' : tight && !boat.loose ? 'Spi trop bordé : choquez l’écoute' : tip !== 'drop' ? bear : boat.loose ? `Abattez vers ${to}°, puis affalez.` : bear ? `Avant d’empanner ou d’affaler dans cette brise, abattez vers ${to}°. Pour affaler, choquez tout d’abord.` : `Pour affaler dans cette brise : choquez tout, abattez vers ${to}°, puis affalez.`,
     };
   }
   const act = nextAct(boat, goal);

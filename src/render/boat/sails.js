@@ -48,8 +48,8 @@ function grid(rows) {
   return g;
 }
 
-/** @param luffAt h → [x, y, z], @param angle h → ouverture vers tribord (rad), @param lee côté sous le vent, -1 à 1 */
-function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop, boom = null, reef = null) {
+/** @param luffAt h → [x, y, z], @param angle h → ouverture vers tribord (rad), @param lee côté sous le vent, -1 à 1 @param still place la plus sous le vent des battements, au lieu du battement */
+function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, drop, boom = null, reef = null, still = false) {
   const p = geometry.attributes.position;
   const rows = p.count / (COLS + 1) - 1;
   let n = 0;
@@ -68,7 +68,7 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
     const m = (h < 0.48 ? lerp(camber[0], camber[1], h / 0.48) : lerp(camber[1], camber[2], (h - 0.48) / 0.52)) * lee;
     for (let j = 0; j <= COLS; j++) {
       const s = j / COLS;
-      const beat = flap * 0.05 * Math.sin(time * 19 - s * 7 + h * 5) * s;
+      const beat = flap * 0.05 * (still ? lee : Math.sin(time * 19 - s * 7 + h * 5)) * s;
       const out = c * (curve(s, m * (1 - 0.8 * flap), clamp(draft, 0.25, 0.65)) + beat);
       const run = s * c + sag * (1 - s) ** 3;
       let across = sin * run + cos * out;
@@ -89,6 +89,7 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
       p.setXYZ(n++, x + across, y - drop * s * (1 - h), z + aft);
     }
   }
+  if (still) return; // jamais affichée
   p.needsUpdate = true;
   geometry.computeVertexNormals();
 }
@@ -100,6 +101,8 @@ export class Sails {
     this.jib = new THREE.Mesh(grid(ROWS), material);
     this.whole = this.main.geometry;
     this.reefed = grid(ROWS * POCKET);
+    this.edge = grid(ROWS); // grand-voile qui faseye : la limite de ses battements, où le spi s'appuie sans trembler
+    this.lean = null;
     this.shape = { camber: [0, 0, 0] };
     this.gear = new ReefGear(new THREE.MeshStandardMaterial({ color: '#f1efe6', roughness: 0.75, side: THREE.DoubleSide })); // ferlée, la toile est trop épaisse pour laisser passer le jour
     this.hold = {};
@@ -130,7 +133,11 @@ export class Sails {
     const slope = V.boom.drop * (width(V.main.girths, this.reef.cloth) / V.main.girths[0][1]);
     const reefing = b.reef.drop > 0;
     this.main.geometry = reefing ? this.reefed : this.whole;
-    drape(this.main.geometry, V.main.girths, this.mainLuff, (h) => b.boom - b.main.face * s.twist * h, s.camber, s.draft, -b.main.face, b.main.luff, time, slope, Math.abs(b.boom), reefing ? this.reef : null);
+    const open = (h) => b.boom - b.main.face * s.twist * h;
+    drape(this.main.geometry, V.main.girths, this.mainLuff, open, s.camber, s.draft, -b.main.face, b.main.luff, time, slope, Math.abs(b.boom), reefing ? this.reef : null);
+    const beats = b.spi && !reefing && b.main.luff > 0;
+    if (beats) drape(this.edge, V.main.girths, this.mainLuff, open, s.camber, s.draft, -b.main.face, b.main.luff, time, slope, Math.abs(b.boom), null, true);
+    this.lean = (beats ? this.edge : this.main.geometry).attributes.position.array;
     this.gear.update(b, this.main.geometry, ROWS * POCKET, COLS);
     const f = shapeJib(b.trim, b.aws, this.shape);
     const sheeting = jibSheeting(b.trim);

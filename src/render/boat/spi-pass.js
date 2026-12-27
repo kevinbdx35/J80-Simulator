@@ -31,13 +31,13 @@ export function foldedAt(h, s, girth, luff, time, out) {
 }
 
 // Ce que l'écoute d'un bord contourne, de l'étai au renvoi : [x vers ce bord, z, hauteur minimale] ; étai, balcon, filières, haubans.
-const ROUND = [[0, -3.97, 1.68], [0.22, -3.74, 1.68], [0.56, -3.05, 1.62], [1.22, -1.16, 0], [1.3, -0.785, 0], [1.31, 1.3, 0]];
+export const AROUND = [[0, -3.97, 1.68], [0.22, -3.74, 1.68], [0.56, -3.05, 1.62], [1.22, -1.16, 0], [1.3, -0.785, 0], [1.31, 1.3, 0]];
 export const LEAD = [1.05, 0.75, 3.3]; // renvoi de l'écoute sur le pont
 
 /** Écoute tendue d'un bord, vue de dessus : elle contourne ce qui la gêne, rien d'autre. @param from départ [x, y, z] @param side 1 tribord, -1 bâbord @param first points à contourner avant l'étai */
 export function roundPath(from, side, first = []) {
   const path = [[side * from[0], from[2], from[1]]];
-  for (const v of [...first, ...ROUND, [LEAD[0], LEAD[2], LEAD[1]]]) {
+  for (const v of [...first, ...AROUND, [LEAD[0], LEAD[2], LEAD[1]]]) {
     if (path[0][0] > 0 && v[1] < path[0][1]) continue; // déjà du bon bord et plus en arrière : ce point ne la gêne pas
     while (path.length > 1) {
       const [a, b] = [path.at(-2), path.at(-1)];
@@ -53,7 +53,7 @@ export function roundPath(from, side, first = []) {
 
 /** Écoute au repos, du point d'écoute vers l'étai : elle passe par-dessus le balcon, sans pendre dessus. */
 export function overPulpit(path) {
-  const [, z, low] = ROUND[2];
+  const [, z, low] = AROUND[2];
   const [p, q] = path;
   if (p[2] <= z || q[2] >= z) return path;
   const t = (z - p[2]) / (q[2] - p[2]);
