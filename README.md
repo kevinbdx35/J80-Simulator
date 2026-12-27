@@ -2,7 +2,7 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : physique du J/80, prise de ris comprise, et un spi provisoire, au sac au départ.** Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
+**État : physique du J/80, prise de ris comprise, et un spi provisoire, au sac au départ, que l'équipage hisse et affale.** L'empannage sous spi n'existe pas encore. Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install

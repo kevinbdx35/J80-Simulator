@@ -4,6 +4,16 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.12.0 (27 décembre 2026)
+
+- **Hissage et affalage du spi**, encore provisoires. Le spi asymétrique, amuré sur le bout-dehors rétractable, part du sac : l'équipage sort le bout-dehors, amène l'amure, hisse, roule le foc, puis borde. À l'affalage, il déroule le foc, largue l'amure, ramasse la bordure, affale la drisse, puis rentre le bout-dehors. Vitesses des gestes estimées.
+- Chaque geste se fait vraiment, à vitesse limitée : on peut interrompre, reprendre ou annuler à tout moment, depuis la position atteinte. Trois équipiers quittent le rappel pour la manœuvre, et leur poids compte.
+- Panneau « Spi » : geste en cours et progression, raison de chaque arrêt (gîte, drisse ou amure trop chargée, spi à contre), conseils pour abattre dans la brise. Touche `H` et `Maj` + `H`, « Choquer tout » dans le panneau. Il remplace la case « Spi, essai provisoire » et l'établissement en 6 secondes.
+- Ris et spi s'excluent toujours, désormais du début du hissage jusqu'au bout-dehors rentré.
+- Dessin : l'amure reste au bout du bout-dehors tant qu'elle n'est pas larguée, puis revient vers l'avant. La toile sort de la trappe avant ; à l'affalage, elle forme un tas sur la plage avant et rentre par cette trappe, qui s'ouvre et se ferme. Mouvement continu, même interrompu ou annulé, sans traverser le foc, l'étai, la grand-voile ni le mât dans les essais.
+- **Limites** : le hissage bloque souvent à 16 nœuds, à 120° du vent ou plus près, et presque toujours à 20 nœuds sans abattre vers 150°. Trajet, plis et tas de la toile sont dessinés, pas calculés. Aucun équipier n'est visible, et les contacts avec les haubans et le balcon ne sont pas contrôlés. Avec le spi, « Virer » et « Empanner » restent bloqués.
+- Sans spi, trajectoires et vitesses identiques à la 0.11.0.
+
 ## 0.11.0 (27 décembre 2026)
 
 - Bout-dehors réel : il sort en 3 secondes avant le spi et rentre après lui (durée estimée). « Sortir le bout-dehors » le commande seul ; son état, rentré, en mouvement ou sorti, est affiché.

@@ -30,9 +30,9 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 - **Absents** : lattes, écoutes, palans, équipage, seconds rails de foc, marquages de classe.
 - **Bout-dehors** : un tube simple le prolonge, à la longueur réelle donnée par la physique (`b.sprit`), de rentré à sorti.
 
-## Spi d'essai (provisoire)
+## Spi (provisoire)
 
-Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage, écoute, vent apparent. Il n'a aucun effet sur les forces. Il n'apparaît que si l'option est cochée. La forme définitive viendra à l'étape F bis.
+Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage, écoute, vent apparent. Il n'a aucun effet sur les forces. Il n'apparaît qu'une fois sorti de la trappe. La forme définitive viendra à l'étape F bis.
 
 - **Documenté** (certificat ORC) : bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure.
 - **Estimé** : autres largeurs, creux, avancée du guindant, hauteur du point d'écoute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
@@ -47,7 +47,7 @@ Le dessin suit les états réels de la manœuvre (amure, drisse, ramassage, foc)
 - **Estimé** : trajet de la toile (trappe, plage avant, sous la bordure du foc, puis montée devant l'étai), largeur et plis, tas (0,8 m de large, 0,3 m de haut environ), ouverture du couvercle (100°).
 - **Amure** : à l'extrémité du bout-dehors sorti tant qu'elle est attachée (`spi.tack` = 1), hissage et annulation compris ; elle ne la quitte qu'au largage.
 - **Trappe** : ouverte avant que l'amure parte, fermée une fois le bout-dehors rentré ; fermée aussi foc roulé, spi établi.
-- **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; l'écoute disparaît une fois le spi rangé.
+- **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; les contacts avec les haubans et le balcon ne sont pas contrôlés ; l'écoute disparaît une fois le spi rangé.
 - **Contrôle** : `tools/spi/cross.mjs` cherche ce que le spi traverse, sur les maillages affichés ; `tests/spi-hatch.test.mjs` l'applique tous les dixièmes de seconde.
 
 ## Prise de ris
