@@ -3,7 +3,7 @@
 import { SPI } from '../../data/spinnaker.js';
 import { easedTrim } from './reef.js';
 
-const furled = (b) => b.spi !== null && b.spi.on === 1;
+const furled = (b) => b.spi !== null && b.spi.furl === 1;
 
 /** Ce réglage est-il largué par « Choquer tout » ? Le foc roulé ne l'est pas. */
 export const isLoose = (b, key) => b.loose && (key === 'mainSheet' || key === 'vang' || (key === 'jibSheet' && !furled(b)));
@@ -11,5 +11,5 @@ export const isLoose = (b, key) => b.loose && (key === 'mainSheet' || key === 'v
 /** Réglage à atteindre, plafonné par la prise de ris et par « Choquer tout ». */
 export const cappedAim = (b, key, asked) => (isLoose(b, key) ? 0 : easedTrim(b.reef, key, asked));
 
-/** Longueur d'écoute de spi à atteindre (m) : filée jusqu'au bout du curseur, sans jamais rien reprendre. */
-export const sheetAim = (b) => (b.loose ? Math.max(b.spi.order, SPI.sheetRange[1]) : b.spi.order);
+/** Longueur d'écoute de spi à atteindre (m) : filée jusqu'au bout du curseur, sans jamais rien reprendre, si tout est choqué ou pendant un hissage. */
+export const sheetAim = (b) => (b.loose || b.spi.eased ? Math.max(b.spi.order, SPI.sheetRange[1]) : b.spi.order);

@@ -50,19 +50,21 @@ export function coefficients(beta, delta, induced, fill = 1, P = SPI, o = {}) {
   return o;
 }
 
+/** Spi au sac, prêt à être hissé. */
+export const packedSpi = (beta, params, set) => Object.assign(createSpi(beta, params, set), { on: 0, tack: 0, hoist: 0, furl: 0, hold: 0, fill: 0, eased: true, sheet: params.sheetRange[1] });
+
 /** Spi établi, écoute au meilleur réglage pour l'angle apparent `beta` (°). `params` : valeurs d'essai. `set` : bord du vent pour lequel il est réglé ; il n'en change pas, l'empannage du spi est hors sujet.
- * `on` : part du spi en place, de 0 (foc seul) à 1 (spi seul) ; `want` : ce qu'elle doit devenir. */
+ * Rendu entièrement hissé, foc roulé ; `spi-rig.js` décrit les champs du gréement. */
 export function createSpi(beta = 90, params = SPI, set = 1) {
   const sheet = curlLength(beta, params) + params.best;
-  return { params, set, on: 1, want: 1, open: 1, sheet, order: sheet, fill: 1, beta, delta: params.best, speed: 0, q: 0, cl: 0, x: 0, y: 0, z: 0, heelMoment: 0, yawMoment: 0 };
+  return { params, set, on: 1, tack: 1, hoist: 1, furl: 1, gather: 0, eased: false, hold: 1, height: params.height, ahead: params.ahead, open: 1, sheet, order: sheet, fill: 1, beta, delta: params.best, speed: 0, q: 0, cl: 0, x: 0, y: 0, z: 0, heelMoment: 0, yawMoment: 0 };
 }
 
-/** Avance la mise en place, l'écoute vers `aim` (m), puis le remplissage. */
+/** Avance l'écoute vers `aim` (m), puis le remplissage. */
 export function stepSpi(spi, dt, aim = spi.order) {
   const P = spi.params;
-  spi.on = approach(spi.on, spi.want, dt / P.setTime);
   spi.sheet = approach(spi.sheet, aim, (aim > spi.sheet ? P.sheetOut : P.sheetIn) * dt);
-  spi.fill = damp(spi.fill, spi.open * fillTarget(spi.sheet - curlLength(spi.beta, P), P), Math.max(spi.speed, 0.3) / (P.fillTime * Math.sqrt(P.area)), dt);
+  spi.fill = damp(spi.fill, spi.open * fillTarget(spi.sheet - curlLength(spi.beta, P), P) * spi.hold, Math.max(spi.speed, 0.3) / (P.fillTime * Math.sqrt(P.area)), dt);
   return spi;
 }
 
@@ -70,9 +72,9 @@ export function stepSpi(spi, dt, aim = spi.order) {
 export function spiWind(b, wx, wy, ug, vg, gradient) {
   const { spi } = b;
   const P = spi.params;
-  const g = (P.height / 10) ** gradient;
+  const g = (spi.height / 10) ** gradient;
   const ax = wx * g + ug;
-  const ay = (wy * g + vg + b.r * P.ahead) * Math.cos(b.heel) + b.p * P.height;
+  const ay = (wy * g + vg + b.r * spi.ahead) * Math.cos(b.heel) + b.p * spi.height;
   spi.speed = Math.hypot(ax, ay);
   spi.q = 0.5 * RHO * spi.speed * spi.speed;
   const angle = Math.atan2(ay * spi.set, ax) / DEG;
@@ -98,8 +100,8 @@ export function addSpi(b, induced, sum) {
   const py = -spi.set * P.leeward;
   const level = y * cosHeel + z * sinHeel; // part horizontale
   spi.x = x; spi.y = y; spi.z = z;
-  spi.heelMoment = y * P.height - z * py;
-  spi.yawMoment = P.ahead * level - (py * cosHeel + P.height * sinHeel) * x;
+  spi.heelMoment = y * spi.height - z * py;
+  spi.yawMoment = spi.ahead * level - (py * cosHeel + spi.height * sinHeel) * x;
   sum.x += x;
   sum.y += level;
   sum.k += spi.heelMoment;

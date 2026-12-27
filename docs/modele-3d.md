@@ -36,7 +36,19 @@ Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage
 
 - **Documenté** (certificat ORC) : bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure.
 - **Estimé** : autres largeurs, creux, avancée du guindant, hauteur du point d'écoute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
-- **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; pas de hissage, d'affalage ni d'empannage ; ni drisse, ni bras, ni chaussette, ni coutures.
+- **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; pas d'empannage ; ni drisse, ni bras, ni chaussette, ni coutures.
+
+### Hissage et affalage
+
+Le dessin suit les états réels de la manœuvre (amure, drisse, ramassage, foc) sans horloge propre. Une interruption le fige, une annulation le fait revenir par le même chemin.
+
+- **Documenté** : trappe de plage avant de 420 × 420 mm ; foc déroulé, amure larguée, bordure ramassée, puis drisse, et bout-dehors rentré en dernier.
+- **Choix de simulation** : sac sous la trappe avant. D'après le guide du J/80, la plupart des régatiers passent par la descente.
+- **Estimé** : trajet de la toile (trappe, plage avant, sous la bordure du foc, puis montée devant l'étai), largeur et plis, tas (0,8 m de large, 0,3 m de haut environ), ouverture du couvercle (100°).
+- **Amure** : à l'extrémité du bout-dehors sorti tant qu'elle est attachée (`spi.tack` = 1), hissage et annulation compris ; elle ne la quitte qu'au largage.
+- **Trappe** : ouverte avant que l'amure parte, fermée une fois le bout-dehors rentré ; fermée aussi foc roulé, spi établi.
+- **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; l'écoute disparaît une fois le spi rangé.
+- **Contrôle** : `tools/spi/cross.mjs` cherche ce que le spi traverse, sur les maillages affichés ; `tests/spi-hatch.test.mjs` l'applique tous les dixièmes de seconde.
 
 ## Prise de ris
 

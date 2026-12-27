@@ -141,7 +141,8 @@ function interiorGeometry() {
   b.add(cap(roofRing(ROOF.at(-1)), true), WHITE);
   b.add(new THREE.BoxGeometry(0.56, 0.58, 0.02), '#20272e', { pos: [0, 0.78, COCKPIT + 0.012] });
   b.add(new THREE.BoxGeometry(0.61, 0.035, 1.08), '#dfe3e1', { pos: [0, 1.135, -0.37], rot: [0, 0, 0] });
-  b.add(new THREE.BoxGeometry(0.44, 0.03, 0.44), '#2b3640', { pos: [0, 0.995, -1.87], rot: [-0.2, 0, 0] });
+  const H = V.hatch;
+  b.add(new THREE.BoxGeometry(H.size, 0.01, H.size), '#07090b', { pos: [0, H.y + 0.002, H.z], rot: [H.slope, 0, 0] }); // l'ouverture, sous le couvercle
   // Listons, balcons, chandeliers et filières.
   for (const s of [-1, 1]) {
     b.add(new THREE.BoxGeometry(0.02, 0.08, 0.53), '#1d242b', { pos: [s * 0.622, 0.915, -0.4], rot: [0, s * 0.09, -s * 0.12] });
@@ -249,5 +250,13 @@ function boomGeometry() {
   return b.build();
 }
 
-export const j80Geometry = () => ({ hull: hullGeometry(), deck: interiorGeometry(), rudder: rudderGeometry(), lid: lidGeometry(), mast: mastGeometry(), boom: boomGeometry() });
+/** Couvercle de la trappe avant ; il tourne autour de son bord arrière. Origine : la charnière. */
+function hatchGeometry() {
+  const b = new Builder();
+  const size = V.hatch.size + 0.02;
+  b.add(new THREE.BoxGeometry(size, 0.03, size), '#2b3640', { pos: [0, 0, -size / 2] });
+  return b.build();
+}
+
+export const j80Geometry = () => ({ hatch: hatchGeometry(), hull: hullGeometry(), deck: interiorGeometry(), rudder: rudderGeometry(), lid: lidGeometry(), mast: mastGeometry(), boom: boomGeometry() });
 export const RUDDER_Z = ORIGIN - HINGE;

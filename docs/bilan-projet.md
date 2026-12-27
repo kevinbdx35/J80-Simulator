@@ -44,7 +44,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
 | **2 ter** | **Prise de ris** | **Terminée : les 5 étapes sont faites et validées** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
-| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai (B bis), bout-dehors et règle entre ris et spi (C) en ligne. En cours : hissage et affalage (D1), puis empannage (D2) ; proposition complète au § 7 |
+| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai (B bis), bout-dehors et règle entre ris et spi (C) en ligne. Hissage, affalage et leur panneau (D1) codés, à publier ; puis empannage (D2) ; proposition complète au § 7 |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
 | 6 | Interface complète, mode expert, aides | À faire |
 | 7 | Golfe du Morbihan, puis Saint-Malo | À faire |
@@ -64,9 +64,9 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - Trois aides débrayables : réglage des voiles, équipage, maintien du cap.
 - Vent réel et apparent, risées, vagues qui freinent et font rouler et dont la hauteur suit le vent moyen, gîte, glissement latéral, départ au lof si le bateau est trop toilé.
 - Modèle 3D d'après les plans du constructeur.
-- Spi d'essai provisoire, à activer dans Réglages, et « Choquer tout » (touche `C`).
+- Spi provisoire, et « Choquer tout » (touche `C`).
 
-**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seul le panneau du ris a été dessiné et validé en maquette. Il n'y a ni terre, ni parcours, ni son, ni manœuvre de spi (hissage, affalage, empannage), ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
+**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seuls les panneaux du ris et du spi ont été dessinés et validés en maquette. Il n'y a ni terre, ni parcours, ni son, ni empannage sous spi, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
 
 ## 5. Physique
 
@@ -301,7 +301,7 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 - Forces mesurées sans grand-voile et vers 10 nœuds : au-delà, c'est une extrapolation. La vitesse à 110° et 20 nœuds n'est pas validée.
 - La correction du vent de tête de mât est un premier ordre, calculé vers 65°.
 - Sont **estimés** : le facteur 0,85, les angles où le spi se vide, le spi à contre, le temps de gonflage, la vitesse d'écoute, la position du centre de poussée.
-- L'établissement en 6 secondes est une commodité d'essai, pas une manœuvre.
+- Dans la 0.11.0, l'établissement en 6 secondes est une commodité d'essai ; D1 le remplace.
 - Le dessin est provisoire (`docs/modele-3d.md`).
 
 ### Étape D : proposition retenue (hissage, affalage, empannage)
@@ -370,6 +370,29 @@ Abattre avant de hisser ou d'affaler sera un conseil, pas une action automatique
 5. Même sensibilité pour la vitesse de drisse et la traction à la main.
 6. Interruption à chaque geste : le bateau reste manœuvrable et les équipiers libres retournent au rappel.
 7. Risée pendant le hissage et l'affalage : gîte maximale et départs au lof, 9 tirages au moins, à 12, 16 et 20 nœuds.
+
+**Résultats de la physique de D1 (validée, pas encore publiée)**, valeurs de base, 12 tirages par cas, équipage automatique :
+
+| Vent | Hissage à 110° | à 120° | à 140° |
+|---|---|---|---|
+| 8 nœuds | 12/12, 43 s | 12/12, 41 s | 12/12, 38 s |
+| 12 nœuds | 12/12, 47 s | 12/12, 42 s | 12/12, 38 s |
+| 16 nœuds | 0/12 | **4/12, 68 s : critère non rempli** | 12/12, 41 s |
+| 20 nœuds | 0/12 | 0/12 | 2/12 |
+
+- Quand la drisse bloque, choquer aide peu, car l'écoute est déjà filée. **Abattre à 150° a débloqué les 45 hissages essayés**, à 16 et 20 nœuds.
+- La réussite dépend surtout de la traction à la main (350 N, estimée) : à 16 nœuds et 120°, 0/9 avec 245 N, 4/9 avec 350 N, 9/9 avec 455 N. La force du spi à mi-drisse compte moins (4/9 à −30 %, 1/9 à +30 %), la vitesse de drisse aussi (2/9 et 4/9).
+- **Tension de drisse, calcul gardé** : à 16 nœuds et 120°, le blocage se joue à 362 N en moyenne contre 350 N de traction à la main. Environ trois quarts de cette tension viennent du gonflement minimal, estimé à 0,3, qui reste au spi écoute filée ; aucune mesure ne le confirme. Face aux quatre essais publiés, la tension est juste à 64° (+1 %), mais **sous-estimée de 31 à 41 % aux angles ouverts** (96, 124 et 141°) : la corriger rendrait le hissage plus dur. Une correction qui vide le spi plus loin a été refusée : elle remplit le critère (12/12), mais ne réussit plus que 237 récupérations sur 288. Le critère à 16 nœuds et 120° reste donc **non rempli**.
+- **Risée de +40 % à l'affalage** : le cas normal du joueur est le spi établi. Sur 36 affalages : 17 départs au lof et 56° de gîte au plus à 16 nœuds, 28 départs et 65° à 20 nœuds. Les 4 et 2 départs relevés d'abord venaient de hissages suivis d'un affalage : 20 et 33 hissages sur 36 n'y étaient pas finis, et la risée, liée au déroulage du foc, n'y soufflait presque jamais.
+- **Foc déroulé sans être bordé, essayé puis écarté** : la durée ne monte pas et la gîte à 20 nœuds, sans risée, passe de 53 à 40° au plus. Mais un essai de D1 échoue (annuler l'affalage à 22 nœuds, amure larguée), et l'arrêt sur l'amure est un peu moins souvent annoncé après une annulation, à 20 et 22 nœuds (42 fois sur 48, contre 44). L'ordre actuel est gardé.
+- L'affalage aboutit toujours. À 20 nœuds, spi établi, à 110 ou 120°, il faut souvent choquer et abattre d'abord.
+- Outil : `tools/spi/hoist.mjs`.
+
+**Panneau du spi (intégré, pas encore publié)** : `H`, `Maj + H` et `C`, geste en cours, raison de chaque arrêt, ris grisé. Les conseils apparaissent à partir de 14 nœuds de vent moyen pour hisser et de 16 pour affaler, à moins de 145° du vent (**estimés**). Vent et angle sont moyennés, et le conseil ne cesse que 1,5 nœud plus bas ou 5° plus loin : une risée ne le fait pas clignoter. Le spi reste indiqué comme provisoire.
+
+**Dessin de D1 (validé, pas encore publié)** : la toile sort de la trappe avant et y rentre. À l'affalage, l'amure revient vers la trappe, la têtière descend, un tas se forme sur la plage avant puis rentre. Physique inchangée. Détails dans `docs/modele-3d.md`.
+
+**Séquence de référence demandée, pas encore codée** : au hissage, border et attendre que le spi soit gonflé et porte **avant** de rouler le foc. Aujourd'hui, le foc est roulé dès la drisse en haut, ordre du guide North. Le seuil de 80 % tenu 2 s est une hypothèse à étudier.
 
 #### D2. Empannage par l'intérieur
 

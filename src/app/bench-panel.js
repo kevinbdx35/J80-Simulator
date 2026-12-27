@@ -2,11 +2,11 @@
 import { version } from '../../package.json';
 import { DEG, KNOT, clamp, damp } from '../sim/util.js';
 import { el, say } from './dom.js';
-import { LooseButton } from './loose-button.js';
 import { listenKeys } from './keyboard.js';
 import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
-import { sheetToSlider, sliderToSheet, spiBlock, spiState, spritReminder, spritState } from './spi-status.js';
+import { SpiPanel } from './spi-panel.js';
+import { sheetToSlider, sliderToSheet, spiState, spritState } from './spi-status.js';
 import { SailWatch, realTrim } from './trim-status.js';
 
 const TRIM = [
@@ -39,7 +39,7 @@ export class BenchPanel {
     this.marks = {}; // position réelle, sous chaque curseur
     this.notes = {};
     const box = el('div', { className: 'sliders' }, el('p', { className: 'legend' },
-      el('span', { className: 'key-asked' }), 'demandé', el('span', { className: 'key-real' }), 'position réelle'));
+      el('span', { className: 'key-asked' }), 'demandé', el('span', { className: 'key-real' }), 'position réelle'), this.spiSheet());
     for (const [key, label, min] of TRIM) {
       const input = el('input', { type: 'range', min, max: 1, step: 0.01 });
       // Toucher un réglage le reprend à l'aide automatique.
@@ -81,11 +81,6 @@ export class BenchPanel {
       checks.append(el('label', {}, input, el('span', { textContent: label })));
     }
 
-    this.spiCheck = el('input', { type: 'checkbox' });
-    this.spiCheck.addEventListener('change', () => sim.askSpi(this.spiCheck.checked));
-    this.spiNote = el('p', { className: 'note', id: 'note-spi', hidden: true });
-    this.spiCheck.setAttribute('aria-describedby', 'note-spi');
-    checks.append(el('label', {}, this.spiCheck, el('span', { textContent: 'Spi, essai provisoire' })), this.spiNote);
     this.spritCheck = el('input', { type: 'checkbox' });
     this.spritCheck.addEventListener('change', () => sim.askSprit(this.spritCheck.checked));
     this.spritText = el('span', { className: 'aside' });
@@ -107,82 +102,56 @@ export class BenchPanel {
     const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
     // Toujours présent, vide au repos : un lecteur d'écran n'annonce que les changements d'une zone déjà connue.
     this.notice = el('p', { className: 'notice', role: 'status' });
-    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.spiBox(button), this.notice, this.spiBar, bar);
+    this.root = el('section', { className: 'bench box', ariaLabel: "Banc d'essai" }, read, more, this.notice, bar);
+    this.spi = new SpiPanel(sim);
     this.reef = new ReefPanel(sim);
-    this.deck = el('main', { className: 'deck' }, this.root, this.reef.root);
+    this.right = el('div', { className: 'works' }, this.spi.root, this.reef.root);
+    this.deck = el('main', { className: 'deck' }, this.root, this.right);
     document.body.append(this.deck);
     // Sur téléphone, les panneaux couvrent le bas de la vue : `top` dit où commence la partie cachée.
     this.top = null;
     const narrow = this.narrow = window.matchMedia('(max-width: 700px)');
-    const measure = () => { this.top = narrow.matches ? this.reef.root.getBoundingClientRect().top : null; };
+    const measure = () => { this.top = narrow.matches ? this.right.getBoundingClientRect().top : null; };
     const watch = new ResizeObserver(measure);
-    for (const e of [this.deck, this.root, this.reef.root]) watch.observe(e);
+    for (const e of [this.deck, this.root, this.right]) watch.observe(e);
 
     listenKeys({
       helm: (code, side) => this.hold(code, side), release: (code) => this.release(code),
       releaseAll: () => { for (const k of [...this.held.keys()]) this.release(k); },
-      turn: () => sim.turn(), loose: () => this.loose.press(), reef: (slot) => this.reef.press(slot),
+      turn: () => sim.turn(), loose: () => this.spi.loose.press(), reef: (slot) => this.reef.press(slot), spi: (slot) => this.spi.press(slot),
     });
   }
 
-  /** Commandes du spi d'essai, visibles seulement quand il est là. */
-  spiBox(button) {
+  /** Écoute du spi, parmi les réglages : visible seulement quand il est là. */
+  spiSheet() {
     const { sim } = this;
-    const input = el('input', { type: 'range', min: 0, max: 1, step: 0.01 });
-    input.addEventListener('input', () => {
+    this.spiInput = el('input', { type: 'range', min: 0, max: 1, step: 0.01 });
+    this.spiInput.addEventListener('input', () => {
       if (!sim.boat.spi) return;
       sim.assist.spi = this.spiAuto.checked = false; // toucher l'écoute la reprend à l'équipier
-      sim.boat.spi.order = sliderToSheet(+input.value);
+      sim.boat.spi.order = sliderToSheet(+this.spiInput.value);
     });
     this.spiAuto = el('input', { type: 'checkbox', checked: true });
     this.spiAuto.addEventListener('change', () => { sim.assist.spi = this.spiAuto.checked; });
-    this.spiInput = input;
     this.spiMark = el('i');
     this.spiState = el('span', { className: 'spi-state' });
-    this.spi = el('div', { className: 'spi sliders', role: 'group', ariaLabel: 'Spi, essai provisoire', hidden: true },
-      el('div', { className: 'spi-head' }, el('p', { className: 'spi-title', textContent: 'Spi, essai provisoire' }), this.spiState),
-      this.sheetRow = el('label', {}, el('span', { textContent: 'Écoute de spi' }), el('span', { className: 'track' }, input, el('span', { className: 'real', ariaHidden: 'true' }, this.spiMark))),
-      this.autoRow = el('label', { className: 'spi-auto' }, this.spiAuto, el('span', { textContent: 'Écoute automatique' })),
-      this.sprit = el('div', { className: 'sprit' }, this.spritLine = el('span'), this.spritBar = el('progress', { max: 1, ariaLabel: 'Bout-dehors sorti' })),
-      this.spritNote = el('p', { className: 'note reminder', role: 'status' }),
-      this.turnNote = el('p', { className: 'note', textContent: 'Pour virer ou empanner, retirez d’abord le spi.' }));
-    // Hors du groupe : voiles choquées, « Reprendre les réglages » doit rester là même quand le spi est retiré.
-    this.loose = new LooseButton(sim);
-    this.spiRemove = button('Retirer', () => (sim.spiBusy ? sim.askSpi(false) : sim.askSprit(false)));
-    this.spiBar = el('div', { className: 'spi-bar', hidden: true }, this.spiRemove, this.loose.node);
-    return this.spi;
+    return this.sheet = el('div', { className: 'spi-sheet', role: 'group', ariaLabel: 'Écoute de spi', hidden: true },
+      el('label', {}, el('span', { textContent: 'Écoute de spi' }), el('span', { className: 'track' }, this.spiInput, el('span', { className: 'real', ariaHidden: 'true' }, this.spiMark))),
+      el('div', { className: 'spi-line' }, el('label', { className: 'spi-auto' }, this.spiAuto, el('span', { textContent: 'Écoute automatique' })), this.spiState));
   }
 
   showSpi() {
     const { sim } = this;
     const { spi } = sim.boat;
-    const { spiBusy } = sim;
-    const block = spiBlock(sim);
-    this.spiCheck.checked = sim.spiWanted;
-    this.spiCheck.disabled = !!block;
-    this.spiNote.hidden = !block;
-    say(this.spiNote, block);
-    this.spritCheck.checked = spiBusy || sim.controls.sprit === 1;
-    this.spritCheck.disabled = spiBusy;
-    const sprit = spritState(sim.boat);
-    const out = sim.boat.sprit > 0 || sim.controls.sprit === 1;
-    say(this.spritText, sprit.text);
+    this.deck.classList.toggle('busy', sim.spiBusy);
+    this.deck.classList.toggle('tight', sim.spiBusy || sim.reefing.goal !== null); // sur téléphone, l'essentiel seulement
+    this.spritCheck.checked = sim.spiBusy || sim.controls.sprit === 1;
+    this.spritCheck.disabled = sim.spiBusy;
+    say(this.spritText, spritState(sim.boat).text);
     if (this.turnButton.disabled !== sim.spiBlocks) this.turnButton.disabled = sim.spiBlocks;
-    this.spi.hidden = !spiBusy && !out;
-    this.sheetRow.hidden = this.autoRow.hidden = this.turnNote.hidden = !spi;
-    say(this.spritLine, `Bout-dehors ${sprit.text}`);
-    this.spritBar.hidden = sprit.part === 0 || sprit.part === 1;
-    this.spritBar.value = sprit.part;
-    say(this.spritNote, spritReminder(sim));
-    this.spiRemove.hidden = !sim.spiWanted && sim.controls.sprit === 0; // déjà demandé : plus rien à retirer
-    const verb = spiBusy ? 'Retirer' : 'Rentrer';
-    say(this.spiRemove, verb);
-    this.spiRemove.ariaLabel = spiBusy ? 'Retirer le spi' : 'Rentrer le bout-dehors';
-    this.loose.update();
-    this.spiBar.hidden = this.loose.node.hidden && this.spiRemove.hidden;
-    if (!spi) say(this.spiState, spiBusy ? 'Attend le bout-dehors' : '');
+    this.sheet.hidden = !spi;
     if (!spi) return;
-    say(this.spiState, spiState(sim.boat));
+    say(this.spiState, sim.spiWork.goal ? '' : spiState(sim.boat));
     this.spiAuto.checked = sim.assist.spi;
     if (document.activeElement !== this.spiInput || sim.assist.spi) this.spiInput.value = sheetToSlider(spi.order);
     this.spiMark.style.transform = `translateX(${(sheetToSlider(spi.sheet) * 100).toFixed(1)}%)`;
@@ -210,9 +179,10 @@ export class BenchPanel {
       const now = sim.steering ? sim.controls.helm : 0;
       sim.steer(clamp(now * side < 0 ? 0 : now + side * dt * 1.4, -1, 1)); // la barre s'enfonce tant qu'on appuie
     }
+    this.spi.update(dt);
     this.reef.update(dt);
     this.showSpi();
-    const text = NOTICES[sim.notice] ?? '';
+    const text = sim.spiWork.halt === 'side' ? '' : NOTICES[sim.notice] ?? ''; // le panneau du spi le dit déjà
     say(this.notice, this.narrow.matches ? text.replace(' (C)', '') : text); // pas de clavier sur téléphone
     const gathering = sim.notice === 'gather';
     say(this.turnButton, gathering ? 'Annuler' : Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner');
@@ -235,7 +205,7 @@ export class BenchPanel {
     set('leeway', deg(this.leeway));
     set('vmg', `${((b.u * Math.cos(b.twa) + b.v * Math.sin(b.twa)) / KNOT).toFixed(1)} nd`);
     set('main', main);
-    set('jib', b.spi?.on === 1 ? 'Roulé' : b.jib.load < 0.2 ? 'Voile déventée' : jib);
+    set('jib', b.spi?.furl === 1 ? 'Roulé' : b.jib.load < 0.2 ? 'Voile déventée' : jib);
     for (const [k, input] of Object.entries(this.sliders)) if (document.activeElement !== input || sim.assist[k === 'crew' ? 'crew' : 'trim']) input.value = sim.controls[k];
     this.explainTrims();
   }

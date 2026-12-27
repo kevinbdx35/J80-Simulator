@@ -1,7 +1,7 @@
 // Spi d'essai : forme dessinée et textes, sans navigateur.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { shapeSpi } from '../src/render/boat/spinnaker.js';
+import { COLS, ROWS, hatchOpening, shapeSpi, sheetPath } from '../src/render/boat/spinnaker.js';
 import { looseAction } from '../src/app/loose-button.js';
 import { command } from '../src/app/keyboard.js';
 import { OrbitView } from '../src/render/orbit.js';
@@ -11,17 +11,17 @@ import { SPI } from '../src/data/spinnaker.js';
 import { createBoat } from '../src/sim/boat/state.js';
 import { DEG } from '../src/sim/util.js';
 
-const at = (over = {}, side = 1, awa = 90) => { const b = createBoat({ side, awa: side * awa * DEG, aws: 7 }); b.spi = Object.assign(createSpi(90, SPI, side), over); const p = new Float32Array(19 * 15 * 3); shapeSpi(b, 0, p); return p; };
+const at = (over = {}, side = 1, awa = 90) => { const b = createBoat({ side, awa: side * awa * DEG, aws: 7 }); b.spi = Object.assign(createSpi(90, SPI, side), over); const p = new Float32Array((ROWS + 1) * (COLS + 1) * 3); shapeSpi(b, 0, p); return p; };
 const wide = (p) => { let a = Infinity; let z = -Infinity; for (let i = 0; i < p.length; i += 3) { a = Math.min(a, p[i]); z = Math.max(z, p[i]); } return z - a; };
 
 test('forme du spi : sous le vent, symétrique, surface proche des 65 m²', () => {
   const s = at(); const t = at({}, -1); let area = 0;
-  for (let i = 0; i < 19 * 15; i++) assert.ok(Math.abs(s[3 * i + 1] - t[3 * i + 1]) < 1e-5);
+  for (let i = 0; i < (ROWS + 1) * (COLS + 1); i++) assert.ok(Math.abs(s[3 * i + 1] - t[3 * i + 1]) < 1e-5);
   const mean = (p) => { let m = 0; for (let i = 0; i < p.length; i += 3) m += p[i]; return m / (p.length / 3); };
   assert.ok(mean(s) < -1 && mean(t) > 1);
   const v = (n) => [s[3 * n], s[3 * n + 1], s[3 * n + 2]];
   const tri = (a, b, c) => { const [u, w] = [b, c].map((q) => q.map((x, k) => x - a[k])); return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; };
-  for (let i = 0; i < 18; i++) for (let j = 0; j < 14; j++) { const n = i * 15 + j; area += tri(v(n), v(n + 15), v(n + 1)) + tri(v(n + 1), v(n + 15), v(n + 16)); }
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) { const n = i * 15 + j; area += tri(v(n), v(n + 15), v(n + 1)) + tri(v(n + 1), v(n + 15), v(n + 16)); }
   assert.ok(area > 58 && area < 78, `${area}`);
 });
 
@@ -39,7 +39,7 @@ test('curseur d’écoute : 1 bordée, 0 filée, aller et retour', () => {
 
 test('état du spi : chaque situation a son texte', () => {
   const say = (over, side = 1) => spiState({ side, spi: { ...createSpi(90), ...over } });
-  assert.equal(say({}), 'Porte'); assert.equal(say({}, -1), 'À contre'); assert.equal(say({ on: 0.5 }), 'Se met en place'); assert.equal(say({ want: 0 }), 'Se retire');
+  assert.equal(say({}), 'Porte'); assert.equal(say({}, -1), 'À contre');
   assert.match(say({ open: 0.2 }), /vent trop de l’avant/); assert.match(say({ delta: 1.5 }), /trop choquée/); assert.equal(say({ fill: 0.4 }), 'Se gonfle'); assert.match(say({ delta: -0.8 }), /trop bordée/);
 });
 

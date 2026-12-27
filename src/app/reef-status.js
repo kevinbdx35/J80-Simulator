@@ -112,7 +112,7 @@ export function reefStatus(sim, { from = null, cause = stopCause(sim) } = {}) {
     const taken = r.hooked;
     return {
       name: taken ? 'Ris pris' : 'Pleine surface', steps: [], measure: null, stop: null, step: null, title: null, blocked,
-      info: blocked ? 'Pas de ris avec le spi. Retirez d’abord le spi.' : taken ? `Grand-voile réduite, ${area(REEFED)}. Bordure et cunningham sont sans effet.` : `Grand-voile entière, ${area(M.area)}. Le ris réduit la surface et la gîte.`,
+      info: blocked ? 'Pas de ris avec le spi. Affalez d’abord le spi.' : taken ? `Grand-voile réduite, ${area(REEFED)}. Bordure et cunningham sont sans effet.` : `Grand-voile entière, ${area(M.area)}. Le ris réduit la surface et la gîte.`,
     };
   }
   const step = paused ? sailStep(r, goal) : nextStep(r, goal);

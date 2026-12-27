@@ -8,6 +8,7 @@ import { cappedAim, sheetAim } from './loose.js';
 import { stepReef } from './reef.js';
 import { againstShrouds, withoutShrouds } from './rig.js';
 import { boomLimit } from './shape.js';
+import { stepRig, workMoment } from './spi-rig.js';
 import { stepSpi } from './spinnaker.js';
 import { TRIMS } from './state.js';
 
@@ -27,7 +28,8 @@ function handle(b, c, dt) {
   }
   b.crewSide = approach(b.crewSide, clamp(c.crew, -1, 1) * b.side, C.rate * dt);
   stepReef(b.reef, c, dt, b.trim);
-  b.sprit = approach(b.sprit, b.spi ? 1 : c.sprit, dt / SPI.spritTime); // sous spi, il reste sorti : simplification
+  b.sprit = approach(b.sprit, c.sprit, dt / SPI.spritTime);
+  stepRig(b, c.spiWork, dt);
   if (b.spi) stepSpi(b.spi, dt, sheetAim(b));
 }
 
@@ -82,7 +84,7 @@ export function stepBoat(b, c, { wind, current = STILL, sea = CALM }, dt, emit =
   const shock = S.addedResistance * RHO * G * ((H.beam * H.beam) / H.waterline) * sea.head * 2 * clamp(b.u / 2, -1, 1);
   const x = air.x + water.x - MASS * G * sea.ahead - shock;
   const y = air.y + water.y - MASS * G * sea.abeam * S.rollCoupling;
-  const k = air.k + water.k + righting(b.heel + S.rollCoupling * Math.atan(sea.abeam)) + crewMoment(b.crewSide, b.heel, b.reef.mate);
+  const k = air.k + water.k + righting(b.heel + S.rollCoupling * Math.atan(sea.abeam)) + crewMoment(b.crewSide, b.heel, b.reef.mate) - workMoment(b, b.crewSide, b.heel);
   const n = air.n + water.n;
 
   b.u += (x / M_SURGE + (M_SWAY / M_SURGE) * b.v * b.r) * dt;

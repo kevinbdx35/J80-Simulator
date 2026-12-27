@@ -18,13 +18,15 @@ export function sequence({ tws, n, draw }) {
     }
   };
   run(null, 15); run('sans spi', 10);
-  s.askSpi(true); run('établissement', 11); // bout-dehors compris
+  const away = s.course - 30 * DEG; s.course = away; run(null, 6); // hissé à 140°, puis retour à 110°
+  s.askSpi(true); run('hissage', 80, () => !s.spiWork.goal); s.course = away + 30 * DEG;
   run('spi établi', 10);
   s.assist.spi = false; const { sheet } = b.spi; b.spi.order = 9.4; run('dégonflement', 8);
   b.spi.order = sheet; run('regonflement', 16);
   s.assist.spi = true; s.loosen(true); run('choquer tout', 6); s.loosen(false); run('reprise', 14);
-  s.askSpi(false); run('retrait', 8);
-  s.askSpi(true); run(null, 14);
+  s.course = away; run(null, 8); s.askSpi(false); run('affalage', 80, () => !s.spiWork.goal); out.down = b.spi === null;
+  s.askSpi(true); run(null, 80, () => b.spi.hoist > 0.6); s.askSpi(false); run('annulation à mi-drisse', 80, () => !s.spiWork.goal);
+  s.setSpi(80); s.course = away + 30 * DEG; run(null, 14);
   s.steer(1); run('passage à contre', 25, () => b.twa < -60 * DEG); s.steer(0); run('passage à contre', 3); out.aback = b.side !== b.spi.set; // barre à fond vers le vent
   s.loosen(true); s.steer(1); run('retour du bon bord', 25, () => b.side === b.spi.set && b.twa > 100 * DEG); // abattre et empanner
   // Le même passage, imposé : le bateau tourne à 15°/s, spi plein, du largue jusqu'à l'autre bord, puis revient. Il réussit à tous les vents.

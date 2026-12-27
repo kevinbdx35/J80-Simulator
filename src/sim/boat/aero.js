@@ -88,9 +88,9 @@ export function sailForces(b, wx, wy, ug, vg) {
   const across = Math.abs(b.jibSide);
   const jibLoad = clamp((across - 0.2) / 0.8, 0, 1);
   const { spi } = b;
-  const on = spi ? spi.on : 0; // le foc se roule à mesure que le spi prend sa place
-  const count = on === 1 ? 3 : 6;
-  const ahead = spi ? jibLoad * (1 - on) + spi.params.mainShift * on : jibLoad; // voile d'avant qui dévie le vent de la grand-voile
+  const furl = spi ? spi.furl : 0; // part du foc roulée
+  const count = furl === 1 ? 3 : 6;
+  const ahead = spi ? Math.max(jibLoad * (1 - furl), spi.params.mainShift * spi.on * spi.hold) : jibLoad; // voile d'avant qui dévie le vent de la grand-voile
 
   let push = 0; // moment du vent sur la bôme (N·m) : positif, il l'ouvre ; négatif, il la ramène
   let area = 0;
@@ -108,7 +108,7 @@ export function sailForces(b, wx, wy, ug, vg) {
     o.px = luffX - Math.cos(angle) * c;
     o.py = -side * Math.sin(angle) * c;
     o.st = st;
-    o.area = isJib ? st.area * (1 - on) : st.area; // toile déployée
+    o.area = isJib ? st.area * (1 - furl) : st.area; // toile déployée
     // Vent apparent de la tranche : gradient, vitesse du bateau, lacet et roulis compris.
     o.ax = wx * st.wind + ug;
     o.ay = (wy * st.wind + vg + b.r * o.px) * cosHeel + b.p * st.z;
@@ -137,12 +137,12 @@ export function sailForces(b, wx, wy, ug, vg) {
     most += o.area * o.q * load * FULL_LIFT;
   }
   // Traînée induite : le gréement entier se comporte comme une seule aile.
-  const front = spi ? F.area * (1 - on) + spi.params.area * on : F.area;
+  const front = spi ? F.area * (1 - furl) + spi.params.area * spi.on : F.area;
   let whole = lift; // spi compris ; `lift` reste celle des voiles plates, pour la dépuissance
   if (spi) {
     spiWind(b, wx, wy, ug, vg, S.gradient);
-    area += spi.q * spi.params.area * on;
-    whole += spi.q * spi.params.area * on * spi.cl;
+    area += spi.q * spi.params.area * spi.on;
+    whole += spi.q * spi.params.area * spi.on * spi.cl;
   }
   const mean = area > 0 ? whole / area : 0;
   const induced = (mean * (mainArea + front)) / (Math.PI * height ** 2);
@@ -183,10 +183,10 @@ export function sailForces(b, wx, wy, ug, vg) {
     out.twist = shape.twist;
   };
   report(b.main, 0, main);
-  if (on < 1) report(b.jib, 3, jib);
+  if (furl < 1) report(b.jib, 3, jib);
   b.main.boom = lee;
   b.main.push = push;
   b.main.face = b.side * face;
-  b.jib.load = jibLoad * (1 - on);
+  b.jib.load = jibLoad * (1 - furl);
   return sum;
 }

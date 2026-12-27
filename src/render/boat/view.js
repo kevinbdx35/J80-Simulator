@@ -1,9 +1,10 @@
 // Affiche un bateau du simulateur. Lecture seule.
 import * as THREE from 'three';
+import { DEG } from '../../sim/util.js';
 import { ORIGIN, approximate as A, verified as V } from './dimensions.js';
 import { RUDDER_Z, j80Geometry } from './model.js';
 import { Sails } from './sails.js';
-import { SpiView } from './spinnaker.js';
+import { SpiView, hatchOpening } from './spinnaker.js';
 
 export class BoatView {
   constructor() {
@@ -25,6 +26,11 @@ export class BoatView {
     add(g.deck);
     this.rudder = add(g.rudder);
     this.rudder.position.z = RUDDER_Z;
+    // Trappe avant : le couvercle pivote sur sa charnière, au bord arrière.
+    const H = V.hatch;
+    const half = (H.size + 0.02) / 2;
+    this.hatch = add(g.hatch);
+    this.hatch.position.set(0, H.y - Math.sin(H.slope) * half, H.z + Math.cos(H.slope) * half);
     const mast = add(g.mast);
     mast.position.set(0, V.mast.foot, V.mast.z);
     mast.rotation.x = V.mast.rake;
@@ -54,6 +60,7 @@ export class BoatView {
     this.rudder.rotation.y = b.rudder;
     this.boom.rotation.y = b.boom;
     this.sails.update(b, time);
-    this.spi.update(b, time);
+    this.spi.update(b, time, this.sails.jib.geometry.attributes.position.array);
+    this.hatch.rotation.x = V.hatch.slope + hatchOpening(b) * A.hatchOpen * DEG;
   }
 }

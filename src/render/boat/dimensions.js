@@ -22,6 +22,8 @@ export const verified = {
   rudderHead: [[-4.15, 0.18], [-3.99, 0.6], [-3.86, 0.62], [-3.8, 0.55]],
   cockpit: { front: 0.2, halfWidth: 0.54, floor: 0.37 },
   roof: { front: -2.2, back: 0.2, top: 1.12, halfFront: 0.32, halfBack: 0.63 },
+  // Trappe de pont avant : 420 × 420 mm (fiche technique 2024, spécifications de construction). [y, z] de son centre et pente : plans A2 et A3.
+  hatch: { size: 0.42, y: 1.015, z: -1.87, slope: -0.2 },
   mast: { z: G.mastZ, foot: G.mastFoot, length: G.mastLength, rake: G.mastRake, hounds: G.hounds },
   stay: [0, 0.93, -3.98],
   boom: { height: G.boomHeight, length: G.boomLength, drop: G.boomDrop },
@@ -42,6 +44,7 @@ export const approximate = {
   tiller: 1.28,
   boomRadius: G.boomRadius,
   gooseneckBack: G.gooseneckBack,
+  hatchOpen: 100, // degrés, charnière à l'arrière ; le chantier la monte à l'avant ou à l'arrière
   clothGap: 4.7, // degrés entre la toile appuyée et le plan des haubans : place pour le creux entre deux points du maillage
   bunt: [0.085, 0.065], // demi-largeur et demi-hauteur de chaque boudin de toile, ris pris
   reefLineAlong: 3.62, // retour de bosse le long de la bôme, un peu en arrière de l'œillet pour tendre la bordure

@@ -1,4 +1,5 @@
 // État et commandes du bateau. Angles en radians, vitesses en m/s, positions en mètres.
+import { createHands } from './spi-rig.js';
 import { createReef } from './reef.js';
 
 /** Commandes, de 0 (largué) à 1 (à fond), sauf mention. Les valeurs de départ conviennent au près par brise moyenne. */
@@ -20,7 +21,8 @@ export const createControls = (over = {}) => ({
   reefLine: 0,
   reefEase: 0, // 1 : écoute et hale-bas choqués pour la manœuvre
   haul: 0, // 1 : l'équipage tire la bôme vers l'axe à la main, pour empanner
-  sprit: 0, // 1 : bout-dehors demandé sorti
+  sprit: 0, // bout-dehors demandé : 0 rentré, 1 sorti
+  spiWork: null, // ordres pour le hissage et l'affalage (spi-work.js)
   reefHold: 0, // 1 : l'équipier se tient, rien ne bouge au mât
   ...over,
 });
@@ -40,6 +42,7 @@ export function createBoat(over = {}) {
     reef: createReef(), // état réel du ris (reef.js)
     loose: false, // « Choquer tout » en cours (loose.js)
     sprit: 0, // bout-dehors réel : 0 rentré, 1 sorti
+    hands: createHands(), // équipiers au travail sur le spi (spi-rig.js)
     spi: null, // spi d'essai (spinnaker.js), ou null
     boom: 0, // angle de bôme, positif vers tribord
     jibSide: 1, // bord du vent pour lequel le foc est bordé, -1 à 1

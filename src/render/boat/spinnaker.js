@@ -1,31 +1,143 @@
-// Spi d'essai, forme provisoire. Il lit l'état de la physique : bord, part en place, remplissage, écoute et vent apparent. Aucun effet sur les forces.
-// Cotes de la voile : certificat ORC (data/spinnaker.js). Creux, plis, hauteur du point d'écoute et angle selon l'écoute : estimés.
+// Spi : forme provisoire. Il lit l'état de la physique (amure, drisse, bordure ramassée, remplissage, écoute, vent apparent) et la forme du foc dessiné. Aucun effet sur les forces.
+// Cotes de la voile : certificat ORC (data/spinnaker.js). Creux, plis, hauteur du point d'écoute, angle selon l'écoute et trajet de la toile jusqu'à la trappe : estimés.
 import * as THREE from 'three';
 import { DEG, clamp, lerp, smoothstep, table } from '../../sim/util.js';
 import { SPI } from '../../data/spinnaker.js';
 import { verified as V } from './dimensions.js';
 
-const ROWS = 18;
-const COLS = 14;
+export const ROWS = 34;
+export const COLS = 14;
 const TACK = [-0.04, 0.86, V.mast.z - SPI.tack]; // bout du bout-dehors sorti, dans l'axe du tube dessiné rentré
-const HEAD = [0, 10.8, V.mast.z + 0.2]; // drisse : 10,07 m au certificat, plus le franc-bord
+const HEAD = [0, 10.8, V.mast.z + 0.2]; // drisse : 10,07 m au certificat, plus le franc-bord ; devant le mât, incliné vers l'arrière
 const LEAD = [1.05, 0.75, 3.3]; // renvoi de l'écoute sur le pont, côté sous le vent
 const CLEW_UP = 1.1; // point d'écoute au-dessus du point d'amure
 const GIRTHS = [[0, SPI.foot], [0.33, 7.6], [0.5, SPI.half], [0.75, 4.9], [0.9, 2.6], [1, 0.15]];
 const CAMBER = 0.24;
 const CHORD = 0.88; // corde ÷ toile, à ce creux
+const H = V.hatch;
 
-/** Remplit `p` (x, y, z par point). @returns place du point d'écoute */
-export function shapeSpi(b, time, p) {
+// Trajet de la toile entre le sac et la tête de mât, côté sous le vent (x × bord) : trappe, plage avant, sous la bordure du foc, puis montée devant l'étai.
+const PATH = [
+  [0, H.y - 0.3, H.z], [0, H.y + 0.045, H.z - 0.05], [0.03, 0.99, H.z - 0.33], [0.05, 0.95, -2.45], [0.06, 0.94, -2.7], [0.07, 0.945, -2.95], [0.09, 0.955, -3.2], [0.12, 0.965, -3.42],
+  [0.16, 0.975, -3.62], [0.26, 0.975, -4.12], [0.34, 1.05, -4.25], [0.36, 1.35, -4.25],
+];
+const OUT = 10; // premier point du trajet dehors, devant le foc
+// Tas de toile sur la plage avant : demi-largeur (dans les filières) et hauteur à chaque point du trajet.
+const HEAP = [[0.12, 0], [0.16, 0.03], [0.24, 0.15], [0.36, 0.32], [0.42, 0.38], [0.4, 0.35], [0.3, 0.24], [0.18, 0.11], [0.08, 0], [0.07, 0], [0.07, 0]];
+const LANDED = 0.3; // part de drisse à laquelle la têtière touche le pont ; le reste est le tas qui rentre
+while (PATH.length <= ROWS) PATH.push([0, 1, 2].map((k) => lerp(PATH[OUT + 1][k], HEAD[k], (PATH.length - OUT - 1) / (ROWS - OUT - 1))));
+const ARC = PATH.map(() => 0);
+for (let i = 1; i <= ROWS; i++) ARC[i] = ARC[i - 1] + Math.hypot(...PATH[i].map((x, k) => x - PATH[i - 1][k]));
+const FREE = [0.9, 1.1, -4.6]; // où va l'amure larguée : sous le vent, devant le foc
+const LINE = Math.hypot(TACK[0] - PATH[OUT][0], TACK[1] - PATH[OUT][1], TACK[2] - PATH[OUT][2]);
+
+/** Point du trajet à la distance `a` du sac. */
+function along(a, lee, out) {
+  let i = 1;
+  while (i < ROWS && ARC[i] < a) i++;
+  const t = clamp((a - ARC[i - 1]) / (ARC[i] - ARC[i - 1]), 0, 1);
+  for (let k = 0; k < 3; k++) out[k] = lerp(PATH[i - 1][k], PATH[i][k], t);
+  out[0] *= lee;
+  return out;
+}
+
+/** Où est la têtière sur le trajet. Au hissage, elle part de l'avant, amure déjà dehors ; à l'affalage, elle se pose sur le tas, puis rentre avec lui. */
+function headAt({ tack, hoist }) {
+  const up = lerp(Math.min(ARC[OUT], tack * (ARC[OUT] + LINE)), ARC[ROWS], hoist);
+  const down = hoist > LANDED ? lerp(ARC[OUT], ARC[ROWS], (hoist - LANDED) / (1 - LANDED)) : (ARC[OUT] * hoist) / LANDED;
+  return lerp(down, up, tack);
+}
+
+/** Ouverture de la trappe, 0 à 1 : l'équipier arrière l'ouvre en prenant son poste et la ferme en le quittant, bout-dehors rentré ; elle reste ouverte tant que de la toile est dehors, sauf foc roulé, spi établi. */
+export const hatchOpening = ({ spi, hands }) => (spi ? Math.max(smoothstep(0, 1, hands.aft), smoothstep(0, 0.05, spi.tack + spi.hoist)) * (1 - smoothstep(0, 1, spi.furl)) : 0);
+
+const NEAR = 0.14; // écart gardé entre les deux toiles
+const JIB = 11; // points par rangée du foc
+const section = Array.from({ length: JIB }, () => [0, 0]);
+/** Appui sur l'étai et le foc : un point passé derrière est ramené devant, sous le vent. Dessin seulement, la physique l'ignore. */
+function clear(p, n, jib, lee) {
+  const last = jib.length - 3 * JIB;
+  const y = p[n + 1];
+  const top = jib[last + 1];
+  if (y > top + 0.5 || y < jib[1] - 0.02) return;
+  const rows = last / (3 * JIB);
+  for (let q = 0; q < JIB; q++) { // coupe du foc à cette hauteur
+    const [low, high] = [jib[3 * q + 1], jib[last + 3 * q + 1]];
+    const r = clamp((y - low) / (high - low), 0, 1) * rows;
+    const i = Math.min(rows - 1, Math.floor(r));
+    const a = 3 * (i * JIB + q);
+    section[q][0] = lerp(jib[a], jib[a + 3 * JIB], r - i);
+    section[q][1] = lerp(jib[a + 2], jib[a + 3 * JIB + 2], r - i);
+  }
+  const [[x0, z0], [x1, z1]] = [section[0], section[JIB - 1]];
+  // Derrière l'étai, même foc roulé, la toile reste du côté sous le vent.
+  const back = p[n + 2] - z0;
+  const aside = smoothstep(-0.8, -0.35, back) * (1 - smoothstep(2, 3, back)) * (1 - smoothstep(top + 0.3, top + 0.5, y)) * Math.max(0, NEAR + 0.02 - lee * p[n]);
+  p[n] += lee * aside;
+  const chord = Math.hypot(x1 - x0, z1 - z0);
+  const [dx, dz] = [(x1 - x0) / chord, (z1 - z0) / chord];
+  const [nx, nz] = [lee * dz, -lee * dx]; // vers l'avant et sous le vent
+  const u = (p[n] - x0) * dx + (p[n + 2] - z0) * dz;
+  const fade = smoothstep(0, 0.4, chord) * smoothstep(-0.35, 0, u) * (1 - smoothstep(chord + 0.1, chord + 0.6, u)) * (1 - smoothstep(top, top + 0.5, y));
+  if (fade === 0) return;
+  const v = (p[n] - x0) * nx + (p[n + 2] - z0) * nz;
+  let face = 0;
+  for (let q = 1; q < JIB; q++) {
+    const [ua, ub] = [q - 1, q].map((k) => (section[k][0] - x0) * dx + (section[k][1] - z0) * dz);
+    if (u < ua || u > ub) continue;
+    const [va, vb] = [q - 1, q].map((k) => (section[k][0] - x0) * nx + (section[k][1] - z0) * nz);
+    face = lerp(va, vb, (u - ua) / (ub - ua || 1));
+    break;
+  }
+  const deep = face + NEAR - v;
+  const push = fade * Math.max(0, deep) * (1 - smoothstep(1, 1.8, deep)); // bien plus loin, il n'est pas contre ce foc
+  p[n] += nx * push;
+  p[n + 2] += nz * push;
+}
+
+/** Toile posée sur le pont : là où le foc passe au-dessus, elle reste sous sa bordure. */
+function under(p, n, jib) {
+  let near = Infinity;
+  let y = 0;
+  for (let q = 1; q < JIB; q++) {
+    const a = 3 * (q - 1);
+    const [dx, dz] = [jib[a + 3] - jib[a], jib[a + 5] - jib[a + 2]];
+    const t = clamp(((p[n] - jib[a]) * dx + (p[n + 2] - jib[a + 2]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const far = Math.hypot(p[n] - jib[a] - t * dx, p[n + 2] - jib[a + 2] - t * dz);
+    if (far < near) [near, y] = [far, lerp(jib[a + 1], jib[a + 4], t)];
+  }
+  p[n + 1] = Math.min(p[n + 1], y - 0.05 + smoothstep(0.2, 0.5, near));
+}
+
+const head = [0, 0, 0];
+const corner = [0, 0, 0];
+const spot = [0, 0, 0];
+
+/** Remplit `p` (x, y, z par point). @param jib points du foc dessiné, s'il faut s'en écarter. @returns place du point d'écoute */
+export function shapeSpi(b, time, p, jib = null) {
   const { spi } = b;
   const lee = -spi.set; // le point d'écoute reste du bord où le spi est réglé
+  // L'amure sort la première par la trappe et passe sous le foc ; la têtière suit, puis monte.
+  const drawn = spi.tack * (ARC[OUT] + LINE);
+  const end = headAt(spi);
+  along(end, lee, head);
+  // Toile encore au sac, ou déjà ramenée : elle est sur le trajet. `free` : tout est dehors ; `fly` : le spi vole, tenu par ses trois coins.
+  const free = smoothstep(0.45, 0.7, spi.hoist) * (1 - smoothstep(0.55, 1, spi.gather));
+  const fly = smoothstep(0.7, 1, spi.hoist) * (1 - smoothstep(0, 0.55, spi.gather));
+  const heap = smoothstep(0, LANDED, spi.hoist) * (1 - free) * lerp(0.35, lerp(1, 0.5, spi.hoist), spi.gather); // le tas grossit avec la bordure, puis avec la toile qui descend, et se vide dans la trappe
+
   const full = spi.on * spi.fill;
   const swell = smoothstep(0, 0.85, full);
   const loose = 1 - swell;
   const wind = clamp((Math.sin(b.awa) * spi.set) / 0.3, -1, 1); // à contre, le creux s'inverse sans saut
   const spread = lerp(0.3, 1, swell) * smoothstep(0, 0.2, spi.on);
   const angle = clamp(12 + (spi.sheet - 3.5) * 13, 8, 85) * DEG;
-  const clew = [0, 0, 0];
+  const foot = [lerp(lee * FREE[0], TACK[0], spi.tack), lerp(FREE[1], TACK[1], spi.tack), lerp(FREE[2], TACK[2], spi.tack)];
+  // Point d'amure sur le trajet, puis de la sortie du foc au bout-dehors.
+  const reach = clamp((drawn - ARC[OUT]) / LINE, 0, 1);
+  along(Math.min(end, ARC[OUT]), lee, corner);
+  for (let k = 0; k < 3; k++) corner[k] = lerp(corner[k], TACK[k], reach);
+
   let n = 0;
   for (let i = 0; i <= ROWS; i++) {
     const h = i / ROWS;
@@ -34,20 +146,92 @@ export function shapeSpi(b, time, p) {
     const [ox, oz] = [lee * Math.cos(a), -Math.sin(a)]; // vers l'extérieur du creux
     const chord = CHORD * table(GIRTHS, h) * spread;
     const belly = 4 * h * (1 - h) * lerp(0.35, 1.9, swell) * lerp(0.4, 1, Math.abs(wind)); // le guindant, plus long que l'écart amure-drisse, part en avant
+
+    const place = Math.min(end, Math.max(ARC[i], free * ARC[OUT]));
+    along(place, lee, spot);
+    const up = Math.max(0, place - ARC[OUT]);
+    const left = end - place; // toile entre ce point et la têtière
+    const luff = i === OUT ? 1 : i < OUT ? free : left <= 0 ? 0 : 1 - up / (end - ARC[OUT]); // part du guindant sous la têtière ; la bordure rejoint l'amure avant que le spi vole, pour qu'elle ne quitte pas le bout-dehors
+    const low = 1 - smoothstep(0, 2.6, up);
+    const girth = i < OUT ? 0 : lerp(0.07, 0.95, smoothstep(0, 2.2, up)) * smoothstep(0, 4.5, left); // demi-largeur de la toile qui pend : large en bas, en pointe à la têtière
+    const [wide, tall] = i < OUT ? HEAP[i] : HEAP[OUT];
+    const flat = lerp(0.07, wide, heap) * smoothstep(0, 0.3, left + reach);
     for (let j = 0; j <= COLS; j++) {
       const s = j / COLS;
       const folds = loose * (0.16 * Math.sin(s * 21 + h * 4) + 0.3 * s * Math.sin(time * 8 - s * 5 + h * 6)) * Math.sin(Math.PI * Math.min(1, h + 0.12)) * smoothstep(0, 0.2, spi.on);
       const out = belly + 4 * s * (1 - s) * CAMBER * chord * lerp(0.25, 1, swell) * wind + folds;
-      const x = lerp(TACK[0], HEAD[0], h) + ax * s * chord + ox * out;
-      const y = lerp(TACK[1] + CLEW_UP * s, HEAD[1], h);
-      const z = lerp(TACK[2], HEAD[2], h) + az * s * chord + oz * out;
-      p[n++] = x;
-      p[n++] = y;
-      p[n++] = z;
-      if (i === 0 && j === COLS) clew.splice(0, 3, x, y, z);
+      // La toile qui vole.
+      const fx = lerp(foot[0], head[0], h) + ax * s * chord + ox * out;
+      const fy = lerp(foot[1] + CLEW_UP * s * spi.hoist, head[1], h);
+      const fz = lerp(foot[2], head[2], h) + az * s * chord + oz * out;
+      // La toile qui pend, en plis qui descendent avec la têtière ; vers l'amure, elle s'étale entre bout-dehors, têtière et trappe.
+      const away = luff * (1 - s) * reach;
+      let px = spot[0] + (corner[0] - lee * PATH[OUT][0]) * away;
+      let py = spot[1] + (corner[1] - PATH[OUT][1]) * away;
+      let pz = spot[2] + (corner[2] - PATH[OUT][2]) * away;
+      if (i < OUT) { // sur le pont : un tas bosselé, posé
+        const lump = 0.6 + 0.26 * Math.sin(s * 9 + i * 2.3 + end * 1.6) + 0.18 * Math.sin(s * 17 - i * 1.7 - end * 2.3);
+        px -= (corner[0] - lee * PATH[OUT][0]) * away * (1 - smoothstep(-V.stay[2], 1 - V.stay[2], -pz)); // elle double le pied de l'étai avant de rejoindre l'axe
+        px += lee * flat * (2 * s - 1);
+        py += heap * tall * Math.sqrt(Math.sin(Math.PI * s)) * lump - heap * 0.03 * (2 * s - 1) ** 2;
+        pz += heap * 0.05 * Math.sin(s * 11 + i * 1.9 + end) * Math.min(1, tall * 8);
+      } else {
+        const wave = 0.5 + 0.3 * Math.sin(s * 15 + left * 1.1) + 0.2 * Math.sin(s * 8 - left * 1.9 + time * 3);
+        px += lee * girth * lerp(2 * s - 1, 2 * s, smoothstep(0, 0.5, up)) * (1 + 0.12 * Math.sin(left * 2.1 + time * 2));
+        py += girth * 0.75 * s * low; // le bas remonte vers le large : il est tenu par le pied, hors de l'eau
+        pz -= girth * (0.42 * wave + 0.5 * Math.sin(Math.PI * s) * smoothstep(0, 3, left)) * smoothstep(0.2, 1.8, up);
+      }
+      p[n] = lerp(px, fx, fly);
+      p[n + 1] = lerp(py, fy, fly);
+      p[n + 2] = lerp(pz, fz, fly);
+      if (jib) {
+        if (place >= ARC[OUT]) clear(p, n, jib, lee);
+        else under(p, n, jib);
+      }
+      n += 3;
     }
   }
-  return clew;
+  const c = 3 * COLS;
+  return [p[c], p[c + 1], p[c + 2]];
+}
+
+/** Écoute : du point d'écoute au renvoi, en passant sous le foc avec la toile puis au large de son point d'écoute. */
+export function sheetPath(b, clew, jib = null) {
+  const { spi } = b;
+  const lee = -spi.set;
+  const end = headAt(spi);
+  const inside = spi.gather > 0.55 || spi.hoist < 0.7;
+  const points = [];
+  if (inside) {
+    const from = Math.min(end, ARC[OUT]);
+    points.push(along(from, lee, [0, 0, 0]));
+    for (let i = 1; i <= OUT; i++) if (ARC[i] > from) points.push([lee * PATH[i][0], PATH[i][1], PATH[i][2]]);
+  } else points.push(clew);
+  const last = [lee * LEAD[0], LEAD[1], LEAD[2]];
+  if (jib) { // où l'écoute couperait le foc, elle en fait le tour
+    const from = points.at(-1);
+    const [x0, z0, x1, z1] = [jib[0], jib[2], jib[3 * JIB - 3], jib[3 * JIB - 1]];
+    const chord = Math.hypot(x1 - x0, z1 - z0);
+    const [dx, dz] = [(x1 - x0) / chord, (z1 - z0) / chord];
+    const side = (q) => (q[0] - x0) * dz - (q[2] - z0) * dx;
+    const [sa, sb] = [side(from), side(last)];
+    if (sa * sb < 0) {
+      const t = sa / (sa - sb);
+      const via = from.map((x, k) => lerp(x, last[k], t));
+      const u = (via[0] - x0) * dx + (via[2] - z0) * dz;
+      const more = u > 0 ? Math.max(0, chord + 0.25 - u) : 0;
+      if (more > 0) {
+        const start = (from[0] - x0) * dx + (from[2] - z0) * dz;
+        for (const f of [0.15, 0.35, 0.55, 0.75, 0.92]) { // au large de son creux
+          const off = (0.09 + 0.72 * f * (1 - f)) * chord;
+          if (start < f * chord - 0.1) points.push([x0 + dx * f * chord + lee * dz * off, lerp(from[1], via[1], f), z0 + dz * f * chord - lee * dx * off]);
+        }
+        points.push([via[0] + dx * more, via[1], via[2] + dz * more]);
+      }
+    }
+  }
+  points.push(last);
+  return points;
 }
 
 export class SpiView {
@@ -73,26 +257,35 @@ export class SpiView {
     this.sprit = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 12).translate(0, 0.5, 0), dark);
     this.sprit.position.copy(from);
     this.sprit.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.reach.clone().normalize());
-    this.rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), dark);
-    for (const m of [this.cloth, this.sprit, this.rope]) m.renderOrder = -2;
-    this.group.add(this.cloth, this.sprit, this.rope);
+    const strand = new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0);
+    this.rope = Array.from({ length: OUT + 7 }, () => new THREE.Mesh(strand, dark));
+    for (const m of [this.cloth, this.sprit, ...this.rope]) m.renderOrder = -2;
+    this.group.add(this.cloth, this.sprit, ...this.rope);
     this.way = new THREE.Vector3();
     this.up = new THREE.Vector3(0, 1, 0);
   }
 
-  update(b, time) {
+  /** @param jib points du foc dessiné au même instant */
+  update(b, time, jib) {
     this.group.visible = b.sprit > 0 || b.spi !== null;
     if (!this.group.visible) return;
     this.sprit.scale.y = this.reach.length() * Math.max(0.001, b.sprit); // place réelle du bout-dehors
-    this.cloth.visible = this.rope.visible = b.spi !== null && b.spi.on > 0;
-    if (!this.cloth.visible) return;
+    this.cloth.visible = b.spi !== null && b.spi.tack + b.spi.hoist > 0;
+    if (!this.cloth.visible) {
+      for (const m of this.rope) m.visible = false;
+      return;
+    }
     const { geometry } = this.cloth;
-    const clew = shapeSpi(b, time, geometry.attributes.position.array);
+    const clew = shapeSpi(b, time, geometry.attributes.position.array, jib);
     geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
-    this.way.set(-b.spi.set * LEAD[0] - clew[0], LEAD[1] - clew[1], LEAD[2] - clew[2]);
-    this.rope.position.fromArray(clew);
-    this.rope.scale.y = this.way.length();
-    this.rope.quaternion.setFromUnitVectors(this.up, this.way.normalize());
+    const points = sheetPath(b, clew, jib);
+    this.rope.forEach((m, i) => {
+      m.visible = i < points.length - 1;
+      if (!m.visible) return;
+      this.way.fromArray(points[i + 1]).sub(m.position.fromArray(points[i]));
+      m.scale.y = Math.max(0.001, this.way.length());
+      m.quaternion.setFromUnitVectors(this.up, this.way.normalize());
+    });
   }
 }
