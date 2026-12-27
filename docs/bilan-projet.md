@@ -44,16 +44,16 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 2 bis | Correction de la grand-voile pleine surface | Faite, en ligne |
 | **2 ter** | **Prise de ris** | **Terminée : les 5 étapes sont faites et validées** |
 | 3 | J/80 jouable : finition du bateau, instruments de base, Baie de Quiberon | À faire |
-| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai (B bis), bout-dehors et règle entre ris et spi (C), hissage, affalage et leur panneau (D1, 0.12.0). Reste l'empannage (D2) ; proposition complète au § 7 |
+| **4** | **Spi** : modèle de force, spi d'essai, puis gréement, hissage, affalage, empannage, équipage | **En cours** : modèle provisoire retenu (B), spi d'essai (B bis), bout-dehors et règle entre ris et spi (C), hissage, affalage et leur panneau (D1, 0.12.0), empannage et son panneau (D2, 0.13.0). Reste l'étape E ; détails au § 7 |
 | 5 | Vagues, marée, courants, météo réelle | À faire |
 | 6 | Interface complète, mode expert, aides | À faire |
 | 7 | Golfe du Morbihan, puis Saint-Malo | À faire |
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.12.0 (hissage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 254 sur 254 (233 dans la 0.11.0). Compilation réussie.
+**Tests** : 278 sur 278 (254 dans la 0.12.0). Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -66,7 +66,7 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 - Modèle 3D d'après les plans du constructeur.
 - Spi provisoire, hissé et affalé par l'équipage (touche `H`), et « Choquer tout » (touche `C`).
 
-**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seuls les panneaux du ris et du spi ont été dessinés et validés en maquette. Il n'y a ni terre, ni parcours, ni son, ni empannage sous spi, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
+**Ce qui est provisoire ou absent** : le panneau de gauche est un banc d'essai, pas l'interface finale ; seuls les panneaux du ris et du spi ont été dessinés et validés en maquette. Il n'y a ni terre, ni parcours, ni son, ni sillage, ni équipage visible. Courant, grains, soleil, feux et brume existent dans le code mais ne sont pas accessibles en jeu ; le courant y reste nul. Les curseurs montrent les commandes, et un trait blanc la position réelle. En réglage automatique, l'écart reste sous 5 % de la course, même en manœuvre ; il compte quand le joueur bouge vite un curseur (2 à 3 s pour toute la course d'une écoute) ou pendant un ris.
 
 ## 5. Physique
 
@@ -244,7 +244,7 @@ Au meilleur gain au vent, l'écart va de −0,22 nœud à 8 nœuds de vent à 0,
 - Pas de spi avec un ris : choix de simplification, pas une interdiction du manuel. Appliqué depuis la 0.11.0.
 - Empannage par l'intérieur, comme le décrit le guide J/Boats 2000. Par l'extérieur, que le guide réserve à plus de 20 nœuds : option future.
 
-## 7. Le spi (modèle provisoire, 0.12.0)
+## 7. Le spi (modèle provisoire, 0.13.0)
 
 Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétractable : ni tangon, ni bras.
 
@@ -269,7 +269,7 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **Écarts de vitesse, vent dans les risées du jeu**
 
-- 11 vitesses mesurées en mer, vers 10 à 13 nœuds : 8 dans leur marge, les 3 autres à 0,2 nœud au plus.
+- 11 vitesses déduites de la figure 3.19 de la thèse, vers 10 à 13 nœuds : 8 dans leur marge, les 3 autres à 0,2 nœud au plus.
 - Guide, de 90 à 120° : 15 points sur 19 dans la tolérance. Manqués : 90° à 14 nœuds (+0,26), 110° à 14 (+0,30), 16 (+0,50) et 20 nœuds (−2,74).
 - À 135°, le bateau dépasse le guide de 0,2 à 1,0 nœud ; à 150°, de 0,6 à 1,2 nœud.
 
@@ -304,9 +304,29 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 - L'établissement en 6 secondes, commodité d'essai de la 0.10.0 et de la 0.11.0, est remplacé par le hissage de D1.
 - Le dessin est provisoire (`docs/modele-3d.md`).
 
+**Abri du foc (A2) :** effet réel, mais aucune mesure foc-spi trouvée. Non modélisé. Le blocage à 16 nœuds et 120° reste ouvert.
+
+**Ordre du foc** : le manuel du J/80, le guide d'équipage J/80 et Yachting World roulent le foc après le spi ; North le roule vite, pour dégager le vent du spi. L'ordre de la 0.12.0 est conservé pour l'instant. Séquence à tester après D2 : foc roulé une fois l'écoute bordée, sans seuil de gonflement. Critères, fixés avant les essais :
+
+- 8, 12, 16 et 20 nœuds ; 110, 120, 140 et 150° ; 12 tirages ; même fenêtre de mesure pour les deux ordres.
+- Aucun blocage permanent ; interruption et annulation possibles à chaque geste.
+- Aucun départ au lof de plus qu'avec l'ordre actuel jusqu'à 16 nœuds ; résultats donnés tels quels à 20 nœuds.
+- Durée, gîte, drisse, poussée et force latérale données pour chaque cas.
+- Sans spi, et spi établi : identique au bit près.
+
+**Conseil de hissage** : les 12 hissages essayés aboutissent en 90 s dès 120° du vent réel à 14 nœuds, 130° à 16, 140° à 18 et 150° à 20. Le panneau conseille ces angles depuis la 0.13.0. Ils dépendent de la traction de 350 N, **estimée**. Le conseil suit le vent moyen de 10 s, attend 3 s et garde 1,5 nœud de marge : 4 changements d'angle au plus en 30 minutes, à cap tenu à 125°. « Vous y êtes » compare le cap à la direction moyenne du vent sur 2 minutes, avec 6° de marge : 2 changements au plus en 30 minutes à conseil égal, contre 11 à 35 avant.
+
+**Regonflement du spi** : sa durée suit la règle « 3 × √surface ÷ vent apparent ». Le facteur 3 est **estimé**, sans source : durée à vérifier sur des vidéos chronométrées. Il doit rester facile à changer : une seule valeur, `fillTime`, dans `src/data/spinnaker.js`.
+
+**À reprendre dans l'étape FINITION :**
+
+- Au hissage et à l'affalage, une écoute frôle le balcon sur environ 40 % des images contrôlées. Dessin seulement.
+- Sur téléphone, à forte gîte, la coque passe en partie derrière le panneau.
+- Fluidité à mesurer sur un vrai téléphone. Sur ordinateur, empannage : 22 ms par image, avant comme après le nouveau dessin.
+
 ### Étape D : proposition retenue (hissage, affalage, empannage)
 
-**Ordre du travail** : D1 (hissage et affalage), physique seule d'abord, avec une commande d'essai simple ; puis maquette du panneau à valider ; puis panneau. D2 (empannage) seulement après validation de D1. Tant que D2 n'existe pas, « Empanner » reste grisé sous spi.
+**Ordre du travail** : D1 (hissage et affalage), physique seule d'abord, avec une commande d'essai simple ; puis maquette du panneau à valider ; puis panneau. D2 (empannage) seulement après validation de D1. Les deux sont faites.
 
 **Principe** : comme pour le ris, chaque geste fait avancer un état réel à vitesse limitée. La force du spi dépend de la surface hissée et de son gonflement. L'établissement en 6 secondes disparaît. Interrompre garde chaque élément à sa place ; annuler repart en sens inverse depuis cette position.
 
@@ -388,9 +408,11 @@ Abattre avant de hisser ou d'affaler sera un conseil, pas une action automatique
 - L'affalage aboutit toujours. À 20 nœuds, spi établi, à 110 ou 120°, il faut souvent choquer et abattre d'abord.
 - Outil : `tools/spi/hoist.mjs`.
 
-**Panneau du spi (0.12.0)** : `H`, `Maj + H` et `C`, geste en cours, raison de chaque arrêt, ris grisé. Les conseils apparaissent à partir de 14 nœuds de vent moyen pour hisser et de 16 pour affaler, à moins de 145° du vent (**estimés**). Vent et angle sont moyennés, et le conseil ne cesse que 1,5 nœud plus bas ou 5° plus loin : une risée ne le fait pas clignoter. Le spi reste indiqué comme provisoire.
+**Panneau du spi (0.12.0)** : `H`, `Maj + H` et `C`, geste en cours, raison de chaque arrêt, ris grisé. Le conseil d'affalage apparaît à partir de 16 nœuds de vent moyen, à moins de 145° du vent (**estimé**) ; celui de hissage a changé dans la 0.13.0. Vent et angle sont moyennés, et le conseil ne cesse que 1,5 nœud plus bas ou 5° plus loin : une risée ne le fait pas clignoter. Le spi reste indiqué comme provisoire.
 
 **Dessin de D1 (validé, 0.12.0)** : la toile sort de la trappe avant et y rentre. À l'affalage, l'amure revient vers la trappe, la têtière descend, un tas se forme sur la plage avant puis rentre. Le dessin n'a aucun effet sur la physique : trajet, plis et tas sont estimés, et les contacts avec les haubans et le balcon ne sont pas contrôlés. Détails dans `docs/modele-3d.md`.
+
+**Panneau de D2 (validé, 0.13.0)** : `V` lance l'empannage, puis l'interrompt ou le reprend ; `Maj + V` l'annule. `H` attend la fin. À la barre seule, rien n'est commandé : `H` et `C` restent disponibles. 648 suites de trois commandes (`V`, `Maj + V`, `H`, `Maj + H`, `R`, `C`) à trois moments : aucun état bloqué.
 
 **Séquence de référence demandée, pas encore codée** : au hissage, border et attendre que le spi soit gonflé et porte **avant** de rouler le foc. Aujourd'hui, le foc est roulé dès la drisse en haut, ordre du guide North. Le seuil de 80 % tenu 2 s est une hypothèse à étudier.
 
@@ -434,7 +456,33 @@ Le spi enroulé autour de l'étai est réel, mais non simulé.
 | 16 nœuds | environ 168° | 146° |
 | 20 nœuds | environ 167° | 148° |
 
-Compté en vent réel, le passage s'ouvrirait donc 12 à 25° d'apparent plus tôt, spi encore bien gonflé : empannage plus facile, mais peu crédible. À confirmer avant de coder D2.
+Compté en vent réel, le passage s'ouvrirait donc 12 à 25° d'apparent plus tôt, spi encore bien gonflé : empannage plus facile, mais peu crédible. Retenu pour D2 : 160° **apparent**.
+
+**Résultats de la physique de D2 (validée, 0.13.0)**, 12 tirages par cas, équipage automatique :
+
+| Vent, angle | Réussis | Avant le passage | Spi regonflé, en tout | Gîte la plus forte |
+|---|---|---|---|---|
+| 8 nœuds, 120° | 12/12 | 6,3 s | 23 s | 15° |
+| 8 nœuds, 140° | 12/12 | 5,5 s | 23 s | 15° |
+| 12 nœuds, 120° | 12/12 | 5,8 s | 18 s | 17° |
+| 12 nœuds, 140° | 12/12 | 5,3 s | 19 s | 17° |
+| 16 nœuds, 120° | 12/12 | 5,5 s | 17 s | 22° |
+| 16 nœuds, 140° | 12/12 | 5,0 s | 17 s | 23° |
+| 20 nœuds, 120° | 12/12, **1 départ au lof** | 5,8 s | 22 s | 38° |
+| 20 nœuds, 140° | 12/12 | 4,9 s | 18 s | 23° |
+
+- Le spi se vide selon le chemin du point d'écoute, donc selon l'écoute filée, pas selon le temps.
+- Pause, annulation, double annulation et « Choquer tout » à chaque geste, de 8 à 20 nœuds : 1 440 cas sur 1 440 repartent. Les 288 récupérations restent identiques.
+- **Reprise après une pause** : le point d'écoute avançait d'un coup de 0,7 à 1,2 m. Le mou est maintenant repris à la vitesse normale de l'écoute : 0,032 m au plus par pas de calcul au changement d'ordre.
+- Outils : `tools/spi/gybe*.mjs`.
+
+**Limites de D2**
+
+- **Vidage, vitesse des écoutes et regonflement sont estimés** : aucune mesure trouvée pendant le passage.
+- À 20 nœuds et 120°, une double annulation peut mettre **71 s** à repartir (pire cas des essais).
+- À 20 nœuds en partant de 120°, **un départ au lof sur 12 empannages**.
+- Sur téléphone, à forte gîte, la coque est en partie cachée par le panneau : à reprendre dans FINITION.
+- L'enroulement autour de l'étai n'est pas simulé.
 
 #### Commandes prévues
 

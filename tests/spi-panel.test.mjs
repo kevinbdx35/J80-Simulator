@@ -77,20 +77,40 @@ test('fin du hissage et de l’affalage : un appui juste avant interrompt, juste
   }
 });
 
-test('conseils : seuils estimés de 14 et 16 nœuds, seulement trop près du vent, et adaptés à ce qui est déjà fait', () => {
-  assert.equal(SPI.tips.hoist, 14); assert.equal(SPI.tips.drop, 16);
-  const shown = (kn, twa, over = {}) => { const t = new SpiTips(); const s = { steadyWind: kn * KNOT, boat: { twa: -twa * DEG }, spiWork: { goal: null }, spiBusy: false, reefBusy: false, ...over }; t.update(s, 0.1); return t.shown; };
-  assert.equal(shown(13.9, 120), null); assert.equal(shown(14.1, 120), 'hoist'); assert.equal(shown(20, 150), null); assert.equal(shown(20, 120, { spiWork: { goal: 'up' } }), null); assert.equal(shown(20, 120, { reefBusy: true, reefing: { goal: null } }), null);
-  assert.equal(shown(15.9, 120, { spiBusy: true }), null); assert.equal(shown(16.1, 120, { spiBusy: true }), 'drop');
-  const s = sail(); assert.match(spiStatus(s, 'hoist').tip, /Abattez vers 150° avant de hisser/); s.setSpi(100); assert.match(spiStatus(s, 'drop').tip, /choquez tout, abattez vers 150°/); s.loosen(true); assert.doesNotMatch(spiStatus(s, 'drop').tip, /choquez/);
+test('conseil d’affalage : au-delà de 16 nœuds, trop près du vent, et adapté à ce qui est déjà fait', () => {
+  const shown = (kn, twa, over = {}) => { const t = new SpiTips(); t.update({ steadyWind: kn * KNOT, boat: { heading: 0, twa: -twa * DEG }, spiWork: { goal: null }, spiBusy: true, reefBusy: false, ...over }, 0.1); return t.shown; };
+  assert.equal(shown(15.9, 120), null); assert.equal(shown(16.1, 120), 'drop'); assert.equal(shown(20, 150), null); assert.equal(shown(20, 120, { spiWork: { goal: 'up' } }), null); assert.equal(shown(20, 120, { spiBusy: false }), null);
+  const s = sail(); s.setSpi(100); assert.match(spiStatus(s, { shown: 'drop' }).tip, /choquez tout, abattez vers 150°/); s.loosen(true); assert.doesNotMatch(spiStatus(s, { shown: 'drop' }).tip, /choquez/);
 });
 
-test('conseils : le vent de la mer du jeu ne les fait pas clignoter, même juste au seuil', () => {
-  for (const knots of [13, 14, 15]) for (const draw of [1, 2]) {
-    const s = new Simulation({ windFrom: 0, knots, puff: 0.8 }); s.wind.time = draw * 23; s.boat.heading = s.course = -125 * DEG; s.boat.twa = 125 * DEG;
-    const tips = new SpiTips(); const at = []; let was = null;
-    for (let t = 0; t < 300; t += STEP) { s.step(STEP); tips.update(s, STEP); if (tips.shown !== was) { at.push(t); was = tips.shown; } }
-    for (let i = 2; i < at.length; i++) assert.ok(at[i] - at[i - 1] > 10, `${knots} nœuds : ${at}`);
-    assert.ok(at.length <= 8, `${knots} nœuds : ${at.length} changements en 5 minutes`);
+test('conseil de hissage et d’empannage : un angle par force de vent, « vous y êtes » une fois atteint', () => {
+  const advice = (kn, twa) => { const t = new SpiTips(); t.update({ steadyWind: kn * KNOT, boat: { heading: 0, twa: twa * DEG }, spiWork: { goal: null }, spiBusy: false, reefBusy: false }, 0.1); return t.advice; };
+  assert.equal(advice(13.9, 120), null);
+  for (const [kn, angle] of [[14, 120], [16, 130], [18, 140], [20, 150], [24, 150]]) { assert.equal(advice(kn + 0.01, 100).angle, angle); assert.ok(!advice(kn + 0.01, angle - 5).there && advice(kn + 0.01, -angle).there); }
+  const s = sail(); const at = (a) => spiStatus(s, { advice: a }).tip;
+  assert.match(at(advice(16.1, 100)), /Vers 16 nœuds, abattez à 130° avant de hisser/); assert.match(at(advice(16.1, 135)), /hissez à 130°. Vous y êtes/); assert.equal(at(null), '');
+  s.setSpi(100); assert.match(at(advice(18.1, 100)), /Avant d’empanner dans cette brise, abattez vers 140°/); assert.equal(at(advice(18.1, 145)), '');
+});
+
+test('conseils : 30 minutes de vent du jeu, sans changement rapide', () => {
+  for (const knots of [15, 17]) {
+    const s = new Simulation({ windFrom: 0, knots, puff: 0.8 }); s.boat.twa = 125 * DEG; const tips = new SpiTips(); const at = []; let was;
+    for (let t = 0; t < 1800; t += 0.05) { // le vent seul, au même endroit : assez pour juger le conseil
+      s.wind.update(0.05); s.wind.sample(0, 0, null, s.env.wind); s.steadyWind += (s.env.wind.speed - s.steadyWind) * (1 - Math.exp(-0.05 / 4));
+      tips.update(s, 0.05); const now = tips.advice?.angle ?? 0; if (now !== was) at.push(t); was = now;
+    }
+    for (let i = 2; i < at.length; i++) assert.ok(at[i] - at[i - 1] > 10, `${knots} nœuds : ${at.map(Math.round)}`);
+    assert.ok(at.length <= 60, `${knots} nœuds : ${at.length} changements`);
   }
+});
+
+test('« Vous y êtes » ne clignote pas à cap constant, même juste sous l’angle conseillé, et suit la barre', () => {
+  for (const twa of [125, 127, 129]) {
+    const s = new Simulation({ windFrom: 0, knots: 16, puff: 0.8 }); s.boat.heading = s.course = -twa * DEG; s.boat.twa = twa * DEG; const tips = new SpiTips(); let n = 0; let was;
+    for (let t = 0; t < 420; t += STEP) { s.step(STEP); tips.update(s, STEP); const now = tips.advice?.there; if (t > 20 && was !== undefined && now !== was) n++; was = now; }
+    assert.ok(n <= 2, `${twa}° : ${n} changements en 7 minutes`);
+  }
+  const tips = new SpiTips(); const sim = { steadyWind: 16 * KNOT, boat: { heading: 0, twa: 110 * DEG }, spiWork: { goal: null }, spiBusy: false, reefBusy: false };
+  for (let t = 0; t < 5; t += 0.1) tips.update(sim, 0.1); assert.ok(!tips.advice.there);
+  sim.boat = { heading: -30 * DEG, twa: 140 * DEG }; let t = 0; for (; t < 60 && !tips.advice.there; t += 0.1) tips.update(sim, 0.1); assert.ok(t < 20, `${t} s`);
 });

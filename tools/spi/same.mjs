@@ -1,0 +1,5 @@
+// Empreinte de tout l'état, sans empannage : sous spi, ou sans spi avec virement ou empannage. node tools/spi/same.mjs <spi|sans> <vent> <angle>
+import { createHash } from 'node:crypto'; import { start } from './run.mjs'; const [kind, tws, twa] = [process.argv[2], +process.argv[3], +process.argv[4]]; const dt = 1 / 120; const out = [];
+for (let draw = 1; draw <= 3; draw++) { const h = createHash('sha256'); const s = start({ tws, twa, draw, v: 6.5, spi: kind === 'spi' }); const b = s.boat;
+  for (let i = 0; i < 180 / dt; i++) { if (kind === 'sans' && i === 60 / dt) s.turn(); if (kind === 'spi' && i === 60 / dt) s.loosen(true); if (kind === 'spi' && i === 70 / dt) s.loosen(false); if (kind === 'spi' && i === 110 / dt) s.askSpi(false); s.step(dt); const p = b.spi; h.update(Float64Array.of(b.x, b.z, b.u, b.v, b.r, b.heel, b.heading, b.boom, b.side, b.drive, p?.sheet ?? 0, p?.fill ?? 0, p?.x ?? 0, p?.y ?? 0, p?.hoist ?? 0)); } out.push(h.digest('hex').slice(0, 10)); }
+console.log(kind, tws, twa, out.join(' '));

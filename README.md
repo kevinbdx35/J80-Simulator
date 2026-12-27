@@ -2,7 +2,7 @@
 
 Simulateur nautique du voilier J/80, en 3D dans le navigateur. JavaScript, Three.js et Vite.
 
-**État : physique du J/80, prise de ris comprise, et un spi provisoire, au sac au départ, que l'équipage hisse et affale.** L'empannage sous spi n'existe pas encore. Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
+**État : physique du J/80, prise de ris comprise, et un spi provisoire, au sac au départ, que l'équipage hisse, empanne et affale.** Le bateau navigue à toutes les allures dans le vent et des vagues dont la hauteur suit le vent moyen. Il n'y a pas encore de courant en jeu. Le panneau affiché est un banc d'essai provisoire. Ne pas utiliser pour naviguer.
 
 ```bash
 npm install
@@ -17,7 +17,7 @@ Glisser pour tourner la vue, molette ou pincement pour s'approcher. `?quality=lo
 ## Commandes
 
 - `←` `→` ou `A` `D` (`Q` `D` en AZERTY) : barre, tenue tant que la touche est enfoncée. Ensuite le bateau garde son cap.
-- `V` : virer ou empanner.
+- `V` : virer ou empanner. Sous spi, empanner seulement : pendant la manœuvre, `V` interrompt ou reprend, `Maj` + `V` annule. Mêmes protections que `R`.
 - `R` : l'action du bouton jaune du panneau « Ris » (prendre, interrompre, reprendre, larguer). `Maj` + `R` : annuler, donc renvoyer la voile ou reprendre le ris. Après un changement de sens, un bouton attend une seconde.
 - Un curseur atteint avec `Tab` se règle aux flèches. Après la souris ou le doigt, `←` `→` reviennent à la barre et `↑` `↓` règlent encore le curseur.
 - `H` : l'action du bouton jaune du panneau « Spi », encore provisoire (hisser, interrompre, reprendre, affaler). `Maj` + `H` : annuler. Mêmes protections que `R`. « Sortir le bout-dehors » (Réglages) le commande seul. Le ris et le spi s'excluent. `C` ou le bouton « Choquer tout » : largue grand-voile, hale-bas, foc déroulé et spi ; un second appui reprend les réglages. Le bateau reste à barrer.

@@ -8,6 +8,7 @@ import { cappedAim, sheetAim } from './loose.js';
 import { stepReef } from './reef.js';
 import { againstShrouds, withoutShrouds } from './rig.js';
 import { boomLimit } from './shape.js';
+import { stepClew } from './spi-gybe.js';
 import { stepRig, workMoment } from './spi-rig.js';
 import { stepSpi } from './spinnaker.js';
 import { TRIMS } from './state.js';
@@ -30,7 +31,7 @@ function handle(b, c, dt) {
   stepReef(b.reef, c, dt, b.trim);
   b.sprit = approach(b.sprit, c.sprit, dt / SPI.spritTime);
   stepRig(b, c.spiWork, dt);
-  if (b.spi) stepSpi(b.spi, dt, sheetAim(b));
+  if (b.spi) stepSpi(b.spi, dt, stepClew(b, dt) ? b.spi.sheet : sheetAim(b));
 }
 
 const signed = (f, a) => (a < 0 ? -f(-a) : f(a));

@@ -50,6 +50,14 @@ export class SpiCrew {
     if (this.bear) this.bearAway(f, lean, dt);
   }
 
+  /** Le spi vient de changer de bord : il repart de ce qu'il voit, écoute en main. */
+  resume(b) {
+    this.rest();
+    this.level = 0;
+    this.felt = null;
+    b.spi.order = b.spi.sheet;
+  }
+
   /** Tout est déjà choqué : il attend, et reprendra l'écoute au réglage du moment. */
   rest() {
     this.alarm = false;

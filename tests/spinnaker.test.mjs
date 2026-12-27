@@ -288,10 +288,10 @@ test('spi d’essai : écoute au joueur, l’équipier n’y touche plus ; « Re
   s.reset(); assert.equal(s.boat.spi, null); assert.equal(s.spiCrew, null); assert.equal(s.notice, null);
 });
 
-test('spi d’essai : ni virement ni empannage commandé du bon bord ; viré malgré soi, le message prévient puis s’efface', () => {
+test('spi d’essai : pas de virement commandé du bon bord ; viré malgré soi, le message prévient puis s’efface', () => {
   const s = reaching(); hoist(s);
-  s.turn(); assert.equal(s.maneuver, null); assert.equal(s.notice, null);
-  const b = s.boat; b.side = -1; b.heading = 60 * DEG; b.twa = -60 * DEG; b.heel = 0; s.course = b.heading; s.step(1 / 120); assert.equal(s.notice, null); for (let i = 0; i < 150; i++) s.step(1 / 120); assert.equal(s.notice, 'back');
+  const b = s.boat; const { twa } = b; b.twa = 60 * DEG; s.turn(); assert.equal(s.maneuver, null); assert.equal(s.notice, null); b.twa = twa; // virement toujours refusé ; l'empannage est permis depuis D2
+  b.side = -1; b.heading = 60 * DEG; b.twa = -60 * DEG; b.heel = 0; s.course = b.heading; s.step(1 / 120); assert.equal(s.notice, null); for (let i = 0; i < 150; i++) s.step(1 / 120); assert.equal(s.notice, 'back');
   s.turn(); assert.ok(s.maneuver); s.maneuver = null; // de l'autre bord, il peut virer pour revenir
   b.heading = -110 * DEG; b.twa = 110 * DEG; b.side = 1; b.u = 3; s.course = b.heading; for (let i = 0; i < 120 * 8; i++) s.step(1 / 120); assert.equal(s.notice, null);
 });

@@ -1,0 +1,5 @@
+// Conseil de hissage pendant 30 minutes simulées, bateau en route. node tools/spi/advice.mjs <vent> <tirage> [angle]
+import { start } from './run.mjs'; import { SpiTips } from '../../src/app/spi-status.js'; const [kn, draw, twa = 125] = process.argv.slice(2).map(Number);
+const s = start({ tws: kn, twa, draw, v: 6.5, spi: false }); const tips = new SpiTips(); const dt = 1 / 120; const at = []; let was; let words = 0; let said;
+for (let t = 0; t < 1800; t += dt) { s.step(dt); if (Math.round(t / dt) % 2) continue; tips.update(s, 2 * dt); const a = tips.advice; const now = a?.angle ?? 0; if (now !== was) at.push([t, now]); was = now; const w = JSON.stringify(a); if (w !== said) words++; said = w; }
+const gaps = at.slice(1).map((x, i) => x[0] - at[i][0]).slice(1); console.log(`${kn} nd, tirage ${draw}, ${twa}° : ${at.length - 1} changements d'angle en 30 min, écart le plus court ${gaps.length ? Math.min(...gaps).toFixed(0) : '–'} s, ${words} textes ; angles vus ${[...new Set(at.map((x) => x[1]))].join(', ')}`);

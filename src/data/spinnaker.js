@@ -40,7 +40,7 @@ export const SPI_PARAMETERS = {
   sprit: doc([0.076, 1.905], 'm', 'rules', 'bout-dehors devant la coque : rentré au plus, sorti (règle C.8.3)'),
   spritTime: est(3, 's', 'étape C : pour le sortir ou le rentrer entièrement, à la main'),
   spritReminder: est(10, 's', 'étape C : bout-dehors sorti sans spi avant de rappeler la règle de classe. Choix d’affichage'),
-  tips: est({ hoist: 14, drop: 16, angle: 145, to: 150, memory: 10, angleMemory: 3, windBack: 1.5, angleBack: 5, hold: 3 }, 'nœuds ; nœuds ; ° ; ° ; s ; s ; nœuds ; ° ; s', 'conseils avant de hisser ou d’affaler, affichage seul : vent moyen et angle où ils apparaissent, angle conseillé, durées des moyennes, écarts et attente avant de changer'),
+  tips: est({ byWind: [[14, 14, 120], [15, 16, 130], [17, 18, 140], [19, 20, 150]], drop: 16, angle: 145, to: 150, memory: 10, dirMemory: 120, thereBack: 6, angleMemory: 3, windBack: 1.5, angleBack: 5, hold: 3 }, '[à partir de, affiché, °] en nœuds ; nœuds ; ° ; ° ; s ; s ; ° ; s ; nœuds ; ° ; s', 'conseils avant de hisser ou d’affaler, affichage seul : vent moyen et angle où ils apparaissent, angle conseillé, durées des moyennes, écarts et attente avant de changer'),
   // Hissage et affalage (étape D1).
   halyard: doc(10.073, 'm', 'cert', 'hauteur de drisse (ISP) : course de la têtière'),
   halyardLoad: mes([[75, 0.64], [112, 0.65], [141, 0.5]], '° ; –', 'thesis', 'tension ÷ (pression × surface), avec grand-voile. Appliquée au vent non perturbé : redonne 897 N à 64° (essai G1)'),
@@ -74,6 +74,17 @@ export const SPI_PARAMETERS = {
   emergency: est({ off: 15, heel: 22, hard: 35, extra: 2, rate: 1, calmHeel: 20, calmOff: 15, calm: 1.5 }, '° ; ° ; ° ; m ; m/s ; ° ; ° ; s', 'choqué d’urgence : écart au lof, gîte avec barre en butée, ou gîte seule qui le déclenchent ; longueur filée au plus en plus de celle du moment, vitesse ; gîte, écart et durée du retour au calme'),
   flogging: est(0.1, '', 'Cx de la part vide du spi, qui bat, comme les autres voiles'),
   heelMemory: est(1, 's', 'gîte moyenne à laquelle il se fie, après le retard de l’équipage Régate'),
+  // Empannage par l'intérieur (étape D2). Aucune mesure pendant le passage : tout est estimé.
+  passage: est(160, '°', 'vent apparent à partir duquel le point d’écoute passe entre l’étai et le guindant'),
+  deep: est(168, '°', 'vent apparent que tient le barreur pendant le passage : un peu plus que l’ouverture, sans que la grand-voile empanne'),
+  gybeHelm: est(0.45, '', 'barre au plus pendant la manœuvre ; comme l’empannage sans spi'),
+  clewPath: est(5.5, 'm', 'chemin du point d’écoute, de son poste à l’étai : bordure (7,37) moins la sortie du bout-dehors (1,9), cotes du certificat'),
+  newSheet: est(1.5, 'm/s', 'nouvelle écoute reprise à la main, voile vide ; ralentie par la tension comme la drisse'),
+  clewEmpty: est([0.4, 0.9], '', 'loi de vidage : part du chemin vers l’étai où le spi commence à se vider, puis n’est plus tenu'),
+  oldSheet: est(1.5, 'm/s', 'ancienne écoute filée pendant le passage ; même valeur que sheetOut'),
+  byClew: est(true, '', 'empannage commandé : le spi se vide selon la place du point d’écoute, donc à la vitesse des écoutes ; false, essais : selon le vent (emptyTime)'),
+  emptyTime: est(3, '', 'temps de vidage selon le vent, même règle que le gonflage (fillTime) : passage à la barre seule'),
+  empty: est(0.05, '', 'part encore gonflée sous laquelle le spi est tenu pour vide : il peut changer de bord'),
   sheetStep: est(0.04, 'm', 'écart qu’il laisse'),
   bearAway: est({ heel: [22, 30], angle: 15, back: 15, out: 5, home: 2 }, '° ; ° ; ° ; °/s ; °/s', 'DÉSACTIVÉE depuis l’étape B2 ; abattée demandée au barreur : gîte de début et de plein effet, angle, gîte de retour, vitesses'),
 };

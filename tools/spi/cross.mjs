@@ -3,11 +3,24 @@
 import { verified as V } from '../../src/render/boat/dimensions.js';
 import { mastAt } from '../../src/render/boat/model.js';
 import { Sails } from '../../src/render/boat/sails.js';
-import { COLS, ROWS, shapeSpi, sheetPath } from '../../src/render/boat/spinnaker.js';
+import { COLS, ROWS, lazyPath, shapeSpi, sheetPath, slacks } from '../../src/render/boat/spinnaker.js';
+import { hang } from '../../src/render/boat/spi-pass.js';
+import { J80 } from '../../src/data/j80.js';
+import { boomLine, shrouds } from '../../src/sim/boat/rig.js';
 
 const sails = new Sails();
 /** Points du spi au dernier appel de `crossings`. */
 export const cloth = new Float32Array((ROWS + 1) * (COLS + 1) * 3);
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (x) => Math.min(1, Math.max(0, x));
+/** Plus courte distance entre deux segments. */
+function distance([a, b], [c, d]) {
+  const [u, v, w] = [sub(b, a), sub(d, c), sub(a, c)]; const [uu, uv, vv, uw, vw] = [dot(u, u) || 1e-12, dot(u, v), dot(v, v) || 1e-12, dot(u, w), dot(v, w)];
+  const det = uu * vv - uv * uv; let s = det > 1e-12 ? unit((uv * vw - vv * uw) / det) : 0; const t = unit((uv * s + vw) / vv); s = unit((uv * t - uw) / uu);
+  return Math.hypot(...[0, 1, 2].map((i) => w[i] + s * u[i] - t * v[i]));
+}
 
 /** Arêtes et triangles d'une grille de `n` points par rangée ; index de la première coordonnée. */
 function grid(n, rows) {
@@ -87,21 +100,38 @@ const ONE = [[0, 3]];
 const stay = line(V.stay, mastAt(V.mast.hounds));
 const mast = line(mastAt(0), mastAt(V.mast.length));
 
-/** Remplit `cloth` sans rien contrôler. */
+/** Remplit `cloth` et `ropes` sans rien contrôler. */
 export function drawSpi(b, time) {
-  sails.update(b, time);
-  shapeSpi(b, time, cloth, sails.jib.geometry.attributes.position.array);
-}
-
-/** Dessine l'instant présent. @returns { obstacle: point de contact } ; vide si rien ne se touche */
-export function crossings(b, time) {
   sails.update(b, time);
   const jib = sails.jib.geometry.attributes.position.array;
   const clew = shapeSpi(b, time, cloth, jib);
-  const rope = sheetPath(b, clew, jib);
-  let sheet = null;
-  for (let i = 1; i < rope.length && !sheet; i++) sheet = pierced(line(rope[i - 1], rope[i]), ONE, jib, sail(jib).faces);
-  const all = { foc: both(jib), étai: pierced(stay, ONE, cloth, SPI.faces), 'grand-voile': both(sails.main.geometry.attributes.position.array), mât: pierced(mast, ONE, cloth, SPI.faces), 'écoute dans le foc': sheet };
+  const [taut, idle] = slacks(b.spi);
+  ropes = [hang(sheetPath(b, clew, jib), taut), hang(lazyPath(b, clew, jib), idle)];
+}
+
+const SHROUDS = [1, -1].map((side) => { const w = shrouds(J80.rig, side); return ['upper', 'middle', 'top', 'lower', 'diagonal'].map((k) => line(...w[k])).concat(w.spreaders.map((l) => line(...l))); }).flat();
+// Main courante du balcon, d'après model.js : une ligne brisée par bord.
+const RAILS = [1, -1].flatMap((side) => { const p = [[side * 0.42, 1.45, -3.05], [side * 0.4, 1.5, -3.2], [side * 0.29, 1.54, -3.65], [side * 0.1, 1.52, -4.05], [side * 0.06, 1.26, -4]]; return p.slice(1).map((q, i) => line(p[i], q)); });
+
+/** Dessine l'instant présent. @returns { obstacle: point de contact } ; vide si rien ne se touche. Les contacts sont à part : `touches`. */
+export function crossings(b, time) {
+  drawSpi(b, time);
+  const jib = sails.jib.geometry.attributes.position.array;
+  const main = sails.main.geometry.attributes.position.array;
+  const boom = line(...boomLine(J80.rig, b.boom));
+  const cut = (p) => { for (const rope of ropes) for (let i = 1; i < rope.length; i++) { const hit = pierced(line(rope[i - 1], rope[i]), ONE, p, sail(p).faces); if (hit) return hit; } return null; };
+  const all = {
+    foc: both(jib), étai: pierced(stay, ONE, cloth, SPI.faces), 'grand-voile': both(main), mât: pierced(mast, ONE, cloth, SPI.faces), bôme: pierced(boom, ONE, cloth, SPI.faces),
+    'écoute dans le foc': cut(jib), 'écoute dans la grand-voile': cut(main), "écoute dans l'étai": close(stay, 0.02), 'écoute dans le mât': close(mast, 0.06), 'écoute dans la bôme': close(boom, J80.rig.boomRadius + 0.01),
+  };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v));
+}
+/** Écoutes au dernier dessin : celle qui travaille, puis l'autre. */
+export let ropes = [];
+const close = (l, gap) => { const [p, q] = [[l[0], l[1], l[2]], [l[3], l[4], l[5]]]; for (const rope of ropes) for (let i = 1; i < rope.length; i++) if (distance([rope[i - 1], rope[i]], [p, q]) < gap) return rope[i]; return null; };
+/** Contacts de la toile et des écoutes avec les haubans et le balcon, au dernier appel de `crossings`. */
+export function touches() {
+  const all = { 'toile et haubans': SHROUDS.some((l) => pierced(l, ONE, cloth, SPI.faces)), 'toile et balcon': RAILS.some((l) => pierced(l, ONE, cloth, SPI.faces)), 'écoute et haubans': SHROUDS.some((l) => close(l, 0.02)), 'écoute et balcon': RAILS.some((l) => close(l, 0.02)) };
+  return Object.keys(all).filter((k) => all[k]);
 }
 export const spiOut = (b) => b.spi !== null && b.spi.tack + b.spi.hoist > 0;

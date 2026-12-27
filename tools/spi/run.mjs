@@ -11,6 +11,7 @@ import { DEG, KNOT, wrap } from '../../src/sim/util.js';
 import { referenceSea } from '../bench.mjs';
 
 export const STEP = 1 / 120;
+const TRY = JSON.parse(process.env.ESSAI ?? '{}'); // valeurs d'essai du spi : ESSAI='{"byClew":false}'
 const apparent = (w, a, v) => Math.atan2(w * Math.sin(a * DEG), w * Math.cos(a * DEG) + v) / DEG;
 
 export function start({ tws, twa, draw = 1, v = 6, puff = 0.8, spi = true, options = {} }) {
@@ -18,7 +19,7 @@ export function start({ tws, twa, draw = 1, v = 6, puff = 0.8, spi = true, optio
   s.wind.time = draw * 23; s.waves.time = draw * 12;
   const b = s.boat;
   b.heading = -twa * DEG; b.twa = twa * DEG; b.u = v * KNOT * 0.9; s.course = b.heading; b.crewSide = 0.5;
-  if (spi) s.setSpi(apparent(tws, twa, v), options);
+  if (spi) s.setSpi(apparent(tws, twa, v), { ...options, params: { ...(options.params ?? SPI), ...TRY } });
   s.crew.prepare(b, s.controls, tws * KNOT);
   return s;
 }

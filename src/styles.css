@@ -139,7 +139,7 @@ body { font: 500 16px/1.4 system-ui, sans-serif; color: var(--sail); }
   .busy .spi-commands { display: grid; grid-template-columns: 1.1fr 0.8fr 1.25fr; gap: 6px; margin-top: 8px; }
   .busy .spi-commands .reef-actions { display: contents; }
   .busy .spi-commands button { min-height: 48px; margin: 0; padding: 4px; font-size: 14px; }
-  .spi-panel .reef-place::after { content: ', provisoire'; }
+  .busy .spi-panel.two .spi-commands { grid-template-columns: 1fr 1fr; }
   .reef-rest.spi-panel h2 { display: block; }
   .spi-set.spi-panel { display: block; }
   .spi-set header { display: flex; }

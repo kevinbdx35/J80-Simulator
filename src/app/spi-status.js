@@ -2,7 +2,7 @@
 import { J80 } from '../data/j80.js';
 import { SPI } from '../data/spinnaker.js';
 import { nextAct } from '../sim/boat/spi-work.js';
-import { DEG, KNOT, clamp, damp } from '../sim/util.js';
+import { DEG, KNOT, clamp, damp, dampAngle, wrap } from '../sim/util.js';
 
 const { reef: R } = J80;
 
@@ -85,8 +85,8 @@ export function spiStop({ boat, spiWork: { stuck, halt } }) {
   return null;
 }
 
-/** Tout ce qu'affiche le panneau du spi. @param tip conseil à montrer, voir SpiTips */
-export function spiStatus(sim, tip = null) {
+/** Tout ce qu'affiche le panneau du spi, hors empannage. @param tip, advice conseils à montrer, voir SpiTips */
+export function spiStatus(sim, { shown: tip = null, advice = null } = {}) {
   const { boat, spiWork: work } = sim;
   const { goal, paused } = work;
   const none = { steps: [], measure: null, stop: null, step: null, title: null, tip: '' };
@@ -95,15 +95,17 @@ export function spiStatus(sim, tip = null) {
     const block = spiBlock(sim);
     return {
       ...none, name: 'Au sac', blocked: !!block, info: block || spritReminder(sim) || 'Trois équipiers quittent le rappel pour le hisser.',
-      tip: !block && tip === 'hoist' ? `Abattez vers ${to}° avant de hisser : dans cette brise, la drisse risque de tirer trop fort.` : '',
+      tip: !block && advice ? `${advice.there ? `Vers ${advice.knots} nœuds, hissez à ${advice.angle}°. Vous y êtes.` : `Vers ${advice.knots} nœuds, abattez à ${advice.angle}° avant de hisser.`}` : '',
     };
   }
   if (!goal) {
     const aback = boat.side !== boat.spi.set;
+    const high = Math.abs(boat.twa) < Math.PI / 2; // on virerait, on n'empannerait pas
+    const bear = advice && !advice.there && !high && !boat.loose ? `Avant d’empanner dans cette brise, abattez vers ${advice.angle}°.` : '';
     return {
       ...none, name: aback ? 'À contre' : boat.loose ? 'Voiles choquées' : 'Établi',
-      info: aback ? 'Le bateau a changé de bord sans le spi.' : boat.loose ? 'Le spi se vide. Affalez, ou reprenez les réglages.' : 'Pour virer ou empanner, affalez d’abord le spi.',
-      tip: tip !== 'drop' || aback ? '' : boat.loose ? `Abattez vers ${to}°, puis affalez.` : `Pour affaler dans cette brise : choquez tout, abattez vers ${to}°, puis affalez.`,
+      info: aback ? 'Le bateau a changé de bord sans le spi.' : boat.loose ? 'Le spi se vide. Affalez, ou reprenez les réglages.' : high ? 'Virer est impossible sous spi : il se plaquerait sur l’étai. Affalez-le, ou abattez pour empanner.' : 'Empanner est possible. Pour virer, affalez d’abord le spi.',
+      tip: aback ? '' : tip !== 'drop' ? bear : boat.loose ? `Abattez vers ${to}°, puis affalez.` : bear ? `Avant d’empanner ou d’affaler dans cette brise, abattez vers ${to}°. Pour affaler, choquez tout d’abord.` : `Pour affaler dans cette brise : choquez tout, abattez vers ${to}°, puis affalez.`,
     };
   }
   const act = nextAct(boat, goal);
@@ -127,9 +129,13 @@ export function spiStatus(sim, tip = null) {
  */
 export class SpiTips {
   constructor() {
-    this.shown = null; // 'hoist', 'drop' ou null
+    this.shown = null; // 'drop' ou null
+    this.advice = null; // { knots, angle, there } : angle conseillé pour hisser ou empanner, et s'il est atteint
+    this.waited = [0, 0]; // depuis quand un autre angle, puis un autre « atteint », est demandé (s)
     this.wind = null; // vent réel moyen (nœuds)
     this.angle = 0; // angle au vent réel moyen (°)
+    this.dir = null; // direction moyenne du vent réel (rad)
+    this.route = 0; // angle tenu par rapport à cette direction (°) : il suit la barre, pas les oscillations du vent
     this.held = 0; // depuis quand un changement est demandé (s)
     this.kind = null;
   }
@@ -138,12 +144,18 @@ export class SpiTips {
     const T = SPI.tips;
     const kn = sim.steadyWind / KNOT;
     const angle = Math.abs(sim.boat.twa) / DEG;
-    if (this.wind === null) { this.wind = kn; this.angle = angle; }
+    if (this.wind === null) { this.wind = kn; this.angle = angle; this.dir = null; }
     this.wind = damp(this.wind, kn, 1 / T.memory, dt);
     this.angle = damp(this.angle, angle, 1 / T.angleMemory, dt);
+    const { heading, twa } = sim.boat;
+    const first = this.dir === null;
+    this.dir = first ? heading + twa : dampAngle(this.dir, heading + twa, 1 / T.dirMemory, dt);
+    const held = Math.abs(wrap(this.dir - heading)) / DEG;
+    this.route = first ? held : damp(this.route, held, 1 / T.memory, dt);
     const kind = sim.spiWork.goal || spiBlock(sim) ? null : sim.spiBusy ? 'drop' : 'hoist';
+    this.advise(kind !== this.kind, dt);
     const on = this.shown !== null;
-    const want = kind !== null && this.wind >= T[kind] - (on ? T.windBack : 0) && this.angle < T.angle + (on ? T.angleBack : 0);
+    const want = kind === 'drop' && this.wind >= T.drop - (on ? T.windBack : 0) && this.angle < T.angle + (on ? T.angleBack : 0);
     if (kind !== this.kind) { // autre situation : le conseil est jugé tout de suite
       this.kind = kind;
       this.shown = want ? kind : null;
@@ -155,10 +167,28 @@ export class SpiTips {
     this.shown = want ? kind : null;
     this.held = 0;
   }
+
+  /** Angle selon le vent moyen. Il ne change qu'après quelques secondes passées au-delà du seuil. */
+  advise(fresh, dt) {
+    const T = SPI.tips;
+    const now = this.advice?.knots ?? 0; // pour redescendre d'un cran, le vent doit tomber nettement
+    const row = T.byWind.findLast(([from, knots]) => this.wind >= from - (!fresh && knots <= now ? T.windBack : 0)) ?? null;
+    const [, knots, angle] = row ?? [];
+    const settle = (i, same) => { this.waited[i] = same ? 0 : this.waited[i] + dt; return fresh || this.waited[i] >= T.hold; };
+    if (settle(0, (this.advice?.knots ?? null) === (knots ?? null))) {
+      this.waited = [0, 0];
+      this.advice = row && { knots, angle, there: this.route >= angle - 1 };
+    }
+    const { advice } = this;
+    if (!advice) return;
+    const there = this.route >= advice.angle - (advice.there ? T.thereBack : 1);
+    if (settle(1, there === advice.there)) { this.waited[1] = 0; this.advice = { ...advice, there }; }
+  }
 }
 
 /** État du spi en quelques mots. @param b bateau, spi présent */
 export function spiState({ side, spi, loose = false }) {
+  if (spi.near > 0) return 'Change de bord';
   if (side !== spi.set) return 'À contre';
   if (loose) return 'Écoute choquée';
   if (spi.open < 0.5) return 'Vide : vent trop de l’avant';

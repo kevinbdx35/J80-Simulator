@@ -3,6 +3,7 @@ import { Helmsman, Maneuver, Refusal, recovered } from './boat/assist.js';
 import { Crew } from './boat/crew.js';
 import { Reefing } from './boat/reefing.js';
 import { SpiCrew } from './boat/spi-crew.js';
+import { SpiGybe, SpiShift, shifting } from './boat/spi-gybe.js';
 import { SpiRecovery } from './boat/spi-recovery.js';
 import { SpiWork } from './boat/spi-work.js';
 import { createSpi, packedSpi } from './boat/spinnaker.js';
@@ -29,6 +30,7 @@ export class Simulation {
     this.controls = createControls();
     this.assist = { trim: true, crew: true, hold: true, spi: true }; // aides, toutes débrayables
     this.env = { wind: {}, current: {}, sea: {} };
+    this.onCross = (kind, b) => this.spiShift.crossed(kind, b);
     this.reset();
   }
 
@@ -43,10 +45,12 @@ export class Simulation {
     Object.assign(this.controls, { mate: 0, halyard: 0, tackHook: 0, reefLine: 0, reefEase: 0, reefHold: 0, sprit: 0, spiWork: null });
     this.reefing = new Reefing(() => !this.spiBusy);
     this.spiWork = new SpiWork(); // hissage et affalage
+    this.spiShift = new SpiShift(); // passage du spi d'un bord à l'autre
     this.spritIdle = 0; // secondes, bout-dehors sorti sans spi
     this.helmsman = new Helmsman(this.level);
     this.crew = new Crew(this.level);
     this.spiCrew = null;
+    this.wasShifting = false;
     this.boat.twa = 55 * DEG;
     if (this.assist.trim) this.crew.prepare(this.boat, this.controls, this.wind.baseSpeed);
     this.maneuver = null;
@@ -60,7 +64,7 @@ export class Simulation {
   /** Hisse le spi, ou l'affale. Demandé en sens contraire pendant la manœuvre, il l'annule. @param params valeurs d'essai */
   askSpi(want, params = SPI) {
     const { boat: b, spiWork: w } = this;
-    if (want && this.reefBusy) return;
+    if ((want && this.reefBusy) || this.maneuver instanceof SpiGybe) return;
     if (w.goal) {
       if ((w.goal === 'up') !== want) w.cancel();
     } else if (want && !b.spi) {
@@ -91,10 +95,15 @@ export class Simulation {
     if (!on || this.spiBusy) b.loose = on;
   }
 
-  /** Le spi ne sait pas encore changer de bord : pendant sa manœuvre comme une fois établi, du bon côté, ni virement ni empannage commandé. */
+  /** L'empannage du spi commandé, en cours, sinon null. */
+  get gybe() {
+    return this.maneuver instanceof SpiGybe ? this.maneuver : null;
+  }
+
+  /** Sous spi, jamais de virement commandé, ni rien pendant qu'il change de bord à la barre seule ; à contre, on peut encore revenir. */
   get spiBlocks() {
     const { boat: b } = this;
-    return b.spi !== null && b.side === b.spi.set;
+    return b.spi !== null && (b.side === b.spi.set || shifting(b));
   }
 
   /** Pose un spi déjà établi, pour les mesures. @param options voir SpiCrew */
@@ -117,9 +126,32 @@ export class Simulation {
     this.controls.helm = helm ?? 0;
   }
 
+  /** Spi établi, vent de l'arrière : l'empannage est possible, même depuis un passage resté au milieu. */
+  get canGybeSpi() {
+    const { boat: b } = this;
+    return b.spi !== null && !this.spiWork.goal && b.spi.hoist === 1 && b.spi.furl === 1 && !b.loose && b.side === b.spi.set && Math.abs(b.twa) > Math.PI / 2;
+  }
+
+  /** Interrompt l'empannage sous spi, le reprend, ou repart vers l'ancien bord. */
+  holdGybe(on) {
+    if (this.maneuver instanceof SpiGybe) this.maneuver.paused = this.spiShift.paused = on;
+  }
+
+  cancelGybe() {
+    if (!(this.maneuver instanceof SpiGybe)) return;
+    this.maneuver.cancel();
+    this.spiShift.paused = false;
+  }
+
   /** Virement ou empannage, selon l'allure. Redemandé pendant la prise de vitesse, il l'annule. */
   turn() {
     const { maneuver: m, boat: b } = this;
+    if (m instanceof SpiGybe) return;
+    if (this.canGybeSpi) {
+      this.spiShift.paused = false;
+      this.maneuver = new SpiGybe(b, this.steadyWind);
+      return;
+    }
     if (this.spiBlocks) return;
     if (m?.phase === 'gather') {
       if (m.time < 0.5) return; // double appui
@@ -199,7 +231,15 @@ export class Simulation {
     this.waves.feel(b.x, b.z, b.heading, J80.hull.waterline, J80.hull.beam, env.sea);
     if (this.assist.trim) this.crew.trim(b, c, dt, this.maneuver !== null);
     else this.crew.dropTrim();
-    if (this.assist.spi) this.spiCrew?.update(b, dt, this.course);
+    const gybe = this.maneuver instanceof SpiGybe ? this.maneuver : null;
+    if (b.spi) {
+      if (!gybe) this.spiShift.paused = false;
+      this.spiShift.update(b, dt, gybe?.to ?? 0);
+      const busy = shifting(b);
+      if (this.wasShifting && !busy) this.spiCrew.resume(b);
+      this.wasShifting = busy;
+    }
+    if (this.assist.spi && !this.wasShifting) this.spiCrew?.update(b, dt, gybe ? b.heading + b.twa - gybe.target : this.course);
     if (this.assist.crew) this.crew.hike(b, c, dt, this.maneuver);
     else this.crew.dropHike();
     c.haul = this.assist.trim && !b.loose ? this.crew.clear(b, dt) : 0; // une manœuvre commandée décide à sa place
@@ -217,9 +257,9 @@ export class Simulation {
     if (this.maneuver || this.steering || !this.assist.hold) this.helmsman.reset();
     this.reefing.update(b, c, dt, this.maneuver?.passing ?? false);
     if (this.spiWork.update(b, c, dt, this.maneuver !== null && b.side === b.spi?.set)) b.spi = this.spiCrew = this.recovery = null;
-    stepBoat(b, c, env, dt);
+    stepBoat(b, c, env, dt, this.onCross);
     this.watchTack(dt);
-    if (b.spi) this.watchSpi(dt);
+    if (b.spi && !shifting(b)) this.watchSpi(dt);
     this.spritIdle = b.sprit === 1 && c.sprit === 1 && !this.spiBusy ? this.spritIdle + dt : 0;
   }
 }

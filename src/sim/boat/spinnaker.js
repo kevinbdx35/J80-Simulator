@@ -57,14 +57,22 @@ export const packedSpi = (beta, params, set) => Object.assign(createSpi(beta, pa
  * Rendu entièrement hissé, foc roulé ; `spi-rig.js` décrit les champs du gréement. */
 export function createSpi(beta = 90, params = SPI, set = 1) {
   const sheet = curlLength(beta, params) + params.best;
-  return { params, set, on: 1, tack: 1, hoist: 1, furl: 1, gather: 0, eased: false, hold: 1, height: params.height, ahead: params.ahead, open: 1, sheet, order: sheet, fill: 1, beta, delta: params.best, speed: 0, q: 0, cl: 0, x: 0, y: 0, z: 0, heelMoment: 0, yawMoment: 0 };
+  return { params, set, near: 0, was: 0, to: 0, led: false, wait: false, slack: 0, passed: null, on: 1, tack: 1, hoist: 1, furl: 1, gather: 0, eased: false, hold: 1, height: params.height, ahead: params.ahead, open: 1, sheet, order: sheet, fill: 1, beta, delta: params.best, speed: 0, q: 0, cl: 0, x: 0, y: 0, z: 0, heelMoment: 0, yawMoment: 0 };
 }
+
+/** Ce que la place du point d'écoute laisse de gonflement : tout à son poste, rien près de l'étai, où il ne tient plus le spi. */
+const heldBy = (near, P) => 1 - smoothstep(P.clewEmpty[0], P.clewEmpty[1], near);
 
 /** Avance l'écoute vers `aim` (m), puis le remplissage. */
 export function stepSpi(spi, dt, aim = spi.order) {
   const P = spi.params;
   spi.sheet = approach(spi.sheet, aim, (aim > spi.sheet ? P.sheetOut : P.sheetIn) * dt);
-  spi.fill = damp(spi.fill, spi.open * fillTarget(spi.sheet - curlLength(spi.beta, P), P) * spi.hold, Math.max(spi.speed, 0.3) / (P.fillTime * Math.sqrt(P.area)), dt);
+  const want = spi.open * fillTarget(spi.sheet - curlLength(spi.beta, P), P) * spi.hold * heldBy(spi.near, P);
+  // Empannage commandé, spi encore du bord à quitter : il se vide du chemin que fait le point d'écoute, ni plus ni moins. Arrêté, il ne change pas.
+  // Un spi trop plein pour cette place, passage commencé à la barre seule, se vide d'abord selon le vent : aucun saut.
+  const leaving = P.byClew && spi.led && spi.near > 0 && spi.to !== spi.set;
+  if (leaving && spi.fill <= heldBy(spi.was, P)) spi.fill = Math.min(spi.fill, heldBy(spi.near, P));
+  else spi.fill = damp(spi.fill, want, Math.max(spi.speed, 0.3) / ((spi.near > 0 && want < spi.fill ? P.emptyTime : P.fillTime) * Math.sqrt(P.area)), dt);
   return spi;
 }
 
@@ -97,7 +105,7 @@ export function addSpi(b, induced, sum) {
   const x = f * k.x;
   const y = -spi.lee * f * k.y; // positif vers tribord, perpendiculaire au mât
   const z = f * k.z;
-  const py = -spi.set * P.leeward;
+  const py = -spi.set * P.leeward * (1 - spi.near); // il suit le point d'écoute : dans l'axe à l'étai
   const level = y * cosHeel + z * sinHeel; // part horizontale
   spi.x = x; spi.y = y; spi.z = z;
   spi.heelMoment = y * spi.height - z * py;

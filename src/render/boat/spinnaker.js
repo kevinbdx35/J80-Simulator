@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { DEG, clamp, lerp, smoothstep, table } from '../../sim/util.js';
 import { SPI } from '../../data/spinnaker.js';
 import { verified as V } from './dimensions.js';
+import { LEAD, STRANDS, foldedAt, hang, passing, roundPath } from './spi-pass.js';
 
 export const ROWS = 34;
 export const COLS = 14;
 const TACK = [-0.04, 0.86, V.mast.z - SPI.tack]; // bout du bout-dehors sorti, dans l'axe du tube dessiné rentré
 const HEAD = [0, 10.8, V.mast.z + 0.2]; // drisse : 10,07 m au certificat, plus le franc-bord ; devant le mât, incliné vers l'arrière
-const LEAD = [1.05, 0.75, 3.3]; // renvoi de l'écoute sur le pont, côté sous le vent
 const CLEW_UP = 1.1; // point d'écoute au-dessus du point d'amure
 const GIRTHS = [[0, SPI.foot], [0.33, 7.6], [0.5, SPI.half], [0.75, 4.9], [0.9, 2.6], [1, 0.15]];
 const CAMBER = 0.24;
@@ -112,6 +112,8 @@ function under(p, n, jib) {
 const head = [0, 0, 0];
 const corner = [0, 0, 0];
 const spot = [0, 0, 0];
+const luff0 = [0, 0, 0];
+const fold = [0, 0, 0];
 
 /** Remplit `p` (x, y, z par point). @param jib points du foc dessiné, s'il faut s'en écarter. @returns place du point d'écoute */
 export function shapeSpi(b, time, p, jib = null) {
@@ -138,13 +140,20 @@ export function shapeSpi(b, time, p, jib = null) {
   along(Math.min(end, ARC[OUT]), lee, corner);
   for (let k = 0; k < 3; k++) corner[k] = lerp(corner[k], TACK[k], reach);
 
+  // Empannage : la toile vide se replie devant l'étai, où elle est la même pour les deux bords.
+  const near = spi.near * fly;
+  const { ahead, across } = passing(near);
+  const guard = 1 - smoothstep(0.85, 1, near); // appui sur l'étai : il dépend du bord, il s'efface donc avant le changement
+
   let n = 0;
   for (let i = 0; i <= ROWS; i++) {
     const h = i / ROWS;
+    for (let k = 0; k < 3; k++) luff0[k] = lerp(foot[k], head[k], h);
+    const cloth = table(GIRTHS, h);
     const a = angle + 14 * DEG * h * swell; // la voile s'ouvre un peu vers le haut
     const [ax, az] = [lee * Math.sin(a), Math.cos(a)]; // du guindant vers la chute
     const [ox, oz] = [lee * Math.cos(a), -Math.sin(a)]; // vers l'extérieur du creux
-    const chord = CHORD * table(GIRTHS, h) * spread;
+    const chord = CHORD * cloth * spread;
     const belly = 4 * h * (1 - h) * lerp(0.35, 1.9, swell) * lerp(0.4, 1, Math.abs(wind)); // le guindant, plus long que l'écart amure-drisse, part en avant
 
     const place = Math.min(end, Math.max(ARC[i], free * ARC[OUT]));
@@ -184,9 +193,21 @@ export function shapeSpi(b, time, p, jib = null) {
       p[n] = lerp(px, fx, fly);
       p[n + 1] = lerp(py, fy, fly);
       p[n + 2] = lerp(pz, fz, fly);
-      if (jib) {
+      if (jib && near === 0) { // en plein passage, l'écart se prend une seule fois, sur la toile repliée
         if (place >= ARC[OUT]) clear(p, n, jib, lee);
         else under(p, n, jib);
+      }
+      if (near > 0) {
+        foldedAt(h, s, cloth, luff0, time, fold);
+        p[n] = lerp(p[n], fold[0], across);
+        p[n + 1] = lerp(p[n + 1], fold[1], ahead);
+        p[n + 2] = lerp(p[n + 2], fold[2], ahead);
+        if (jib && guard > 0) {
+          const [x, z] = [p[n], p[n + 2]];
+          clear(p, n, jib, lee);
+          p[n] = lerp(x, p[n], guard);
+          p[n + 2] = lerp(z, p[n + 2], guard);
+        }
       }
       n += 3;
     }
@@ -195,12 +216,40 @@ export function shapeSpi(b, time, p, jib = null) {
   return [p[c], p[c + 1], p[c + 2]];
 }
 
+/** Foc encore déroulé : son côté sous le vent, vu de dessus, de `from` vers l'étai ; l'autre écoute passe au large. */
+function leeOf(jib, lee, from) {
+  const out = [];
+  for (let q = JIB - 1; q > 0; q--) {
+    let [x, z] = [0, 0];
+    for (let a = 3 * q; a < jib.length && jib[a + 1] < 3.2; a += 3 * JIB) if (lee * jib[a] > x) [x, z] = [lee * jib[a], jib[a + 2]];
+    if (x > 0 && z < from[2]) out.push([-x - 0.1, z, 0]);
+  }
+  return out;
+}
+
+/** Écoute qui ne travaille pas, sur l'autre bord : du même point, devant l'étai, entre lui et le guindant, puis à l'extérieur du balcon et des haubans. */
+export function lazyPath(b, clew, jib = null) {
+  const lee = -b.spi.set;
+  const start = [];
+  if (b.spi.gather > 0.55 || b.spi.hoist < 0.7) { // toile encore sous le foc : l'écoute en sort avec elle
+    const from = Math.min(headAt(b.spi), ARC[OUT]);
+    start.push(along(from, lee, [0, 0, 0]));
+    for (let i = 1; i <= OUT; i++) if (ARC[i] > from) start.push([lee * PATH[i][0], PATH[i][1], PATH[i][2]]);
+  } else start.push(clew);
+  const from = start.at(-1);
+  return [...start.slice(0, -1), ...roundPath(from, -lee, jib && b.spi.furl < 1 ? leeOf(jib, lee, from) : [])];
+}
+
+/** Mou de l'écoute qui travaille, puis de l'autre : égaux quand le point d'écoute est à l'étai, où elles échangent leurs rôles. */
+export const slacks = ({ near }) => [0.16 * near * near, 0.16 + 0.14 * (1 - near)];
+
 /** Écoute : du point d'écoute au renvoi, en passant sous le foc avec la toile puis au large de son point d'écoute. */
 export function sheetPath(b, clew, jib = null) {
   const { spi } = b;
   const lee = -spi.set;
   const end = headAt(spi);
   const inside = spi.gather > 0.55 || spi.hoist < 0.7;
+  if (!inside && spi.furl === 1) return roundPath(clew, lee); // spi établi ou en train de changer de bord : elle ne contourne que l'étai et les haubans
   const points = [];
   if (inside) {
     const from = Math.min(end, ARC[OUT]);
@@ -258,10 +307,16 @@ export class SpiView {
     this.sprit.position.copy(from);
     this.sprit.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.reach.clone().normalize());
     const strand = new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0);
-    this.rope = Array.from({ length: OUT + 7 }, () => new THREE.Mesh(strand, dark));
-    for (const m of [this.cloth, this.sprit, ...this.rope]) m.renderOrder = -2;
-    this.group.add(this.cloth, this.sprit, ...this.rope);
+    this.rope = new THREE.InstancedMesh(strand, dark, 2 * (STRANDS + OUT)); // les deux écoutes, en un seul appel de rendu
+    this.rope.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.rope.frustumCulled = false;
+    for (const m of [this.cloth, this.sprit, this.rope]) m.renderOrder = -2;
+    this.group.add(this.cloth, this.sprit, this.rope);
     this.way = new THREE.Vector3();
+    this.at = new THREE.Vector3();
+    this.turn = new THREE.Quaternion();
+    this.size = new THREE.Vector3(1, 1, 1);
+    this.matrix = new THREE.Matrix4();
     this.up = new THREE.Vector3(0, 1, 0);
   }
 
@@ -271,21 +326,26 @@ export class SpiView {
     if (!this.group.visible) return;
     this.sprit.scale.y = this.reach.length() * Math.max(0.001, b.sprit); // place réelle du bout-dehors
     this.cloth.visible = b.spi !== null && b.spi.tack + b.spi.hoist > 0;
-    if (!this.cloth.visible) {
-      for (const m of this.rope) m.visible = false;
-      return;
-    }
+    this.rope.visible = this.cloth.visible;
+    if (!this.cloth.visible) return;
     const { geometry } = this.cloth;
     const clew = shapeSpi(b, time, geometry.attributes.position.array, jib);
     geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
-    const points = sheetPath(b, clew, jib);
-    this.rope.forEach((m, i) => {
-      m.visible = i < points.length - 1;
-      if (!m.visible) return;
-      this.way.fromArray(points[i + 1]).sub(m.position.fromArray(points[i]));
-      m.scale.y = Math.max(0.001, this.way.length());
-      m.quaternion.setFromUnitVectors(this.up, this.way.normalize());
-    });
+    const [taut, idle] = slacks(b.spi);
+    this.rope.count = 0;
+    this.lay(hang(sheetPath(b, clew, jib), taut));
+    this.lay(hang(lazyPath(b, clew, jib), idle));
+    this.rope.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Pose les brins d'une écoute. */
+  lay(points) {
+    for (let i = 1; i < points.length; i++) {
+      this.way.fromArray(points[i]).sub(this.at.fromArray(points[i - 1]));
+      this.size.y = Math.max(0.001, this.way.length());
+      this.matrix.compose(this.at, this.turn.setFromUnitVectors(this.up, this.way.normalize()), this.size);
+      this.rope.setMatrixAt(this.rope.count++, this.matrix);
+    }
   }
 }

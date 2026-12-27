@@ -7,6 +7,7 @@ import { ReefPanel } from './reef-panel.js';
 import { cappedTrim, idleTrims, percent } from './reef-status.js';
 import { SpiPanel } from './spi-panel.js';
 import { sheetToSlider, sliderToSheet, spiState, spritState } from './spi-status.js';
+import { TurnButton } from './turn-button.js';
 import { SailWatch, realTrim } from './trim-status.js';
 
 const TRIM = [
@@ -91,14 +92,14 @@ export class BenchPanel {
       b.addEventListener('click', action);
       return b;
     };
-    this.turnButton = button('Virer', () => sim.turn());
+    this.turn = new TurnButton(sim);
     const helm = (text, name, side) => {
       const b = el('button', { type: 'button', textContent: text, ariaLabel: name });
       b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); this.hold(name, side); });
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, () => this.release(name));
       return b;
     };
-    const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turnButton, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
+    const bar = el('div', { className: 'helm' }, helm('◀ Bâbord', 'Tourner à bâbord', -1), this.turn.node, button('Repartir', () => sim.reset()), helm('Tribord ▶', 'Tourner à tribord', 1));
     const more = el('details', { open: window.innerWidth > 700 }, el('summary', { textContent: 'Réglages' }), checks, box, el('p', { className: 'version', textContent: `Version ${version}` }));
     // Toujours présent, vide au repos : un lecteur d'écran n'annonce que les changements d'une zone déjà connue.
     this.notice = el('p', { className: 'notice', role: 'status' });
@@ -118,7 +119,7 @@ export class BenchPanel {
     listenKeys({
       helm: (code, side) => this.hold(code, side), release: (code) => this.release(code),
       releaseAll: () => { for (const k of [...this.held.keys()]) this.release(k); },
-      turn: () => sim.turn(), loose: () => this.spi.loose.press(), reef: (slot) => this.reef.press(slot), spi: (slot) => this.spi.press(slot),
+      turn: (slot) => (sim.gybe ? this.spi.press(slot) : slot === 'main' && this.turn.press()), loose: () => this.spi.loose.press(), reef: (slot) => this.reef.press(slot), spi: (slot) => sim.gybe || this.spi.press(slot), // pendant l'empannage, ces boutons répondent à V
     });
   }
 
@@ -148,7 +149,6 @@ export class BenchPanel {
     this.spritCheck.checked = sim.spiBusy || sim.controls.sprit === 1;
     this.spritCheck.disabled = sim.spiBusy;
     say(this.spritText, spritState(sim.boat).text);
-    if (this.turnButton.disabled !== sim.spiBlocks) this.turnButton.disabled = sim.spiBlocks;
     this.sheet.hidden = !spi;
     if (!spi) return;
     say(this.spiState, sim.spiWork.goal ? '' : spiState(sim.boat));
@@ -182,12 +182,9 @@ export class BenchPanel {
     this.spi.update(dt);
     this.reef.update(dt);
     this.showSpi();
-    const text = sim.spiWork.halt === 'side' ? '' : NOTICES[sim.notice] ?? ''; // le panneau du spi le dit déjà
+    const text = this.spi.stopped ? '' : NOTICES[sim.notice] ?? ''; // le panneau du spi le dit déjà
     say(this.notice, this.narrow.matches ? text.replace(' (C)', '') : text); // pas de clavier sur téléphone
-    const gathering = sim.notice === 'gather';
-    say(this.turnButton, gathering ? 'Annuler' : Math.abs(b.twa) < Math.PI / 2 ? 'Virer' : 'Empanner');
-    const name = gathering ? 'Annuler le virement' : this.turnButton.textContent;
-    if (this.turnButton.ariaLabel !== name) this.turnButton.ariaLabel = name;
+    this.turn.update();
     this.leeway = damp(this.leeway, b.leeway, 1, dt); // les vagues la font osciller
     this.showReal();
     const main = this.sails.main.update(b.main, dt);

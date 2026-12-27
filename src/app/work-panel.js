@@ -23,8 +23,9 @@ export class WorkPanel {
     this.info = el('p', { className: 'reef-info' });
     this.heading = el('p', { className: 'reef-title' }, this.title, this.place);
     this.measure = el('div', {}, this.bar, el('p', { className: 'reef-measure' }, this.barLabel, this.barText));
-    this.main = this.button('main', key, key, 'reef-main');
-    this.cancel = this.button('cancel', `Maj + ${key}`, `Shift+${key}`, '');
+    this.letter = key;
+    this.main = this.button('main', 'reef-main');
+    this.cancel = this.button('cancel', '');
     this.actions = el('div', { className: 'reef-actions' }, this.main.node, this.cancel.node);
     this.root = el('section', { className: 'reef box', ariaLabel: label },
       el('header', {}, el('h2', { textContent: label }), this.name),
@@ -32,12 +33,11 @@ export class WorkPanel {
       this.actions, this.spoken);
   }
 
-  // À fournir : read() → {main, cancel} ; texts(action) → [verbe, suite] ; run(action) ; status().
+  // À fournir : read() → {main, cancel} ; texts(action) → [verbe, suite, touche si ce n'est pas celle du panneau] ; run(action) ; status().
 
-  button(slot, key, shortcut, className) {
-    const b = { slot, guard: new GuardedAction(), aimed: undefined, verb: el('span'), result: el('span', { className: 'reef-result' }) };
-    b.node = el('button', { type: 'button', className }, el('span', {}, b.verb, el('kbd', { textContent: key, ariaHidden: 'true' })), b.result);
-    b.node.setAttribute('aria-keyshortcuts', shortcut);
+  button(slot, className) {
+    const b = { slot, key: el('kbd', { ariaHidden: 'true' }), guard: new GuardedAction(), aimed: undefined, verb: el('span'), result: el('span', { className: 'reef-result' }) };
+    b.node = el('button', { type: 'button', className }, el('span', {}, b.verb, b.key), b.result);
     // Le clic part au relâchement : il ne vaut que pour l'action visée à l'appui.
     b.node.addEventListener('pointerdown', () => { this.follow(); b.aimed = b.guard.action; });
     b.node.addEventListener('keydown', (e) => {
@@ -122,9 +122,11 @@ export class WorkPanel {
         continue;
       }
       b.node.hidden = false;
-      const [verb, result = ''] = this.texts(action);
+      const [verb, result = '', letter = this.letter] = this.texts(action);
       say(b.verb, verb);
       say(b.result, result);
+      say(b.key, b === this.cancel ? `Maj + ${letter}` : letter);
+      b.node.setAttribute('aria-keyshortcuts', b === this.cancel ? `Shift+${letter}` : letter);
       const name = `${verb}${b === this.cancel ? ' et' : ''} ${result}`.trim();
       if (b.node.ariaLabel !== name) b.node.ariaLabel = name;
       b.node.classList.toggle('waiting', !b.guard.ready(now));

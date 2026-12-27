@@ -1,5 +1,6 @@
 // Panneau du spi, encore provisoire : hisser, interrompre, reprendre, affaler ou annuler, avec un conseil quand la brise le demande.
 import { el, say } from './dom.js';
+import { GYBE_ACTIONS, GybeWatch, gybeActions, gybeStatus, runGybe } from './gybe-status.js';
 import { LooseButton } from './loose-button.js';
 import { SPI_ACTIONS, SpiTips, runSpi, spiActions, spiStatus } from './spi-status.js';
 import { WorkPanel } from './work-panel.js';
@@ -8,6 +9,7 @@ export class SpiPanel extends WorkPanel {
   constructor(sim) {
     super(sim, 'Spi', 'H');
     this.tips = new SpiTips();
+    this.watch = new GybeWatch();
     this.loose = new LooseButton(sim);
     this.tip = el('p', { className: 'spi-tip', role: 'status' });
     this.root.classList.add('spi-panel');
@@ -19,16 +21,17 @@ export class SpiPanel extends WorkPanel {
     this.draw();
   }
 
-  read() { return spiActions(this.sim); }
+  read() { return gybeActions(this.sim) ?? spiActions(this.sim); }
 
-  texts(action) { return SPI_ACTIONS[action]; }
+  texts(action) { return SPI_ACTIONS[action] ?? GYBE_ACTIONS[action]; }
 
-  run(action) { runSpi(this.sim, action); }
+  run(action) { (action in GYBE_ACTIONS ? runGybe : runSpi)(this.sim, action); }
 
-  status() { return spiStatus(this.sim, this.tips.shown); }
+  status() { return gybeStatus(this.sim, this.watch) ?? spiStatus(this.sim, this.tips); }
 
   update(dt) {
     this.tips.update(this.sim, dt);
+    this.watch.update(this.sim, dt);
     this.loose.update();
     super.update(dt);
   }
@@ -36,6 +39,8 @@ export class SpiPanel extends WorkPanel {
   draw() {
     const s = super.draw();
     this.root.classList.toggle('spi-set', !s.step && this.sim.spiBusy);
+    this.root.classList.toggle('two', !!s.step && !this.cancel.guard.action); // sur téléphone, deux boutons au lieu de trois
+    this.stopped = !!s.stop;
     say(this.tip, s.tip);
     this.loose.update();
     return s;

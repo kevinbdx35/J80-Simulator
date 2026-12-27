@@ -4,6 +4,17 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.13.0 (27 décembre 2026)
+
+- **Empannage du spi**, encore provisoire. Le barreur abat, le point d'écoute passe entre l'étai et le guindant, la grand-voile traverse, puis l'équipage reprend l'écoute et le spi se regonfle. Le spi se vide selon le chemin parcouru par le point d'écoute et ne change de bord que devant l'étai, vide.
+- `V` ou « Empanner » le commande. Pendant la manœuvre, `V` interrompt ou reprend, `Maj` + `V` annule et ramène le spi à son ancien bord. Mêmes protections que `R` et `H`. Le délai d'une seconde après un changement de sens vaut désormais aussi pour `V` sans spi.
+- À la barre seule, l'équipage suit le bateau. Si vous n'abattez pas assez, le spi attend devant l'étai et le panneau le dit. « Virer » reste refusé sous spi, avec la raison.
+- Panneau « Spi » : cinq gestes et leur progression, et un message pour le spi qui attend, trop de gîte, un départ au lof, le bateau qui recule ou les voiles choquées.
+- Conseil de hissage selon le vent moyen : 120° à 14 nœuds, 130° à 16, 140° à 18, 150° à 20. Il ne change pas à chaque risée, et « Vous y êtes » ne clignote plus près de l'angle conseillé.
+- Dessin : la toile se replie devant l'étai, change de bord et se regonfle, sans traverser l'étai, le mât, la bôme ni les autres voiles dans les essais. Les deux écoutes sont visibles.
+- **Limites** : vidage, vitesse des écoutes et regonflement estimés. À 20 nœuds et 120° du vent, un départ au lof sur 12 empannages, et 71 secondes pour repartir après une double annulation dans le pire cas. Le spi qui s'enroule autour de l'étai n'est pas simulé. Une écoute frôle le balcon au hissage et à l'affalage. Sur téléphone, la coque passe en partie derrière le panneau à forte gîte.
+- Sans spi, et sous spi sans empannage, trajectoires et vitesses identiques à la 0.12.0.
+
 ## 0.12.0 (27 décembre 2026)
 
 - **Hissage et affalage du spi**, encore provisoires. Le spi asymétrique, amuré sur le bout-dehors rétractable, part du sac : l'équipage sort le bout-dehors, amène l'amure, hisse, roule le foc, puis borde. À l'affalage, il déroule le foc, largue l'amure, ramasse la bordure, affale la drisse, puis rentre le bout-dehors. Vitesses des gestes estimées.

@@ -36,7 +36,7 @@ Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage
 
 - **Documenté** (certificat ORC) : bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure.
 - **Estimé** : autres largeurs, creux, avancée du guindant, hauteur du point d'écoute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
-- **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; pas d'empannage ; ni drisse, ni bras, ni chaussette, ni coutures.
+- **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; ni drisse, ni bras, ni chaussette, ni coutures.
 
 ### Hissage et affalage
 
@@ -48,6 +48,8 @@ Le dessin suit les états réels de la manœuvre (amure, drisse, ramassage, foc)
 - **Amure** : à l'extrémité du bout-dehors sorti tant qu'elle est attachée (`spi.tack` = 1), hissage et annulation compris ; elle ne la quitte qu'au largage.
 - **Trappe** : ouverte avant que l'amure parte, fermée une fois le bout-dehors rentré ; fermée aussi foc roulé, spi établi.
 - **Simplifié** : la toile et l'écoute s'écartent du foc et de l'étai, dans le dessin seulement ; aucun équipier ne tient la toile ; les contacts avec les haubans et le balcon ne sont pas contrôlés ; l'écoute disparaît une fois le spi rangé.
+- **Empannage** : la toile vide se replie entre l'étai et le guindant, identique des deux bords au passage, puis se rouvre. Les deux écoutes contournent l'étai, le balcon et les haubans. Toute cette forme est **estimée**. Aucune traversée ni contact dans les essais de 8 à 20 nœuds ; 0,13 m au plus par image. Outil : `tools/spi/gybe-view.mjs`.
+- **À reprendre (FINITION)** : une écoute frôle le balcon au hissage et à l'affalage, sur environ 40 % des images contrôlées.
 - **Contrôle** : `tools/spi/cross.mjs` cherche ce que le spi traverse, sur les maillages affichés ; `tests/spi-hatch.test.mjs` l'applique tous les dixièmes de seconde.
 
 ## Prise de ris
