@@ -14,15 +14,26 @@ Réponds en français, simplement. Tu n'as pas accès au code : si une informati
 
 Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/80. Il est indépendant de mon ancien jeu, Voiles de Quiberon, dont certaines parties ont été copiées (vent, eau, ciel, outils, modèle 3D).
 
-- **Technique** : JavaScript, Three.js, Vite. Environ 5 400 lignes.
+- **Technique** : JavaScript, Three.js, Vite. Environ 6 700 lignes de JavaScript dans `src`, comptées le 27 décembre 2026.
 - **Dépôt public** : https://github.com/kevinbdx35/J80-Simulator
 
 **Objectif final**
 
+Pour la 1.0.0, le J/80 seul :
+
+- Grand-voile, foc et spi réglables ; vent et vagues.
+- Tableau de bord complet, aides débrayables.
+
+Après la 1.0.0 :
+
 - Navigation libre : Baie de Quiberon, Golfe du Morbihan, Baie de Saint-Malo.
-- Compétition : Saint-Malo, et Spi Ouest-France à La Trinité-sur-Mer.
-- Grand-voile, foc et spi réglables ; vent, vagues, courants, marées ; météo réaliste par zone.
-- Tableau de bord complet, mode expert, aides débrayables, mode apprentissage, adversaires pilotés par l'ordinateur.
+- Compétition : Saint-Malo, et Spi Ouest-France à La Trinité-sur-Mer ; adversaires pilotés par l'ordinateur.
+- Courants, marées, météo réaliste par zone.
+- Mode apprentissage.
+
+En attente de décision :
+
+- **Mode expert** : demandé au départ du projet, mais son contenu n'a jamais été défini. Il n'a aucune place dans la feuille de route tant que je n'ai pas tranché.
 
 ## 2. Règles à respecter
 
@@ -36,6 +47,53 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 8. Avant un changement d'interface important : audit et validation. Après : contrôle visuel sur ordinateur et en mobile (375 px).
 
 ## 3. Avancement
+
+### Feuille de route en vigueur (27 décembre 2026)
+
+**La 1.0.0 contient uniquement le J/80.** Une étape à la fois ; la suivante attend mon accord.
+
+| Étape | Contenu | État |
+|---|---|---|
+| Faites | Socle, physique sans spi, ris, spi de A à D2 (détails au § 7) | Publiées, 0.13.0 |
+| **E. Équipage sous spi** | E1 à E4, ci-dessous | **E1 en cours, non validée** |
+| **FINITION** | Forme 3D définitive du spi ; instruments ; affichage des valeurs réelles des réglages (en partie fait : trait blanc depuis la 0.9.1) ; ergonomie sur téléphone ; autres améliorations issues de l'audit et points notés au § 7 | À faire |
+| **F. Calibration** | Seulement si de nouvelles mesures réelles sont disponibles. Ne jamais modifier la physique pour obtenir un résultat souhaité | En attente de mesures |
+| **F bis. Validation globale** | Manœuvres, voiles, interruptions et récupérations, non-régression, ergonomie et affichage | À faire |
+| **G. Finalisation 1.0.0** | Audit technique et physique, notice, guides de réglage et de manœuvre, licence et dépendances (§ 8), compatibilité, performances, préparation de la distribution | À faire |
+| Après la 1.0.0 | Baie de Quiberon, marée, courant, météo, parcours, régate, adversaires, mode apprentissage ; Golfe du Morbihan et Saint-Malo, repris de l'ancienne feuille de route | Plus tard |
+
+| Sous-étape de E | Contenu | État |
+|---|---|---|
+| **E1** | Récupération après un incident sous spi : virement subi, empannage subi, départ au lof prolongé sans changement de bord | En cours, sur une copie d'essai |
+| **E2** | Annonce imparfaite des risées : retard, force mal estimée, risées manquées ou fausses | Pas commencée ; attend la validation d'E1 |
+| **E3** | Abattée progressive sur l'annonce, réduite avant 130° du vent ; jugée avec les résultats d'E2 | Une première abattée, fixe, de 10°, a été essayée sur une copie ; la version progressive n'est pas commencée |
+| **E4** | Écoute de spi choquée plus tôt | À décider après E3 |
+
+### État des fonctions
+
+| Statut | Fonctions |
+|---|---|
+| **Publiées (0.13.0)** | Navigation, réglages, virements et empannages ; ris avec interruption et annulation ; équipage Régate ; « Choquer tout » et conseils au joueur |
+| **Publiées, mais provisoires** | Spi : hissage, réglage, empannage, affalage, forme 3D ; panneau de gauche (banc d'essai) |
+| **Expérimentales, non validées** | E1, sur une copie seulement, absente du dépôt et du site |
+| **Essayées sur une copie, ni validées ni intégrées** | Abattée sur risée annoncée (E3), écoute choquée plus tôt (E4) |
+| **Essayées et écartées** | Séquence du foc roulé après l'écoute ; hale-bas choqué à la gîte, sans effet utile mesuré à l'étape E ; foc libre à l'affalage : sans effet utile avec une risée de +40 %, moins de gîte dans une seule série sans risée, à 20 nœuds, résultat non validé (détails en D1, § 7) |
+| **Étudié, non modélisé** | Abri du foc (A2), faute de mesures |
+| **Seulement annoncées** | FINITION, F, F bis, G et la suite |
+
+### Informations attendues de l'extérieur
+
+Aucune de ces informations ne figure encore dans les documents du projet. Ne pas les inventer, ni présenter une estimation comme une mesure.
+
+- Retour du club sur le comportement réel du J/80, dont 110° à 20 nœuds sous spi : aucune aide ne sera ajoutée pour ce cas avant son avis.
+- Vidéos d'empannage à chronométrer, pour le vidage et le regonflement du spi.
+- Écartement réel des cadènes.
+- Angle de la bôme contre le hauban : 68,6° aujourd'hui, estimé entre 63 et 72°.
+- Nouvelles mesures de performances sous spi : celles dont on dispose sont surtout autour de 10 nœuds de vent.
+
+### Ancienne feuille de route (remplacée le 27 décembre 2026)
+
+**Gardée pour l'historique : elle ne s'applique plus.** La Baie de Quiberon et les étapes 5, 7, 8 et 9 passent après la 1.0.0 ; l'interface de l'étape 6 est reprise dans FINITION, sans que le mode expert ait encore de place décidée.
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -51,9 +109,11 @@ Un simulateur nautique expert, dans le navigateur, consacré au seul voilier J/8
 | 8 | Régates et adversaires | À faire |
 | 9 | Mode apprentissage, optimisation finale | À faire |
 
+### Versions, tests et mise en ligne
+
 **Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version actuelle : 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 278 sur 278 (254 dans la 0.12.0). Compilation réussie.
+**Tests** : 278 sur 278 (254 dans la 0.12.0), relancés avec succès le 27 décembre 2026. Compilation réussie.
 
 **Mise en ligne** : chaque push sur `main` lance les tests, la compilation, puis la publication sur GitHub Pages. La dernière version publiée est jouable sur https://kevinbdx35.github.io/J80-Simulator/.
 
@@ -278,7 +338,7 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 - Le bateau part au lof, peut virer malgré lui et prendre son spi à contre. Rien ne l'en empêche artificiellement.
 - Un joueur simulé qui choque, abat et reborde repart toujours : 35 s au plus sur 511 départs au lof, 53 s depuis des positions forcées.
 - Avec « Choquer tout », en ne suivant que les messages affichés, il repart dans les 288 cas essayés à 12 et 20 nœuds, en 55 s au plus.
-- **L'équipage automatique seul peut rester bloqué** après un virement subi : c'est ce qui explique les −2,74 nœuds à 110° et 20 nœuds. À traiter à l'étape E.
+- **L'équipage automatique seul peut rester bloqué** après un virement subi : c'est ce qui explique les −2,74 nœuds à 110° et 20 nœuds. C'est le sujet de l'étape E1, ci-dessous.
 
 **Continuité** : avec le pas de calcul divisé par deux, la variation de force par pas diminue d'environ moitié, à 12 et 20 nœuds : pas de saut de force à l'établissement, au retrait, au dégonflement, au regonflement ni au passage à contre.
 
@@ -297,22 +357,23 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **Limites**
 
-- **À 120° sous spi, équipage automatique, le bateau va moins vite par 20 nœuds (7,59) que par 16 (8,63)**, sur un essai par vent. Cause non analysée ; à étudier à l'étape E.
+- **À 120° sous spi, équipage automatique, le bateau va moins vite par 20 nœuds (7,59) que par 16 (8,63)**, sur un essai par vent. Cause probable, d'après le diagnostic de l'étape E : départs au lof, virements subis et équipage bloqué, absents à 16 nœuds. Ce chiffre lui-même n'a pas été refait.
 - Forces mesurées sans grand-voile et vers 10 nœuds : au-delà, c'est une extrapolation. La vitesse à 110° et 20 nœuds n'est pas validée.
 - La correction du vent de tête de mât est un premier ordre, calculé vers 65°.
 - Sont **estimés** : le facteur 0,85, les angles où le spi se vide, le spi à contre, le temps de gonflage, la vitesse d'écoute, la position du centre de poussée.
 - L'établissement en 6 secondes, commodité d'essai de la 0.10.0 et de la 0.11.0, est remplacé par le hissage de D1.
 - Le dessin est provisoire (`docs/modele-3d.md`).
 
-**Abri du foc (A2) :** effet réel, mais aucune mesure foc-spi trouvée. Non modélisé. Le blocage à 16 nœuds et 120° reste ouvert.
+**Abri du foc (A2) : étude close.** Effet réel, mais aucune mesure foc-spi trouvée. Aucune modélisation n'est retenue, faute de mesures suffisantes. Ni A2, ni une éventuelle suite (A3, A4, sans trace écrite) ne sont des étapes à faire. Le blocage à 16 nœuds et 120° reste ouvert.
 
-**Ordre du foc** : le manuel du J/80, le guide d'équipage J/80 et Yachting World roulent le foc après le spi ; North le roule vite, pour dégager le vent du spi. L'ordre de la 0.12.0 est conservé pour l'instant. Séquence à tester après D2 : foc roulé une fois l'écoute bordée, sans seuil de gonflement. Critères, fixés avant les essais :
+**Ordre du foc : sujet clos, l'ordre de la 0.13.0 est gardé.** Le foc est roulé dès la drisse en haut, puis l'écoute est bordée. À rouvrir seulement avec un avis de navigateurs ou une mesure de l'abri du foc.
 
-- 8, 12, 16 et 20 nœuds ; 110, 120, 140 et 150° ; 12 tirages ; même fenêtre de mesure pour les deux ordres.
-- Aucun blocage permanent ; interruption et annulation possibles à chaque geste.
-- Aucun départ au lof de plus qu'avec l'ordre actuel jusqu'à 16 nœuds ; résultats donnés tels quels à 20 nœuds.
-- Durée, gîte, drisse, poussée et force latérale données pour chaque cas.
-- Sans spi, et spi établi : identique au bit près.
+- Le manuel du J/80, le guide d'équipage J/80 et Yachting World roulent le foc après le spi ; North le roule vite, pour dégager le vent du spi.
+- Séquence essayée dans une copie : foc roulé une fois l'écoute bordée, sans seuil de gonflement, délai maximal de 5, 10, 15 ou 20 s (estimé). Border prend 8 à 14 s ; à 15 s et plus, le délai ne joue jamais.
+- Sans risée ajoutée : même durée, aucun départ au lof de plus, 3 à 18 % de poussée en plus pendant 30 s.
+- **Critère non rempli** avec une risée de +40 % pendant l'enroulement, à 16 nœuds et 120° : 1 départ au lof au lieu de 0, sur 5 hissages allés en haut. Même risée au même instant, 48 tirages : 9 au lieu de 3 à 16 nœuds et 120°, 10 au lieu de 3 à 130°, mais 3 au lieu de 5 à 20 nœuds et 140°.
+- Cause probable, non isolée : la risée trouve le spi plein, le foc encore déroulé et un équipier hors du rappel.
+- **Réserve** : l'abri que le foc fait au spi n'est pas modélisé. Le gain de poussée est peut-être surestimé, et l'effet sur les départs au lof reste incertain. L'essai ne contredit pas les manuels.
 
 **Conseil de hissage** : les 12 hissages essayés aboutissent en 90 s dès 120° du vent réel à 14 nœuds, 130° à 16, 140° à 18 et 150° à 20. Le panneau conseille ces angles depuis la 0.13.0. Ils dépendent de la traction de 350 N, **estimée**. Le conseil suit le vent moyen de 10 s, attend 3 s et garde 1,5 nœud de marge : 4 changements d'angle au plus en 30 minutes, à cap tenu à 125°. « Vous y êtes » compare le cap à la direction moyenne du vent sur 2 minutes, avec 6° de marge : 2 changements au plus en 30 minutes à conseil égal, contre 11 à 35 avant.
 
@@ -320,9 +381,93 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **À reprendre dans l'étape FINITION :**
 
+- Forme 3D définitive du spi, prévue auparavant à l'étape F bis.
 - Au hissage et à l'affalage, une écoute frôle le balcon sur environ 40 % des images contrôlées. Dessin seulement.
 - Sur téléphone, à forte gîte, la coque passe en partie derrière le panneau.
 - Fluidité à mesurer sur un vrai téléphone. Sur ordinateur, empannage : 22 ms par image, avant comme après le nouveau dessin.
+
+### Étape E : équipage sous spi
+
+Tout ce qui suit vient d'essais sur une copie, le 27 décembre 2026, avec l'équipage Régate, la mer et les risées du jeu. **Rien n'est intégré ni publié.**
+
+**Diagnostic**
+
+- Départs au lof à 20 nœuds, sur 60 essais de 6 minutes : 64 à 110°, 29 à 120°, 5 à 130°, 1 à 140°, aucun à 150°. Aucun à 12 et 16 nœuds.
+- Déclencheur : une risée de 5 à 6 nœuds, avec un vent plus serré que demandé (108°, médiane). Rappel, grand-voile, hale-bas et écoute sont déjà à leur limite ; le barreur, lui, n'abat jamais.
+- Après un virement subi, l'équipage reborde grand-voile et hale-bas : le bateau reste vers 30 à 45° du vent, arrêté ou en marche arrière, et le barreur tente un virement qui n'aboutit pas.
+- Après un empannage subi, le point d'écoute attend devant l'étai pendant que le barreur a déjà repris sa route.
+
+**Gestes essayés seuls** (départs au lof ; tous les seuils sont estimés)
+
+| Geste | 20 nœuds | 20 nœuds, risée +40 % | 16 nœuds, risée +40 % |
+|---|---|---|---|
+| Aucun (0.13.0) | 99 | 93 | 30 |
+| Abattre de 10°, risée annoncée 2 s avant | 44 | 59 | 15 |
+| Récupération, première version | 122 | 121 | 35 |
+| Écoute choquée plus tôt | 90 | 94 | 19 |
+| Annonce seule | 92 | 87 | 25 |
+| Hale-bas choqué à la gîte | 90 | 92 | 33 |
+
+- L'annonce essayée est trop parfaite : l'équipage connaît la vraie risée à venir. Le gain de l'abattée est donc un maximum probable, à revoir avec E2.
+- **Critères non remplis** par l'ensemble abattée et récupération, gardés tels quels : gîte (+1,2° à 110° avec +40 %, pour 1° permis), route utile à 20 nœuds (−2,1 % à 140° et −1,3 % à 150°, pour 1 %), glissement sous le vent (5,1 % à 130° et 5,6 % à 140° avec +40 %, pour 5 %).
+
+#### E1. Récupération après un incident : en cours, non validée
+
+**Trois incidents** : virement subi, empannage subi, départ au lof prolongé sans changement de bord. Le troisième vient d'être ajouté. Orientation proposée pour « prolongé » : barre en butée et cap qui ne revient plus. Le délai n'est pas fixé ; il reste à décider avant les essais, si possible avec l'avis du club. La version actuelle ne le traite que si le spi est resté entre deux bords.
+
+**« Reparti »**, fixé avant les essais et gardé ensuite : cap à moins de 10° de la route, au moins 80 % de la vitesse normale, spi du bord du bateau et plein à 80 %, le tout tenu 10 s. Critère : 60 s au plus. En navigation normale, la 0.13.0 remplit presque toujours ces conditions, sauf à 20 nœuds : 34 % du temps à 110° et 73 % à 120°, départs au lof compris.
+
+**Résultats de la version à l'essai**
+
+| Positions de départ forcées | Reparties en 60 s | Pire cas | Critère |
+|---|---|---|---|
+| Virements subis, 12 et 20 nœuds | **272 sur 288** | 79 s | **Non rempli** |
+| Empannages subis, 12 et 20 nœuds | **188 sur 192** | 125 s | **Non rempli** |
+| Autres positions, 16 nœuds | 106 sur 108 | 68 s | Non exigé, 2 échecs |
+| Départ au lof prolongé sans changement de bord | Non essayé | | À faire |
+
+**Deux sortes d'échec, à compter séparément**
+
+| Cause | Virements | Empannages | Autres positions | Relève de |
+|---|---|---|---|---|
+| Récupération trop lente, sans nouveau départ au lof | 3 sur 16 | 3 sur 4 | 2 sur 2 | E1 |
+| Nouveau départ au lof pendant ou juste après le retour | 13 sur 16 | 1 sur 4 | 0 | E1 et E3 |
+
+Ce partage aide à comprendre ; il n'efface aucun échec et ne change pas le critère. Les 22 échecs ont été rejoués, avec les mêmes temps : 8 sans nouveau départ au lof, 14 avec, sans chevauchement.
+
+**Les 8 sans nouveau départ au lof**
+
+| Cas | Ce qui retarde |
+|---|---|
+| 3 virements, 12 nœuds | 39 à 45 s pour remettre le spi du bon bord |
+| 2 empannages à 20 nœuds et 1 autre position à 16 nœuds | Le spi se retrouve de nouveau du mauvais bord : deuxième récupération |
+| 1 empannage, 12 nœuds | L'empannage que l'équipage lance pour revenir à sa route |
+| 1 autre position, 16 nœuds | Route retrouvée en 28 s, mais conditions réunies à 68 s ; cause non isolée |
+
+**Les 14 avec nouveau départ au lof** (13 virements et 1 empannage, tous à 20 nœuds)
+
+- Tous remplissaient les conditions de « reparti » entre 27 et 47 s ; le départ au lof a coupé les 10 s à tenir.
+- 11 finissent en virement subi, 4 à 8 s après avoir dépassé 25° d'écart ; 3 reviennent sans changer de bord.
+- Les 13 virements viennent de 3 tirages de vent seulement, dont un en donne 8 : ce ne sont pas 13 preuves indépendantes.
+- 13 autres essais ont eu un nouveau départ au lof et sont repartis à temps.
+
+- **L'ancien résultat de 288 sur 288 pour l'équipage automatique ne prouve rien** : la définition de « reparti » était moins stricte et le geste était différent. À ne pas confondre avec les 288 récupérations faites par un joueur simulé, plus haut, qui restent valables pour la 0.13.0 avec leur propre définition.
+- 22 empannages relevés dans les essais avec abattée : tous voulus par la récupération. Mais 7 ont été suivis d'un écart de plus de 25° dans les 30 s ; le geste a été revu depuis, et ce compte reste à refaire.
+- Revenir par l'avant quand le bateau cule face au vent, plutôt que par l'arrière : essayé, sans gain net (274 sur 288, 188 sur 192, 104 sur 108).
+
+**Reste à faire pour valider E1**
+
+- Départ au lof prolongé sans changement de bord.
+- Comparaison avec la 0.13.0, même définition de « reparti » ; médiane et cinq pires cas.
+- Valeurs estimées à −30 % et +30 % : échecs donnés, 60 s non exigées.
+- Départs au lof par minute sous contrôle, avant et après, et à part ceux des 30 s qui suivent une récupération.
+- Plusieurs vents et angles, l'angle apparent noté à côté du réel.
+- Le joueur règle et le barreur est automatique, puis l'inverse ; reprise en main pendant une récupération, sans saut.
+- Incident pendant un hissage, un affalage ou un empannage ; `H`, `V`, `C` et annulation pendant une récupération : aucun état bloqué.
+- Ce que fait l'équipage quand le bateau n'arrive ni à abattre ni à accélérer, cas comptés à part.
+- Aide éteinte, ou sans spi : identique au bit près à la 0.13.0. Aucune régression des manœuvres validées ni des 288 récupérations du joueur.
+
+Aucune valeur ne sera choisie pour atteindre 60 s.
 
 ### Étape D : proposition retenue (hissage, affalage, empannage)
 
@@ -404,7 +549,7 @@ Abattre avant de hisser ou d'affaler sera un conseil, pas une action automatique
 - La réussite dépend surtout de la traction à la main (350 N, estimée) : à 16 nœuds et 120°, 0/9 avec 245 N, 4/9 avec 350 N, 9/9 avec 455 N. La force du spi à mi-drisse compte moins (4/9 à −30 %, 1/9 à +30 %), la vitesse de drisse aussi (2/9 et 4/9).
 - **Tension de drisse, calcul gardé** : à 16 nœuds et 120°, le blocage se joue à 362 N en moyenne contre 350 N de traction à la main. Environ trois quarts de cette tension viennent du gonflement minimal, estimé à 0,3, qui reste au spi écoute filée ; aucune mesure ne le confirme. Face aux quatre essais publiés, la tension est juste à 64° (+1 %), mais **sous-estimée de 31 à 41 % aux angles ouverts** (96, 124 et 141°) : la corriger rendrait le hissage plus dur. Une correction qui vide le spi plus loin a été refusée : elle remplit le critère (12/12), mais ne réussit plus que 237 récupérations sur 288. Le critère à 16 nœuds et 120° reste donc **non rempli**.
 - **Risée de +40 % à l'affalage** : le cas normal du joueur est le spi établi. Sur 36 affalages : 17 départs au lof et 56° de gîte au plus à 16 nœuds, 28 départs et 65° à 20 nœuds. Les 4 et 2 départs relevés d'abord venaient de hissages suivis d'un affalage : 20 et 33 hissages sur 36 n'y étaient pas finis, et la risée, liée au déroulage du foc, n'y soufflait presque jamais.
-- **Foc déroulé sans être bordé, essayé puis écarté** : la durée ne monte pas et la gîte à 20 nœuds, sans risée, passe de 53 à 40° au plus. Mais un essai de D1 échoue (annuler l'affalage à 22 nœuds, amure larguée), et l'arrêt sur l'amure est un peu moins souvent annoncé après une annulation, à 20 et 22 nœuds (42 fois sur 48, contre 44). L'ordre actuel est gardé.
+- **Foc déroulé sans être bordé (foc libre), essayé puis écarté** : la durée ne monte pas. Sans risée ajoutée, la gîte la plus forte à 20 nœuds passe de 53 à 40°, dans une seule série de 36 affalages : c'est un indice, pas un résultat validé. Avec une risée de +40 %, elle ne change pas (56° à 16 nœuds, 65° à 20). De plus, un essai de D1 échoue (annuler l'affalage à 22 nœuds, amure larguée), et l'arrêt sur l'amure est un peu moins souvent annoncé après une annulation, à 20 et 22 nœuds (42 fois sur 48, contre 44). L'ordre actuel est gardé.
 - L'affalage aboutit toujours. À 20 nœuds, spi établi, à 110 ou 120°, il faut souvent choquer et abattre d'abord.
 - Outil : `tools/spi/hoist.mjs`.
 
@@ -413,8 +558,6 @@ Abattre avant de hisser ou d'affaler sera un conseil, pas une action automatique
 **Dessin de D1 (validé, 0.12.0)** : la toile sort de la trappe avant et y rentre. À l'affalage, l'amure revient vers la trappe, la têtière descend, un tas se forme sur la plage avant puis rentre. Le dessin n'a aucun effet sur la physique : trajet, plis et tas sont estimés, et les contacts avec les haubans et le balcon ne sont pas contrôlés. Détails dans `docs/modele-3d.md`.
 
 **Panneau de D2 (validé, 0.13.0)** : `V` lance l'empannage, puis l'interrompt ou le reprend ; `Maj + V` l'annule. `H` attend la fin. À la barre seule, rien n'est commandé : `H` et `C` restent disponibles. 648 suites de trois commandes (`V`, `Maj + V`, `H`, `Maj + H`, `R`, `C`) à trois moments : aucun état bloqué.
-
-**Séquence de référence demandée, pas encore codée** : au hissage, border et attendre que le spi soit gonflé et porte **avant** de rouler le foc. Aujourd'hui, le foc est roulé dès la drisse en haut, ordre du guide North. Le seuil de 80 % tenu 2 s est une hypothèse à étudier.
 
 #### D2. Empannage par l'intérieur
 
@@ -518,8 +661,27 @@ Tout écart est montré, sans changer le critère.
 1. Le jeu restera-t-il gratuit et non commercial ? Le service météo envisagé (Open-Meteo) n'est gratuit que dans ce cas.
 2. Ordinateur d'abord, avec un mode mobile simplifié ?
 3. Spi Ouest-France : des parcours inspirés de l'épreuve, sans logo ni nom de sponsor ?
-4. Le dépôt est public et sans licence : en choisir une ?
+4. Licences : voir ci-dessous. À résoudre avant la 1.0.0.
 
 Les points 1 à 3 ont été proposés dans le plan de départ ; je n'y ai pas encore répondu précisément.
+
+**État des licences** (27 décembre 2026). Aucune licence n'est choisie.
+
+| Élément | État |
+|---|---|
+| Code source | Dépôt public, aucune licence |
+| Three.js 0.188, seule bibliothèque livrée | MIT. Sa mention de licence est absente du site publié, alors que la licence demande de la conserver |
+| Outils de construction et de développement | MIT, ISC, BSD-3-Clause, Apache-2.0 et MPL-2.0 ; non livrés avec le jeu |
+| Modèles 3D | Générés par le code, en partie repris de Voiles de Quiberon, sans fichier de licence non plus |
+| Textures | Générées par le code ; ni image, ni son, ni police intégrés |
+| Icône du site | Fichier du projet, origine non notée |
+
+À résoudre avant la 1.0.0 :
+
+- Code ouvert, ou tous droits réservés ?
+- Jeu gratuit et non commercial ? (point 1)
+- Suis-je le seul auteur des parties reprises de Voiles de Quiberon ?
+- Où afficher la mention de Three.js dans le jeu publié ?
+- Usage du nom J/80 et des données tirées des guides, de l'ORC et de la thèse : avis juridique à demander.
 
 **À prévoir** : les données ouvertes de courant ont une maille de 2 km, trop large pour les passages étroits du Golfe du Morbihan. Il faudra un modèle local, annoncé comme estimé.

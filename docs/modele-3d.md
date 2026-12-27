@@ -32,10 +32,14 @@ Sources : manuel J Europe (caractéristiques, plan de pont A2, plan de voilure A
 
 ## Spi (provisoire)
 
-Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage, écoute, vent apparent. Il n'a aucun effet sur les forces. Il n'apparaît qu'une fois sorti de la trappe. La forme définitive viendra à l'étape F bis.
+Le dessin lit `b.spi`, l'état de la physique : bord, part en place, remplissage, écoute, vent apparent. Il n'a aucun effet sur les forces. Il n'apparaît qu'une fois sorti de la trappe. La forme définitive viendra à l'étape FINITION. Elle était prévue à l'étape F bis jusqu'au 27 décembre 2026 ; F bis désigne maintenant la validation globale.
 
-- **Documenté** (certificat ORC) : bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure.
-- **Estimé** : autres largeurs, creux, avancée du guindant, hauteur du point d'écoute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
+- **Documenté** (certificat ORC) : guindant 12,2 m, chute 9,9 m, bordure 7,37 m, largeur à mi-hauteur 6,98 m, hauteur de drisse, 4,80 m du mât au point d'amure. Voile pleine, le dessin les respecte à 5 cm près.
+- **Déduit de ces cotes** : largeurs intermédiaires (une parabole, qui redonne les 65 m² du certificat), creux (la toile en trop entre guindant et chute), hauteur du point d'écoute (il monte quand l'écoute est choquée). La surface dessinée est de 61 à 63 m².
+- **Estimé** : corde de la bordure (88 % de la toile), bombé de la chute, rond de bordure (0,40 m), sens où partent guindant et chute, angle de la voile selon l'écoute, plis et battements, renvoi de l'écoute, couleur.
+- **Lumière** : une part traverse la toile, 36 % pour le spi et 30 % pour les voiles blanches. Valeurs estimées, réglées à l'œil.
+- **Limite** : aucune photographie réelle n'a servi de référence. Silhouette, gonflement et translucidité restent à comparer à des photos de J/80.
+- **À reprendre** : spi trop bordé à la main, bôme ouverte, la toile traverse la grand-voile et la bôme, et l'écoute le foc.
 - **Simplifié** : le foc se roule en un fin cylindre sur l'étai ; ni drisse, ni bras, ni chaussette, ni coutures.
 
 ### Hissage et affalage
