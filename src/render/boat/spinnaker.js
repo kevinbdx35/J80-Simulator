@@ -1,19 +1,26 @@
 // Spi : forme provisoire. Il lit l'état de la physique (amure, drisse, bordure ramassée, remplissage, écoute, vent apparent) et la forme du foc dessiné. Aucun effet sur les forces.
-// Cotes de la voile : certificat ORC (data/spinnaker.js). Creux, plis, hauteur du point d'écoute, angle selon l'écoute et trajet de la toile jusqu'à la trappe : estimés.
+// Cotes de la voile : certificat ORC (data/spinnaker.js), guindant, chute, bordure et mi-hauteur ; le creux et la hauteur du point d'écoute en découlent.
+// Estimés : corde de la bordure, sens où partent guindant et chute, rond de bordure, plis, angle selon l'écoute, trajet de la toile jusqu'à la trappe.
 import * as THREE from 'three';
 import { DEG, clamp, lerp, smoothstep, table } from '../../sim/util.js';
 import { SPI } from '../../data/spinnaker.js';
+import { THROUGH, clothMaterial } from './cloth.js';
 import { verified as V } from './dimensions.js';
-import { LEAD, STRANDS, foldedAt, hang, passing, roundPath } from './spi-pass.js';
+import { LEAD, STRANDS, foldedAt, hang, overPulpit, passing, roundPath, underBoom } from './spi-pass.js';
 
 export const ROWS = 34;
 export const COLS = 14;
 const TACK = [-0.04, 0.86, V.mast.z - SPI.tack]; // bout du bout-dehors sorti, dans l'axe du tube dessiné rentré
 const HEAD = [0, 10.8, V.mast.z + 0.2]; // drisse : 10,07 m au certificat, plus le franc-bord ; devant le mât, incliné vers l'arrière
-const CLEW_UP = 1.1; // point d'écoute au-dessus du point d'amure
-const GIRTHS = [[0, SPI.foot], [0.33, 7.6], [0.5, SPI.half], [0.75, 4.9], [0.9, 2.6], [1, 0.15]];
-const CAMBER = 0.24;
-const CHORD = 0.88; // corde ÷ toile, à ce creux
+const CLEW_UP = 1.1; // point d'écoute au-dessus du point d'amure, toile vide
+const TIP = 0.15; // têtière
+/** Largeur de toile à la part `h` de la hauteur : parabole par la bordure, la mi-hauteur et la tête. Elle redonne la surface du certificat. */
+export const girthAt = (h) => SPI.foot + h * (4 * SPI.half - 3 * SPI.foot) + h * h * (2 * SPI.foot - 4 * SPI.half) + TIP * h ** 8;
+const CAMBER = 0.24; // toile vide
+const CHORD = 0.88; // corde de la bordure ÷ toile
+const ROUND = 0.4; // rond de bordure (m), au milieu
+const LUFF_OUT = 38 * DEG; // sens où le guindant s'écarte de la ligne amure-têtière, de l'extérieur vers l'avant
+const LEECH_OUT = 48 * DEG; // de même pour la chute, de l'extérieur vers l'arrière
 const H = V.hatch;
 
 // Trajet de la toile entre le sac et la tête de mât, côté sous le vent (x × bord) : trappe, plage avant, sous la bordure du foc, puis montée devant l'étai.
@@ -109,7 +116,51 @@ function under(p, n, jib) {
   p[n + 1] = Math.min(p[n + 1], y - 0.05 + smoothstep(0.2, 0.5, near));
 }
 
+/** Écart (m), à mi-hauteur, qui donne la longueur `length` au bord tendu de `from` à `to` et bombé vers (ux, uz). */
+function bow(from, to, ux, uz, length) {
+  const d = to.map((x, k) => x - from[k]);
+  const N = 40;
+  const arc = (f) => {
+    let sum = 0;
+    for (let i = 0; i < N; i++) {
+      const k = (4 * f * (N - 1 - 2 * i)) / N; // 4 h (1 - h), entre deux points
+      sum += Math.hypot(d[0] + k * ux, d[1], d[2] + k * uz) / N;
+    }
+    return sum;
+  };
+  let [low, high] = [0, 5];
+  for (let i = 0; i < 30; i++) {
+    const mid = (low + high) / 2;
+    if (arc(mid) < length) low = mid; else high = mid;
+  }
+  return low;
+}
+
+// Pour chaque angle de la voile : hauteur du point d'écoute au-dessus de l'amure, écart du guindant, écart de la chute.
+const FOOT = CHORD * SPI.foot;
+const LEECH = SPI.leech / 1.045; // de la têtière au point d'écoute, en ligne droite : la chute est un peu bombée (estimé)
+const [RISE, LUFF, BACK] = [[], [], []];
+for (let deg = 8; deg <= 85; deg++) {
+  const a = deg * DEG;
+  const [dx, dy, dz] = HEAD.map((x, k) => x - TACK[k]);
+  // Le point d'écoute est à la fois au bout de la bordure et au bout de la chute.
+  const flat = dx * Math.sin(a) + dz * Math.cos(a);
+  const up = Math.atan2(dy, flat) - Math.acos((FOOT ** 2 + dx * dx + dy * dy + dz * dz - LEECH ** 2) / (2 * FOOT * Math.hypot(flat, dy)));
+  const clew = [TACK[0] + FOOT * Math.cos(up) * Math.sin(a), TACK[1] + FOOT * Math.sin(up), TACK[2] + FOOT * Math.cos(up) * Math.cos(a)];
+  RISE.push([deg, FOOT * Math.sin(up)]);
+  LUFF.push([deg, bow(TACK, HEAD, Math.cos(a + LUFF_OUT), -Math.sin(a + LUFF_OUT), SPI.luff)]);
+  BACK.push([deg, bow(clew, [HEAD[0] + TIP * Math.sin(a), HEAD[1], HEAD[2] + TIP * Math.cos(a)], Math.cos(a - LEECH_OUT), -Math.sin(a - LEECH_OUT), SPI.leech)]);
+}
+
+// Creux d'une parabole (part de la corde) selon toile ÷ corde.
+const DEPTH = Array.from({ length: 41 }, (_, i) => {
+  const k = 4 * (i / 40) * 0.6;
+  return [k ? Math.sqrt(1 + k * k) / 2 + Math.asinh(k) / (2 * k) : 1, k / 4];
+});
+
 const head = [0, 0, 0];
+const start = [0, 0, 0]; // guindant et chute de la voile pleine, sur la rangée en cours
+const stop = [0, 0, 0];
 const corner = [0, 0, 0];
 const spot = [0, 0, 0];
 const luff0 = [0, 0, 0];
@@ -132,8 +183,12 @@ export function shapeSpi(b, time, p, jib = null) {
   const swell = smoothstep(0, 0.85, full);
   const loose = 1 - swell;
   const wind = clamp((Math.sin(b.awa) * spi.set) / 0.3, -1, 1); // à contre, le creux s'inverse sans saut
-  const spread = lerp(0.3, 1, swell) * smoothstep(0, 0.2, spi.on);
-  const angle = clamp(12 + (spi.sheet - 3.5) * 13, 8, 85) * DEG;
+  const limp = 0.3 * smoothstep(0, 0.2, spi.on); // largeur d'une toile vide
+  const deg = clamp(12 + (spi.sheet - 3.5) * 13, 8, 85);
+  const angle = deg * DEG;
+  const open = lerp(0.4, 1, Math.abs(wind));
+  const [rise, luffBow, leechBow] = [table(RISE, deg), table(LUFF, deg) * open, table(BACK, deg) * open];
+  const reachOut = Math.sqrt(FOOT ** 2 - rise ** 2); // corde de la bordure, vue de dessus
   const foot = [lerp(lee * FREE[0], TACK[0], spi.tack), lerp(FREE[1], TACK[1], spi.tack), lerp(FREE[2], TACK[2], spi.tack)];
   // Point d'amure sur le trajet, puis de la sortie du foc au bout-dehors.
   const reach = clamp((drawn - ARC[OUT]) / LINE, 0, 1);
@@ -149,12 +204,25 @@ export function shapeSpi(b, time, p, jib = null) {
   for (let i = 0; i <= ROWS; i++) {
     const h = i / ROWS;
     for (let k = 0; k < 3; k++) luff0[k] = lerp(foot[k], head[k], h);
-    const cloth = table(GIRTHS, h);
-    const a = angle + 14 * DEG * h * swell; // la voile s'ouvre un peu vers le haut
+    const cloth = girthAt(h);
+    const a = angle;
     const [ax, az] = [lee * Math.sin(a), Math.cos(a)]; // du guindant vers la chute
     const [ox, oz] = [lee * Math.cos(a), -Math.sin(a)]; // vers l'extérieur du creux
-    const chord = CHORD * cloth * spread;
-    const belly = 4 * h * (1 - h) * lerp(0.35, 1.9, swell) * lerp(0.4, 1, Math.abs(wind)); // le guindant, plus long que l'écart amure-drisse, part en avant
+    const chord = CHORD * cloth * limp;
+    const belly = 4 * h * (1 - h) * 0.35 * open;
+    // Voile pleine : guindant et chute à leur longueur, puis le creux que laisse la largeur de toile entre les deux.
+    const bulge = 4 * h * (1 - h);
+    start[0] = lerp(foot[0], head[0], h) + bulge * luffBow * lee * Math.cos(angle + LUFF_OUT);
+    start[2] = lerp(foot[2], head[2], h) - bulge * luffBow * Math.sin(angle + LUFF_OUT);
+    stop[0] = lerp(foot[0] + ax * reachOut, head[0] + ax * TIP, h) + bulge * leechBow * lee * Math.cos(angle - LEECH_OUT);
+    stop[1] = lerp(foot[1] + rise * spi.hoist, head[1], h);
+    stop[2] = lerp(foot[2] + az * reachOut, head[2] + az * TIP, h) - bulge * leechBow * Math.sin(angle - LEECH_OUT);
+    start[1] = lerp(foot[1], head[1], h);
+    const [wx, wz] = [stop[0] - start[0], stop[2] - start[2]];
+    const plan = Math.hypot(wx, wz) || 1;
+    const span = Math.hypot(plan, stop[1] - start[1]);
+    const round = ROUND * (1 - h) ** 4;
+    const deep = Math.sqrt(Math.max(0, (table(DEPTH, cloth / span) * span) ** 2 - round ** 2)) * wind; // le rond prend sa part de la toile
 
     const place = Math.min(end, Math.max(ARC[i], free * ARC[OUT]));
     along(place, lee, spot);
@@ -168,11 +236,12 @@ export function shapeSpi(b, time, p, jib = null) {
     for (let j = 0; j <= COLS; j++) {
       const s = j / COLS;
       const folds = loose * (0.16 * Math.sin(s * 21 + h * 4) + 0.3 * s * Math.sin(time * 8 - s * 5 + h * 6)) * Math.sin(Math.PI * Math.min(1, h + 0.12)) * smoothstep(0, 0.2, spi.on);
-      const out = belly + 4 * s * (1 - s) * CAMBER * chord * lerp(0.25, 1, swell) * wind + folds;
+      const hollow = 4 * s * (1 - s);
+      const out = belly + hollow * CAMBER * chord * 0.25 * wind;
       // La toile qui vole.
-      const fx = lerp(foot[0], head[0], h) + ax * s * chord + ox * out;
-      const fy = lerp(foot[1] + CLEW_UP * s * spi.hoist, head[1], h);
-      const fz = lerp(foot[2], head[2], h) + az * s * chord + oz * out;
+      const fx = lerp(lerp(foot[0], head[0], h) + ax * s * chord + ox * out, start[0] + wx * s + (lee * wz * deep * hollow) / plan, swell) + ox * folds;
+      const fy = lerp(lerp(foot[1] + CLEW_UP * s * spi.hoist, head[1], h), lerp(start[1], stop[1], s) - round * hollow, swell);
+      const fz = lerp(lerp(foot[2], head[2], h) + az * s * chord + oz * out, start[2] + wz * s - (lee * wx * deep * hollow) / plan, swell) + oz * folds;
       // La toile qui pend, en plis qui descendent avec la têtière ; vers l'amure, elle s'étale entre bout-dehors, têtière et trappe.
       const away = luff * (1 - s) * reach;
       let px = spot[0] + (corner[0] - lee * PATH[OUT][0]) * away;
@@ -237,7 +306,8 @@ export function lazyPath(b, clew, jib = null) {
     for (let i = 1; i <= OUT; i++) if (ARC[i] > from) start.push([lee * PATH[i][0], PATH[i][1], PATH[i][2]]);
   } else start.push(clew);
   const from = start.at(-1);
-  return [...start.slice(0, -1), ...roundPath(from, -lee, jib && b.spi.furl < 1 ? leeOf(jib, lee, from) : [])];
+  const path = roundPath(from, -lee, jib && b.spi.furl < 1 ? leeOf(jib, lee, from) : []);
+  return underBoom([...start.slice(0, -1), ...(start.length === 1 ? overPulpit(path) : path)], b.boom);
 }
 
 /** Mou de l'écoute qui travaille, puis de l'autre : égaux quand le point d'écoute est à l'étai, où elles échangent leurs rôles. */
@@ -249,7 +319,7 @@ export function sheetPath(b, clew, jib = null) {
   const lee = -spi.set;
   const end = headAt(spi);
   const inside = spi.gather > 0.55 || spi.hoist < 0.7;
-  if (!inside && spi.furl === 1) return roundPath(clew, lee); // spi établi ou en train de changer de bord : elle ne contourne que l'étai et les haubans
+  if (!inside && spi.furl === 1) return underBoom(roundPath(clew, lee), b.boom); // spi établi ou en train de changer de bord : elle ne contourne que l'étai et les haubans
   const points = [];
   if (inside) {
     const from = Math.min(end, ARC[OUT]);
@@ -280,7 +350,7 @@ export function sheetPath(b, clew, jib = null) {
     }
   }
   points.push(last);
-  return points;
+  return underBoom(points, b.boom);
 }
 
 export class SpiView {
@@ -297,7 +367,7 @@ export class SpiView {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (COLS + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
     g.setIndex(index);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5.5, -2), 12);
-    this.cloth = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c9452c', roughness: 0.7, side: THREE.DoubleSide }));
+    this.cloth = new THREE.Mesh(g, clothMaterial('#c9452c', 0.7, THROUGH.spi));
     this.cloth.castShadow = true;
     const dark = new THREE.MeshStandardMaterial({ color: '#23282e', roughness: 0.5 });
     // Bout-dehors : prolonge le tube dessiné rentré jusqu'au point d'amure.

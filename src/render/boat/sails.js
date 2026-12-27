@@ -5,6 +5,7 @@ import { J80 } from '../../data/j80.js';
 import { shroudPlane } from '../../sim/boat/rig.js';
 import { sailHold } from '../../sim/boat/reef.js';
 import { jibSheeting, shapeJib, shapeMain } from '../../sim/boat/shape.js';
+import { THROUGH, clothMaterial } from './cloth.js';
 import { approximate as A, verified as V } from './dimensions.js';
 import { mastAt } from './model.js';
 import { ReefGear } from './reef-gear.js';
@@ -94,13 +95,13 @@ function drape(geometry, girths, luffAt, angle, camber, draft, lee, flap, time, 
 
 export class Sails {
   constructor() {
-    const material = new THREE.MeshStandardMaterial({ color: '#f1efe6', roughness: 0.75, side: THREE.DoubleSide });
+    const material = clothMaterial('#f1efe6', 0.75, THROUGH.sail);
     this.main = new THREE.Mesh(grid(ROWS), material);
     this.jib = new THREE.Mesh(grid(ROWS), material);
     this.whole = this.main.geometry;
     this.reefed = grid(ROWS * POCKET);
     this.shape = { camber: [0, 0, 0] };
-    this.gear = new ReefGear(material);
+    this.gear = new ReefGear(new THREE.MeshStandardMaterial({ color: '#f1efe6', roughness: 0.75, side: THREE.DoubleSide })); // ferlée, la toile est trop épaisse pour laisser passer le jour
     this.hold = {};
     this.reef = { span: 1, cloth: 0, loose: 0 };
     const foot = V.boom.height + 0.05;

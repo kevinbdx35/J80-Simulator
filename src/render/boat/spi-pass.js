@@ -1,5 +1,7 @@
 // Empannage du spi : la toile repliée devant l'étai et les deux écoutes. Fonctions pures de l'état ; dessin seulement, aucun effet sur les forces.
 // Toute la forme du passage est estimée : aucune cote publiée.
+import { J80 } from '../../data/j80.js';
+import { boomLine } from '../../sim/boat/rig.js';
 import { clamp, lerp, smoothstep } from '../../sim/util.js';
 import { verified as V } from './dimensions.js';
 import { mastAt } from './model.js';
@@ -47,6 +49,38 @@ export function roundPath(from, side, first = []) {
   const far = [0];
   for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
   return path.map(([x, z, low], i) => [side * x, i === 0 ? from[1] : Math.max(lerp(from[1], LEAD[1], far[i] / far.at(-1)), low), z]);
+}
+
+/** Écoute au repos, du point d'écoute vers l'étai : elle passe par-dessus le balcon, sans pendre dessus. */
+export function overPulpit(path) {
+  const [, z, low] = ROUND[2];
+  const [p, q] = path;
+  if (p[2] <= z || q[2] >= z) return path;
+  const t = (z - p[2]) / (q[2] - p[2]);
+  return [p, [lerp(p[0], q[0], t), Math.max(lerp(p[1], q[1], t), low), z], ...path.slice(1)];
+}
+
+const UNDER = J80.rig.boomRadius + 0.07; // de l'axe de la bôme à l'écoute qui passe dessous
+/** Écoute qui croise la bôme : elle passe dessous. Un peu au-delà du bout, elle s'abaisse déjà, pour ne pas sauter quand la bôme arrive. */
+export function underBoom(path, boom) {
+  const [m, e] = boomLine(J80.rig, boom);
+  const [bx, bz] = [e[0] - m[0], e[2] - m[2]];
+  const out = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const [p, q] = [path[i - 1], path[i]];
+    const [dx, dz] = [q[0] - p[0], q[2] - p[2]];
+    const k = dx * bz - dz * bx;
+    const t = k ? ((m[0] - p[0]) * bz - (m[2] - p[2]) * bx) / k : -1;
+    const u = k ? ((m[0] - p[0]) * dz - (m[2] - p[2]) * dx) / k : -1; // place le long de la bôme, 1 au bout
+    if (t > 0 && t < 1 && u > 0 && u < 1.4) {
+      const y = lerp(p[1], q[1], t);
+      const low = lerp(m[1], e[1], Math.min(u, 1)) - UNDER;
+      const near = (1 - smoothstep(1.03, 1.4, u)) * (i === 1 ? smoothstep(0, 0.4, t * Math.hypot(dx, dz)) : 1);
+      if (y > low) out.push([p[0] + dx * t, lerp(y, low, near), p[2] + dz * t]);
+    }
+    out.push(q);
+  }
+  return out;
 }
 
 export const STRANDS = 26; // segments dessinés par écoute, au plus
