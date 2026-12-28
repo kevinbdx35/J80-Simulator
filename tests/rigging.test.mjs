@@ -1,4 +1,4 @@
-// Balcons, filières et câbles : cotes, continuité, et défauts connus comptés. Ces comptes ne doivent jamais augmenter ; ils passeront à zéro avec les trajets du spi.
+// Balcons, filières et câbles : cotes, continuité, et défauts comptés autour du balcon et des filières. Ces comptes sont à zéro depuis la 0.15.0 et doivent y rester.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -40,27 +40,22 @@ test('câbles : diamètres du devis, bouts attachés, et élargis à un pixel se
   mesh.material.onBeforeCompile(shader); assert.match(shader.vertexShader, /float wide = max\(1\.0, need\)/); assert.match(shader.fragmentShader, /diffuseColor\.a \*= sqrt\(vThin\)/);
 });
 
-// Relevé le 27 décembre 2026. À baisser quand un trajet est corrigé, jamais à relever.
+// Relevé le 28 décembre 2026 : aucun défaut dans les huit manœuvres. Dans la 0.14.1, 789 images sur 2 748 en avaient au moins un. Jamais à relever.
 const KNOWN = {
-  'hissage 12 120': { foc: 229, voile: 96, amure: 89, 'écoute sous le vent': 25, 'écoute au vent': 25 },
-  'hissage 16 -140': { foc: 238, voile: 96, amure: 89, 'écoute sous le vent': 25, 'écoute au vent': 25 },
-  'affalage 12 120': { foc: 225, voile: 70, amure: 70, 'écoute sous le vent': 13, 'écoute au vent': 13 },
-  'affalage 16 -140': { foc: 232, voile: 74, amure: 73, 'écoute sous le vent': 13, 'écoute au vent': 13 },
-  'interruption 12 -120': { foc: 305, voile: 177, amure: 169, 'écoute sous le vent': 25, 'écoute au vent': 25 },
-  'annulation 12 120': { foc: 186, voile: 152, amure: 149, 'écoute sous le vent': 38, 'écoute au vent': 38 },
-  'empannage 12 140': {}, 'empannage 12 -140': {},
+  'hissage 12 120': {}, 'hissage 16 -140': {}, 'affalage 12 120': {}, 'affalage 16 -140': {},
+  'interruption 12 -120': {}, 'annulation 12 120': {}, 'empannage 12 140': {}, 'empannage 12 -140': {},
 };
-for (const [name, known] of Object.entries(KNOWN)) test(`défauts connus autour des filières, ${name}`, () => {
+for (const [name, known] of Object.entries(KNOWN)) test(`aucun défaut autour des filières, ${name}`, () => {
   const [what, tws, twa] = name.split(' '); const { images, ...found } = count(what, +tws, +twa);
   assert.ok(images > 150);
   for (const [k, n] of Object.entries(found)) assert.ok(n <= (known[k] ?? 0), `${k} : ${n} images, ${known[k] ?? 0} connues`);
 });
 
-test('défaut connu du foc : sa bordure passe sous le balcon, jamais sous la filière au près serré ni au portant', () => {
-  for (const [twa, deepest, cable] of [[42, 0.09, false], [60, 0.26, true], [90, 0.31, false], [130, 0.32, false]]) {
+test('foc : sa bordure ne passe ni sous le balcon ni sous la filière, du près serré au portant', () => {
+  for (const twa of [42, 60, 90, 130]) {
     const s = start({ tws: 12, twa, draw: 1, v: 6, spi: false }); for (let i = 0; i < 2400; i++) s.step(1 / 120);
     const sails = new Sails(); sails.update(s.boat, 1); const j = sails.jib.geometry.attributes.position.array;
     const found = under(Array.from({ length: 11 }, (_, q) => [j[3 * q], j[3 * q + 1], j[3 * q + 2]]));
-    assert.ok(found.every(([name, over]) => over > -deepest && (cable || name !== 'filière')), `${twa}° : ${JSON.stringify(found)}`);
+    assert.deepEqual(found, [], `${twa}°`);
   }
 });

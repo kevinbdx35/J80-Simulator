@@ -57,8 +57,9 @@ En attente de décision :
 | Faites | Socle, physique sans spi, ris, spi de A à D2 (détails au § 7) | Publiées, 0.13.0 |
 | Finition, première partie | Instruments, adaptation au téléphone, voiles translucides, forme du spi, spi trop bordé | Publiée, 0.14.0 |
 | Gréement, première partie | Étrave fermée, bout-dehors rentré, balcon et filières à 0,45 m, câbles continus, défauts autour des filières comptés | Publiée, 0.14.1 |
+| Trajets du spi et du foc autour du balcon | Spi par-dessus le balcon, foc par-dessus la filière, zéro défaut compté ; lattes et numéro de grand-voile | Version 0.15.0, préparée le 28 décembre 2026 |
 | **E. Équipage sous spi** | E1 à E4, ci-dessous | **E1 suspendue, non validée** |
-| **FINITION** | **Fait** : instruments, ergonomie sur téléphone, voiles et forme du spi, spi trop bordé (dessin seulement). **À faire, dans l'ordre** : trajets du spi (objectif : zéro défaut autour du balcon et des filières, 789 images sur 2 748 aujourd'hui), sillage, ambiance, équipage visible. Valeurs réelles des réglages : trait blanc depuis la 0.9.1. Restent les points notés au § 7 | En cours |
+| **FINITION** | **Fait** : instruments, ergonomie sur téléphone, voiles et forme du spi, spi trop bordé (dessin seulement). **À faire, dans l'ordre** : trajets du spi (objectif : zéro défaut autour du balcon et des filières, 789 images sur 2 748 dans la 0.14.1 ; **0 dans la 0.15.0**, voir plus bas), sillage, ambiance, équipage visible. Valeurs réelles des réglages : trait blanc depuis la 0.9.1. Restent les points notés au § 7 | En cours |
 | **F. Calibration** | Seulement si de nouvelles mesures réelles sont disponibles. Ne jamais modifier la physique pour obtenir un résultat souhaité | En attente de mesures |
 | **F bis. Validation globale** | Manœuvres, voiles, interruptions et récupérations, non-régression, ergonomie et affichage | À faire |
 | **G. Finalisation 1.0.0** | Audit technique et physique, notice, guides de réglage et de manœuvre, licence et dépendances (§ 8), compatibilité, performances, préparation de la distribution | À faire |
@@ -70,6 +71,32 @@ En attente de décision :
 | **E2** | Annonce imparfaite des risées : retard, force mal estimée, risées manquées ou fausses | Pas commencée ; attend la validation d'E1 |
 | **E3** | Abattée progressive sur l'annonce, réduite avant 130° du vent ; jugée avec les résultats d'E2 | Une première abattée, fixe, de 10°, a été essayée sur une copie ; la version progressive n'est pas commencée |
 | **E4** | Écoute de spi choquée plus tôt | À décider après E3 |
+
+### Version 0.15.0 (28 décembre 2026)
+
+Préparée le 28 décembre 2026 pour remplacer la 0.14.1 sur le site. Ailleurs dans ce bilan, les chiffres décrivent la 0.14.1 ou des versions plus anciennes, sauf mention « 0.15.0 ». Dessin seulement : `src/sim` et `src/data` sont identiques à la 0.14.1.
+
+| Sujet | État dans la 0.15.0 | Validation |
+|---|---|---|
+| Finition des voiles : lattes, lettres et numéro de la grand-voile | Fait | Études A2 et A3 dans `docs/etudes` ; A2 close |
+| Foc choqué par-dessus la filière, point d'écoute à l'extérieur | Fait | Validé tel quel, avec les écarts ci-dessous |
+| Trajet du spi par-dessus le balcon, point d'amure dans l'axe | Fait | Validé sur une copie d'essai, puis repris tel quel |
+| Insigne de classe J/80 | **Masqué sur les deux faces** ; code gardé, une valeur le réaffiche | Décision du porteur du projet |
+
+**Mesures**
+
+- 344 tests sur 344 ; compilation réussie.
+- Défauts autour du balcon et des filières : 0 image sur les 2 748 des huit manœuvres comptées (789 dans la 0.14.1) ; 0 sur 168 manœuvres rejouées, des deux bords. Les tests exigent désormais zéro.
+- Foc : dessiné point pour point comme avant l'intégration du trajet du spi.
+- Aucun message dans la console du navigateur sur un hissage, 15 s sous spi et un affalage, en 1280 et 375 px.
+
+**Défauts et limites encore présents**
+
+- Foc : bordure de 3,28 à 3,53 m et surface de 13,5 à 14,7 m² selon l'écoute ; rangée du bas qui avance de 6,7 cm pour 1 % d'écoute ; bordure en dents de scie, visible de près, entre 80 et 65 % d'écoute. Trois des critères fixés pour le foc ne sont donc pas tenus ; l'état est accepté tel quel.
+- Spi : colonne de plis de 45 cm, raide et stylisée de près ; toile à 4 mm du tambour d'enrouleur ; côté de la montée choisi (sous le vent), alors que le guide dit à bâbord de l'étai.
+- Écoute de spi au repos : ligne brisée devant l'étai et sauts au hissage et à l'affalage (jusqu'à 40 cm en 0,05 s).
+- Insigne masqué, mais son tracé reste dans le fichier livré.
+- Toujours à faire dans FINITION : sillage, ambiance, équipage visible, et les points du § 7. Contrôlé dans Chromium seulement.
 
 ### État des fonctions
 
@@ -114,9 +141,9 @@ Aucune de ces informations ne figure encore dans les documents du projet. Ne pas
 
 ### Versions, tests et mise en ligne
 
-**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version publiée : 0.14.1 ; spi depuis la 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
+**Commits, tous sur `main`** : `2943fb5` (socle), `b9eaa61` (physique, quille fixe), `621a62d` (correction de la grand-voile), `ed7a939` (physique du ris), `b36d0be` (manœuvre du ris), `9955ee3` (modèle 3D du ris), `fa025b3` (butée de bôme), `3c8d3e5` (seuils de l'équipier), `22e3445` (changements de bord), puis les suivants, jusqu'à `48d1852` (virement automatique) et la 0.9.0 (équipage Régate, mer liée au vent, retour après une sortie de route). Chaque version est décrite dans `CHANGELOG.md` ; version : 0.15.0, préparée le 28 décembre 2026 (précédente : 0.14.1) ; spi depuis la 0.13.0 (hissage, empannage et affalage du spi, au sac au départ ; ris et spi exclusifs ; sans spi, même physique que la 0.9.0). Les chiffres de ce bilan sont mesurés sur ce code. Les tableaux du ris et des vitesses datent d'avant la dernière correction, le retour après une sortie de route : des essais de contrôle n'ont montré aucun changement hors des cas bloqués.
 
-**Tests** : 278 sur 278 (254 dans la 0.12.0), relancés avec succès le 27 décembre 2026. Compilation réussie. **0.14.0 : 312 sur 312**, compilation réussie, physique identique au bit près à la 0.13.0 sur 280 800 pas de calcul (18 parcours, à 10, 16 et 20 nœuds). **0.14.1 : 330 sur 330**, même contrôle, physique identique à la 0.14.0.
+**Tests** : 278 sur 278 (254 dans la 0.12.0), relancés avec succès le 27 décembre 2026. Compilation réussie. **0.14.0 : 312 sur 312**, compilation réussie, physique identique au bit près à la 0.13.0 sur 280 800 pas de calcul (18 parcours, à 10, 16 et 20 nœuds). **0.14.1 : 330 sur 330**, même contrôle, physique identique à la 0.14.0. **0.15.0 : 344 sur 344**, compilation réussie ; `src/sim` et `src/data` identiques à la 0.14.1.
 
 **Contrôle des instruments (0.14.0)**, avec le nouveau spi : virement, empannage, ris, hissage, empannage sous spi, affalage, interruptions, annulations et « Choquer tout ». Au clavier et au clic sur ordinateur, au toucher en 375 px et à l'horizontale (812 × 375). Réglages automatiques et manuels, chaque curseur glissé à la souris et au doigt. Mêmes états partout, et les mêmes qu'avec la 0.13.0 au clavier. Le toucher est simulé dans Chromium : ni vrai téléphone, ni Safari.
 
@@ -393,6 +420,7 @@ Le J/80 porte un spi **asymétrique** de 65 m², amuré sur un bout-dehors rétr
 
 **Défauts connus du dessin, à reprendre dans l'étape FINITION :**
 
+- **Balcon et filières : corrigé dans la 0.15.0** (trajet du spi par-dessus le balcon, foc par-dessus la filière). Le relevé qui suit décrit les versions précédentes.
 - **Balcon et filières** : au hissage et à l'affalage, la voile et l'amure passent sous le balcon avant sur 30 % et 29 % des images, l'écoute sous le vent sur 9 %, celle au vent sur 44 % (dessous ou au contact). L'amure passe sous l'écoute à chaque croisement. Déroulé, le foc traverse le balcon par le bas. Relevé sur 13 645 images. À corriger avec le gréement ; filières et balcons à ramener de 0,60 à 0,45 m.
 - **Spi trop bordé : corrigé dans le dessin (0.14.0).** La toile s'appuie sur la grand-voile, la physique ne change pas. Curseur balayé par pas de 1 %, dans les deux sens, de 80 à 160°, des deux bords, à 8, 12, 16 et 20 nœuds, soit 14 544 images :
 

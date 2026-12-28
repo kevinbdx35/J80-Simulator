@@ -13,7 +13,7 @@ import { AROUND, LEAD, STRANDS, foldedAt, hang, overPulpit, passing, roundPath, 
 
 export const ROWS = 34;
 export const COLS = 14;
-const TACK = [-0.04, 0.86, V.mast.z - SPI.tack]; // bout du bout-dehors sorti, dans l'axe du tube dessiné rentré
+const TACK = [0, 0.86, V.mast.z - SPI.tack]; // Bout du bout-dehors sorti, ramené dans l'axe du bateau (le tube dessiné finit 4 cm à bâbord) : les deux bords sont le miroir l'un de l'autre
 const HEAD = [0, 10.8, V.mast.z + 0.2]; // drisse : 10,07 m au certificat, plus le franc-bord ; devant le mât, incliné vers l'arrière
 const CLEW_UP = 1.1; // point d'écoute au-dessus du point d'amure, toile vide
 const TIP = 0.15; // têtière
@@ -28,12 +28,14 @@ const H = V.hatch;
 
 // Trajet de la toile entre le sac et la tête de mât, côté sous le vent (x × bord) : trappe, plage avant, sous la bordure du foc, puis montée devant l'étai.
 const PATH = [
-  [0, H.y - 0.3, H.z], [0, H.y + 0.045, H.z - 0.05], [0.03, 0.99, H.z - 0.33], [0.05, 0.95, -2.45], [0.06, 0.94, -2.7], [0.07, 0.945, -2.95], [0.09, 0.955, -3.2], [0.12, 0.965, -3.42],
-  [0.16, 0.975, -3.62], [0.26, 0.975, -4.12], [0.34, 1.05, -4.25], [0.36, 1.35, -4.25],
+  [0, H.y - 0.3, H.z], [0, H.y + 0.045, H.z - 0.05], [0.03, 0.99, H.z - 0.33], [0.05, 0.95, -2.45], [0.06, 0.94, -2.7], [0.05, 0.945, -2.95], [0.03, 0.955, -3.2], [0.01, 0.965, -3.42],
+  // En dedans du pied avant du balcon, puis au pied du nez ; montée en dedans, devant l'étai ; par-dessus le tube.
+  [0.06, 0.975, -3.66], [0.11, 1.0, -3.9], [0.11, 1.15, -3.91], [0.11, 1.3, -3.92], [0.11, 1.44, -3.93], [0.11, 1.45, -4.06], [0.25, 1.62, -4.22],
 ];
-const OUT = 10; // premier point du trajet dehors, devant le foc
+const OUT = 13; // premier point du trajet dehors : il vient de passer le tube du balcon
+const CLIMB = 9; // pied de la montée : plus loin, la toile n'est plus sous la bordure du foc
 // Tas de toile sur la plage avant : demi-largeur (dans les filières) et hauteur à chaque point du trajet.
-const HEAP = [[0.12, 0], [0.16, 0.03], [0.24, 0.15], [0.36, 0.32], [0.42, 0.38], [0.4, 0.35], [0.3, 0.24], [0.18, 0.11], [0.08, 0], [0.07, 0], [0.07, 0]];
+const HEAP = [[0.12, 0], [0.16, 0.03], [0.24, 0.15], [0.36, 0.32], [0.42, 0.38], [0.34, 0.35], [0.2, 0.24], [0.07, 0.03], [0.045, 0], [0.035, 0], [0.035, 0], [0.035, 0], [0.035, 0], [0.035, 0]];
 const LANDED = 0.3; // part de drisse à laquelle la têtière touche le pont ; le reste est le tas qui rentre
 while (PATH.length <= ROWS) PATH.push([0, 1, 2].map((k) => lerp(PATH[OUT + 1][k], HEAD[k], (PATH.length - OUT - 1) / (ROWS - OUT - 1))));
 const ARC = PATH.map(() => 0);
@@ -49,6 +51,27 @@ function along(a, lee, out) {
   for (let k = 0; k < 3; k++) out[k] = lerp(PATH[i - 1][k], PATH[i][k], t);
   out[0] *= lee;
   return out;
+}
+
+/** Point à la distance `a` du sac, sur le trajet puis sur l'amure tendue jusqu'au bout-dehors. */
+function onward(a, lee, out) {
+  if (a <= ARC[OUT]) return along(a, lee, out);
+  const t = Math.min(1, (a - ARC[OUT]) / LINE);
+  for (let k = 0; k < 3; k++) out[k] = lerp(PATH[OUT][k], TACK[k], t);
+  out[0] = lerp(lee * PATH[OUT][0], TACK[0], t);
+  return out;
+}
+// Le long du trajet, les points de la toile se serrent là où elle passe le tube : aucune maille ne coupe sous lui.
+const TIGHT = 2;
+const [ZONE, WIDE_ZONE] = [() => ARC[CLIMB + 1], () => ARC[OUT] - ARC[CLIMB + 1]];
+const weigh = (a) => a + (TIGHT - 1) * clamp(a - ZONE(), 0, WIDE_ZONE());
+const unweigh = (w) => (w <= ZONE() ? w : w >= ZONE() + TIGHT * WIDE_ZONE() ? w - (TIGHT - 1) * WIDE_ZONE() : ZONE() + (w - ZONE()) / TIGHT);
+/** Tas à la distance `a` du sac : [demi-largeur, hauteur]. Il s'amincit avec la place, pas avec la rangée : la toile tirée vers l'avant passe en boudin. */
+function heapAt(a) {
+  let i = 1;
+  while (i < OUT && ARC[i] < a) i++;
+  const t = clamp((a - ARC[i - 1]) / (ARC[i] - ARC[i - 1]), 0, 1);
+  return [lerp(HEAP[i - 1][0], HEAP[i][0], t), lerp(HEAP[i - 1][1], HEAP[i][1], t)];
 }
 
 /** Où est la têtière sur le trajet. Au hissage, elle part de l'avant, amure déjà dehors ; à l'affalage, elle se pose sur le tas, puis rentre avec lui. */
@@ -112,7 +135,7 @@ function clear(p, n, jib, lee) {
 }
 
 /** Toile posée sur le pont : là où le foc passe au-dessus, elle reste sous sa bordure. */
-function under(p, n, jib) {
+function under(p, n, jib, hold = 1) {
   let near = Infinity;
   let y = 0;
   for (let q = 1; q < JIB; q++) {
@@ -122,7 +145,7 @@ function under(p, n, jib) {
     const far = Math.hypot(p[n] - jib[a] - t * dx, p[n + 2] - jib[a + 2] - t * dz);
     if (far < near) [near, y] = [far, lerp(jib[a + 1], jib[a + 4], t)];
   }
-  p[n + 1] = Math.min(p[n + 1], y - 0.05 + smoothstep(0.2, 0.5, near));
+  p[n + 1] = lerp(p[n + 1], Math.min(p[n + 1], y - 0.05 + smoothstep(0.2, 0.5, near)), hold);
 }
 
 /** Écart (m), à mi-hauteur, qui donne la longueur `length` au bord tendu de `from` à `to` et bombé vers (ux, uz). */
@@ -175,6 +198,7 @@ const start = [0, 0, 0]; // guindant et chute de la voile pleine, sur la rangée
 const stop = [0, 0, 0];
 const corner = [0, 0, 0];
 const spot = [0, 0, 0];
+const spot2 = [0, 0, 0];
 const luff0 = [0, 0, 0];
 const fold = [0, 0, 0];
 
@@ -266,6 +290,10 @@ export function shapeSpi(b, time, p, jib = null, main = null) {
   // Toile encore au sac, ou déjà ramenée : elle est sur le trajet. `free` : tout est dehors ; `fly` : le spi vole, tenu par ses trois coins.
   const free = smoothstep(0.45, 0.7, spi.hoist) * (1 - smoothstep(0.55, 1, spi.gather));
   const fly = smoothstep(0.7, 1, spi.hoist) * (1 - smoothstep(0, 0.55, spi.gather));
+  // Le trajet est plus long par-dessus le balcon : la toile le parcourt d'un pas plus égal, pour ne pas aller plus vite qu'avant au milieu de la course.
+  const even = (u) => lerp(clamp(u, 0, 1), smoothstep(0, 1, u), 0.25);
+  const gone = even((spi.hoist - 0.45) / 0.25) * (1 - even((spi.gather - 0.55) / 0.45)); // part du chemin parcourue
+  const [A_, F_] = [ARC[OUT], ARC[OUT] + LINE]; const run = (A_ + F_ - Math.sqrt((A_ + F_) ** 2 - 4 * A_ * F_ * gone)) / (2 * A_);
   const heap = smoothstep(0, LANDED, spi.hoist) * (1 - free) * lerp(0.35, lerp(1, 0.5, spi.hoist), spi.gather); // le tas grossit avec la bordure, puis avec la toile qui descend, et se vide dans la trappe
 
   const swell = smoothstep(0, 0.85, spi.on * spi.fill);
@@ -311,15 +339,16 @@ export function shapeSpi(b, time, p, jib = null, main = null) {
     fullRow(h);
     const { wx, wz, plan, deep, round } = row;
 
-    const place = Math.min(end, Math.max(ARC[i], free * ARC[OUT]));
+    const led = 1 - smoothstep(0, 0.4, spi.hoist); // l'amure sort : toute la toile la suit en boudin ; elle le quitte peu à peu quand la drisse commence à monter
+    const lip = Math.min(end, ARC[1]); // en boudin, la toile part du bord de la trappe : aucune maille ne coupe le coin du pont
+    const place = Math.min(end, Math.max(lerp(ARC[i], Math.max(ARC[i], lip), led), run * ARC[OUT]));
     along(place, lee, spot);
     const up = Math.max(0, place - ARC[OUT]);
     const left = end - place; // toile entre ce point et la têtière
-    const luff = i === OUT ? 1 : i < OUT ? free : left <= 0 ? 0 : 1 - up / (end - ARC[OUT]); // part du guindant sous la têtière ; la bordure rejoint l'amure avant que le spi vole, pour qu'elle ne quitte pas le bout-dehors
+    const luff = i === OUT ? 1 : i < OUT ? Math.max(run, led) : Math.max(led, left <= 0 ? 0 : 1 - up / (end - ARC[OUT]));
     const low = 1 - smoothstep(0, 2.6, up);
     const girth = i < OUT ? 0 : lerp(0.07, 0.95, smoothstep(0, 2.2, up)) * smoothstep(0, 4.5, left); // demi-largeur de la toile qui pend : large en bas, en pointe à la têtière
-    const [wide, tall] = i < OUT ? HEAP[i] : HEAP[OUT];
-    const flat = lerp(0.07, wide, heap) * smoothstep(0, 0.3, left + reach);
+    const front = Math.max(place, Math.min(drawn, ARC[OUT] + LINE)); // jusqu'où l'amure a tiré la toile, le long du trajet
     for (let j = 0; j <= COLS; j++) {
       const s = j / COLS;
       const folds = loose * (0.16 * Math.sin(s * 21 + h * 4) + 0.3 * s * Math.sin(time * 8 - s * 5 + h * 6)) * Math.sin(Math.PI * Math.min(1, h + 0.12)) * smoothstep(0, 0.2, spi.on);
@@ -331,12 +360,18 @@ export function shapeSpi(b, time, p, jib = null, main = null) {
       const fz = lerp(lerp(foot[2], head[2], h) + az * s * chord + oz * out, start[2] + wz * s - (lee * wx * deep * hollow) / plan, swell) + oz * folds;
       // La toile qui pend, en plis qui descendent avec la têtière ; vers l'amure, elle s'étale entre bout-dehors, têtière et trappe.
       const away = luff * (1 - s) * reach;
-      let px = spot[0] + (corner[0] - lee * PATH[OUT][0]) * away;
-      let py = spot[1] + (corner[1] - PATH[OUT][1]) * away;
-      let pz = spot[2] + (corner[2] - PATH[OUT][2]) * away;
+      let px; let py; let pz;
+      const far = unweigh(lerp(weigh(place), weigh(front), luff * (1 - s))); // rangées du pont et bande d'amure : la toile suit le trajet, par-dessus le balcon, jusqu'au bout-dehors
+      if (place <= ARC[OUT]) [px, py, pz] = onward(far, lee, spot2);
+      else {
+        px = spot[0] + (corner[0] - lee * PATH[OUT][0]) * away;
+        py = spot[1] + (corner[1] - PATH[OUT][1]) * away;
+        pz = spot[2] + (corner[2] - PATH[OUT][2]) * away;
+      }
       if (i < OUT) { // sur le pont : un tas bosselé, posé
         const lump = 0.6 + 0.26 * Math.sin(s * 9 + i * 2.3 + end * 1.6) + 0.18 * Math.sin(s * 17 - i * 1.7 - end * 2.3);
-        px -= (corner[0] - lee * PATH[OUT][0]) * away * (1 - smoothstep(-V.stay[2], 1 - V.stay[2], -pz)); // elle double le pied de l'étai avant de rejoindre l'axe
+        const [wide, tall] = heapAt(Math.min(far, ARC[OUT]));
+        const flat = lerp(Math.min(0.07, wide), wide, heap) * smoothstep(0, 0.3, left + reach) * (1 - clamp((far - ARC[OUT]) / LINE, 0, 1)); // en pointe au bout-dehors
         px += lee * flat * (2 * s - 1);
         py += heap * tall * Math.sqrt(Math.sin(Math.PI * s)) * lump - heap * 0.03 * (2 * s - 1) ** 2;
         pz += heap * 0.05 * Math.sin(s * 11 + i * 1.9 + end) * Math.min(1, tall * 8);
@@ -350,8 +385,8 @@ export function shapeSpi(b, time, p, jib = null, main = null) {
       p[n + 1] = lerp(py, fy, fly);
       p[n + 2] = lerp(pz, fz, fly);
       if (jib && near === 0) { // en plein passage, l'écart se prend une seule fois, sur la toile repliée
-        if (place >= ARC[OUT]) clear(p, n, jib, lee);
-        else under(p, n, jib);
+        if (i >= OUT && far >= ARC[OUT]) clear(p, n, jib, lee);
+        else if (far < ARC[OUT]) under(p, n, jib, 1 - smoothstep(ARC[CLIMB], ARC[CLIMB + 1], far));
       }
       if (near > 0) {
         foldedAt(h, s, cloth, luff0, time, fold);

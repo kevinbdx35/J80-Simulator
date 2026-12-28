@@ -4,6 +4,17 @@ Numéro `0.MINEUR.CORRECTIF`. Mineur : nouvelle fonction ou nouveau comportement
 
 Les versions 0.1.0 à 0.6.1 ont été numérotées après coup, d'après l'historique : elles n'ont pas d'étiquette Git.
 
+## 0.15.0 (28 décembre 2026)
+
+- **Trajet du spi au hissage et à l'affalage** : la toile sort toujours par la trappe avant, longe le pont, monte entre l'étai et le pied avant du balcon, passe par-dessus l'arrondi du nez du balcon, puis rejoint le bout-dehors. Elle monte du côté sous le vent, à 11 cm de l'axe, en miroir d'une amure à l'autre. Le guide J/Boats fait passer l'amure par-dessus le balcon, à bâbord de l'étai : le côté dessiné ici est un choix.
+- **Point d'amure du spi dans l'axe** : les deux amures donnent le même dessin en miroir. Le tube du bout-dehors, lui, finit toujours 4 cm à bâbord.
+- **Écoutes de spi** : elles contournent le balcon, les chandeliers, les filières et le foc, et partent du dessus du balcon tant que la toile est sur le pont.
+- **Défauts autour du balcon et des filières** : 0 image en défaut sur les 2 748 des huit manœuvres comptées, contre 789 dans la 0.14.1. Sur 168 manœuvres (hissage, affalage et spi établi, de 8 à 20 nœuds, de 100 à 160°, des deux bords), 0 image en défaut pour la voile, l'amure et les écoutes. Les tests exigent désormais zéro.
+- **Foc choqué** : sa bordure passe par-dessus la filière, point d'écoute à l'extérieur ; il ne traverse plus le balcon ni la filière. Écarts gardés : bordure de 3,28 à 3,53 m et surface de 13,5 à 14,7 m² selon l'écoute, et une bordure en dents de scie, visible de près, entre 80 et 65 % d'écoute.
+- **Grand-voile** : lattes, lettres FRA et numéro dessinés. L'insigne de classe J/80 est **masqué sur les deux faces** ; son tracé reste dans le code (`src/render/boat/insignia.js`) et dans le fichier livré, et une seule valeur le réaffiche (`SHOW_INSIGNIA`, dans `src/render/boat/sail-paint.js`).
+- **Défauts connus** : la partie verticale de la toile, à côté de l'étai, est un ruban de plis raide de 45 cm, stylisé de près. La toile passe à 4 mm du tambour d'enrouleur, sans y entrer. L'écoute au repos dessine une ligne brisée devant l'étai, 31 cm au-dessus du balcon, et saute encore au hissage et à l'affalage (jusqu'à 40 cm en 0,05 s). La toile peut bouger de 0,38 m en 0,1 s au hissage et de 0,46 m à l'affalage, comme avant. Trajet, plis et tas restent estimés, sans photo de référence. Essayé dans Chromium, pas dans Safari ni sur un vrai téléphone.
+- Dessin seulement : physique, trajectoires et commandes identiques à la 0.14.1.
+
 ## 0.14.1 (27 décembre 2026)
 
 - **Étrave fermée** : vue de face, une fente de 5,6 cm laissait voir la mer, déjà dans la 0.13.0 et avant. Deux jours au tableau arrière et de fines fissures entre la coque et le pont sont fermés aussi. Un test cherche désormais tout trou, de face, de l'arrière, des côtés et de dessus.

@@ -19,6 +19,8 @@ const SIZE = [1024, 2048]; // points de chaque texture
  */
 const BLUE = '#1c2f86';
 const INSIGNIA_HIGH = 0.57;
+/** Insigne de classe masqué sur les deux faces. Pour le réafficher : `true`. Son dessin (`insignia.js`) et sa place sont gardés. */
+const SHOW_INSIGNIA = false;
 const TEXT_HIGH = 0.3; // hauteur des lettres et des chiffres
 const MARKS = { insignia: [6.515, 5.835], letters: [4.755, 4.355], digits: [3.98, 3.605] }; // hauteur du milieu : tribord, bâbord
 const ZONE = [3.3, 6.9]; // part de la voile couverte par la feuille des marques
@@ -223,9 +225,11 @@ function marksTexture(wide, girth, high) {
       const [kx, ky] = [N / wide, N / (ZONE[1] - ZONE[0])];
       g.setTransform(mirror * kx * size, 0, 0, ky * size, axis(y) * kx, (ZONE[1] - y) * ky);
     };
-    at(MARKS.insignia[side], INSIGNIA_HIGH / h);
-    g.translate(-w / 2, -h / 2);
-    g.fill(insignia, 'evenodd');
+    if (SHOW_INSIGNIA) {
+      at(MARKS.insignia[side], INSIGNIA_HIGH / h);
+      g.translate(-w / 2, -h / 2);
+      g.fill(insignia, 'evenodd');
+    }
     [MARKS.letters, MARKS.digits].forEach((rows, i) => {
       at(rows[side], TEXT_HIGH / cap);
       g.fillText(SAIL_NUMBER[i], 0, cap / 2);

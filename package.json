@@ -1,7 +1,7 @@
 {
   "name": "j80-simulator",
   "private": true,
-  "version": "0.14.1",
+  "version": "0.15.0",
   "type": "module",
   "description": "Simulateur nautique du voilier J/80 en 3D dans le navigateur",
   "scripts": {
