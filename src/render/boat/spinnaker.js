@@ -463,15 +463,21 @@ function bearing(from, last, lee, more = []) {
 export const slacks = ({ near }) => [0.16 * near * near, 0.16 + 0.14 * (1 - near)];
 
 const ALONG = 0.1; // de la toile du foc à l'écoute qui la longe, comme pour l'autre écoute
-/** Foc dessiné, à la hauteur où passe l'écoute tendue de `from` à `last` : ses points sous le vent, vus de dessus. */
+/**
+ * Foc dessiné, vu de dessus : ses points sous le vent à la hauteur où passe l'écoute tendue de `from` à `last`, et sa bordure.
+ * L'écoute de spi est gréée en dehors du foc et de son écoute : foc sorti, elle contourne son point d'écoute, à toute hauteur.
+ */
 function clothAt(jib, lee, from, last) {
   const out = [];
   if (last[2] <= from[2]) return out;
   const k = (last[1] - from[1]) / (last[2] - from[2]);
-  for (let q = 1; q < JIB; q++) for (let a = 3 * q; a + 3 * JIB < jib.length; a += 3 * JIB) {
-    const b = a + 3 * JIB;
-    const t = (from[1] + k * (jib[a + 2] - from[2]) - jib[a + 1]) / (jib[b + 1] - jib[a + 1] - k * (jib[b + 2] - jib[a + 2]));
-    if (t >= 0 && t < 1) out.push([lee * lerp(jib[a], jib[b], t) + ALONG, lerp(jib[a + 2], jib[b + 2], t)]);
+  for (let q = 1; q < JIB; q++) {
+    out.push([lee * jib[3 * q] + ALONG, jib[3 * q + 2]]);
+    for (let a = 3 * q; a + 3 * JIB < jib.length; a += 3 * JIB) {
+      const b = a + 3 * JIB;
+      const t = (from[1] + k * (jib[a + 2] - from[2]) - jib[a + 1]) / (jib[b + 1] - jib[a + 1] - k * (jib[b + 2] - jib[a + 2]));
+      if (t >= 0 && t < 1) out.push([lee * lerp(jib[a], jib[b], t) + ALONG, lerp(jib[a + 2], jib[b + 2], t)]);
+    }
   }
   return out;
 }

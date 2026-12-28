@@ -7,7 +7,7 @@ import { sailHold } from '../../sim/boat/reef.js';
 import { jibSheeting, shapeJib, shapeMain } from '../../sim/boat/shape.js';
 import { THROUGH, clothMaterial } from './cloth.js';
 import { approximate as A, verified as V } from './dimensions.js';
-import { restJib } from './jib-rest.js';
+import { overFence, restJib, swingJib } from './jib-rest.js';
 import { mastAt } from './model.js';
 import { ReefGear } from './reef-gear.js';
 import { jibPaint, layFlat, mainPaint } from './sail-paint.js';
@@ -17,6 +17,9 @@ const ROWS = 14;
 const POCKET = 4; // sous ris, rangées par poche de guindant : la grille est quatre fois plus fine
 const COLS = 10;
 const HELD = 19 * DEG; // ouverture de la bordure du foc contre la filière
+const HOLD = 3 * DEG; // tourné d'autant, le foc garde encore sa forme retenue contre la filière : le temps que sa bordure monte sur le tube
+const LOOSE = 12 * DEG; // puis il la perd peu à peu, sur cet angle
+const CLOSE = 0.95; // écoute de foc : plus bordé, le foc est dessiné au près, en dedans de la filière ; plus choqué, il tourne autour de l'étai
 const JIB_ROWS = 28; // plus fin que la grand-voile : le bas du foc se plie sur la filière
 /** Haubans et barres de flèche d'un bord tiennent presque dans un plan passant par le mât ; la toile s'y appuie un peu avant. */
 const SHROUDS = shroudPlane(J80.rig) - A.clothGap * DEG;
@@ -137,6 +140,8 @@ export class Sails {
       const [k, m] = [1 - (Math.cos(a) * back) ** 2, drop * Math.cos(a) * back * rise];
       return (m + Math.sqrt(m * m + k * (c * c - (drop * back) ** 2))) / k;
     };
+    this.stayAxis = [0, rise, back];
+    this.close = { camber: [0, 0, 0] };
     this.jibLuff = (h) => {
       const k = (0.12 + h * V.jib.luff) / stay;
       return [0, lerp(V.stay[1], top[1], k), lerp(V.stay[2], top[2], k) + 0.02];
@@ -168,9 +173,21 @@ export class Sails {
     const crossing = 1 - Math.abs(b.jibSide);
     const furl = b.spi ? b.spi.furl : 0; // foc roulé autour de l'étai pendant que le spi est en place
     const girths = furl ? this.jibGirths.map(([h, w]) => [h, w * (1 - furl) + 0.07 * furl]) : this.jibGirths;
-    drape(this.jib.geometry, girths, this.jibLuff, (h) => -b.jibSide * (sheeting + f.twist * h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -A.jibFoot.clew * (1 - furl), null, null, false, A.jibFoot.round * (1 - furl), this.jibCut);
+    // Jusqu'à l'ouverture du près, la toile est posée contre le bateau ; au-delà, elle tourne d'un bloc autour de l'étai, sans s'allonger.
+    const near = { ...b.trim, jibSheet: Math.max(b.trim.jibSheet, CLOSE) };
+    const [held, heldTwist] = [jibSheeting(near), shapeJib(near, b.aws, this.close).twist];
+    const side = -Math.sign(b.jibSide);
+    const full = (h) => Math.abs(b.jibSide) * (sheeting + f.twist * h);
+    const close = (h) => Math.min(full(h), held + heldTwist * h);
+    drape(this.jib.geometry, girths, this.jibLuff, (h) => side * close(h), f.camber, f.draft, -b.jibSide, Math.max(b.jib.luff, crossing), time, -A.jibFoot.clew * (1 - furl), null, null, false, A.jibFoot.round * (1 - furl), this.jibCut);
     this.jib.material.userData.detail.value = 1 - furl; // roulé, on ne voit plus que l'enroulement
-    restJib(this.jib.geometry.attributes.position.array, COLS + 1);
+    const cloth = this.jib.geometry.attributes.position.array;
+    const turned = clamp((full(0) - close(0) - HOLD) / LOOSE, 0, 1);
+    restJib(cloth, COLS + 1, turned * turned * (3 - 2 * turned));
+    if (full(1) > close(1) || full(0) > close(0)) {
+      swingJib(cloth, COLS + 1, (h) => side * (full(h) - close(h)), this.jibLuff(0), this.stayAxis);
+      overFence(cloth, COLS + 1);
+    }
     this.jib.geometry.computeVertexNormals();
   }
 }
