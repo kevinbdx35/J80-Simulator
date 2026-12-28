@@ -118,6 +118,20 @@ const roofRing = ([z, w, y0, y1]) => Array.from({ length: 19 }, (_, i) => {
 const R = V.roof;
 const ROOF = [[R.front - 0.06, 0.24, 0.84, 0.86], [R.front + 0.06, R.halfFront, 0.79, 0.92], [-1.8, 0.4, 0.76, 1.03], [-1.2, 0.49, 0.74, 1.1], [-0.6, 0.56, 0.72, R.top], [R.back, R.halfBack, 0.7, R.top]];
 
+/** Hauteur du roof à cet endroit ; -1 à côté. */
+export function roofAt(x, z) {
+  if (z < ROOF[0][0] || z > ROOF.at(-1)[0]) return -1;
+  let i = 1;
+  while (ROOF[i][0] < z) i++;
+  const [a, b] = [ROOF[i - 1], ROOF[i]];
+  const [, w, y0, y1] = a.map((v, k) => lerp(v, b[k], (z - a[0]) / (b[0] - a[0])));
+  const out = (t) => Math.cos(t) ** 0.38 * w * (1.1 - 0.12 * Math.sin(t)) - Math.abs(x); // demi-largeur de la section, moins x
+  if (out(0) < 0) return -1;
+  let [low, high] = [0, Math.PI / 2];
+  for (let k = 0; k < 24; k++) { const t = (low + high) / 2; if (out(t) > 0) low = t; else high = t; }
+  return lerp(y0, y1, Math.sin(low) ** 0.42);
+}
+
 export const mastAt = (h, x = 0) => mastPoint(J80.rig, h, x);
 
 /** Peau du bateau hors coque blanche : pont, cockpit, carène et roof. */

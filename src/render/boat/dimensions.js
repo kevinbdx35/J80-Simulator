@@ -37,6 +37,9 @@ export const verified = {
   traveller: 2.2,
   winch: [0.72, 1.19],
   stanchions: [-1.16, 0.29, 1.79],
+  // Poulie d'écoute de spi, au pied du chandelier du milieu du cockpit, et son taquet : plan A2 (repère 363), et photo à 3 et 7 cm près.
+  spiBlock: [1.13, 0.735, 1.82],
+  spiCleat: [0.94, 0.75, 1.82],
   railHeight: 0.45, // filières et balcons au-dessus du livet : spécifications de construction, lignes 26 et 27
   // Balcon avant, [x, z] : largeur et pieds arrière du plan A2. Fermé devant l'étai, sans barre à mi-hauteur, comme sur les photos de J/80 étudiées
   // (le plan A2 le montre en deux moitiés). Pieds avant mesurés sur photo, à 5 cm près.
@@ -58,6 +61,8 @@ export const approximate = {
   boomRadius: G.boomRadius,
   gooseneckBack: G.gooseneckBack,
   hatchOpen: 100, // degrés, charnière à l'arrière ; le chantier la monte à l'avant ou à l'arrière
+  // Bordure du foc : point d'écoute 10 cm sous l'amure, soit environ 20 cm au-dessus du livet (photos : 7 et 38 cm), et rond de 8 cm.
+  jibFoot: { clew: -0.1, round: 0.08 },
   clothGap: 4.7, // degrés entre la toile appuyée et le plan des haubans : place pour le creux entre deux points du maillage
   bunt: [0.085, 0.065], // demi-largeur et demi-hauteur de chaque boudin de toile, ris pris
   reefLineAlong: 3.62, // retour de bosse le long de la bôme, un peu en arrière de l'œillet pour tendre la bordure

@@ -1,5 +1,6 @@
 // Toile à voile : une part de la lumière reçue sur une face ressort par l'autre. Dessin seulement.
 import * as THREE from 'three';
+import { paintShader } from './sail-paint.js';
 
 /** Part de la lumière diffuse qui traverse la toile. Estimée : aucune mesure sur les voiles du J/80. */
 export const THROUGH = { sail: 0.3, spi: 0.36 };
@@ -29,13 +30,15 @@ const BACKLIT = /* glsl */ `
     reflectedLight.indirectDiffuse *= 1.0 - uThrough;
   }`;
 
-/** @param through part de lumière qui traverse, 0 à 1 */
-export function clothMaterial(color, roughness, through) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
+/** @param through part de lumière qui traverse, 0 à 1 @param paint coutures et décorations, voir sail-paint.js */
+export function clothMaterial(color, roughness, through, paint = null) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, map: paint?.map ?? null });
+  m.userData.detail = { value: 1 }; // 0 : toile unie, foc roulé
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uThrough = { value: through };
     sh.fragmentShader = `uniform float uThrough;\n${sh.fragmentShader.replace('#include <lights_fragment_end>', BACKLIT)}`;
+    if (paint) paintShader(sh, paint, m.userData.detail);
   };
-  m.customProgramCacheKey = () => 'cloth';
+  m.customProgramCacheKey = () => `cloth${paint ? (paint.mark ? '-numero' : '-peinte') : ''}`;
   return m;
 }

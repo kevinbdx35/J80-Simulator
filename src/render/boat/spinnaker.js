@@ -6,6 +6,9 @@ import { DEG, clamp, lerp, smoothstep, table } from '../../sim/util.js';
 import { SPI } from '../../data/spinnaker.js';
 import { THROUGH, clothMaterial } from './cloth.js';
 import { verified as V } from './dimensions.js';
+import { fenceAt } from './jib-rest.js';
+import { sheer } from './model.js';
+import { layFlat, spiPaint } from './sail-paint.js';
 import { AROUND, LEAD, STRANDS, foldedAt, hang, overPulpit, passing, roundPath, stayAt, underBoom } from './spi-pass.js';
 
 export const ROWS = 34;
@@ -389,6 +392,34 @@ function besideRoll(from, near) {
   const push = 0.07 * (1 - smoothstep(0.055, 0.085, x)) * (1 - smoothstep(0, 0.2, near));
   return push > 0 ? [[-x - push, ROLL, lerp(from[1], high, t)]] : [];
 }
+const RAIL_END = V.pulpit.end[1]; // bout arrière du balcon avant, où commence la filière
+const POST = V.stanchions[0];
+const OVER = 0.03; // de l'axe du tube à celui de l'écoute qui passe dessus ou le longe : leurs rayons (12,5 et 5 mm) et un centimètre pour son mou
+/** Dessus du balcon avant, puis de la filière jusqu'au premier chandelier. */
+const railTop = (z) => (z <= RAIL_END ? sheer(z) : lerp(sheer(RAIL_END), sheer(POST), (z - RAIL_END) / (POST - RAIL_END))) + V.railHeight;
+/**
+ * Écoute au repos, sous le vent de l'étai : là où elle franchit le balcon avant, elle passe sur le tube ; en dedans, elle ne redescend pas plus bas.
+ * Ailleurs le trajet est inchangé, et il l'est partout si elle passait déjà assez haut. @param slack son mou, flèche (m) d'un brin de 4 m ou plus
+ */
+function overRail(path, lee, slack) {
+  const within = (p) => p[2] < POST && lee * p[0] < fenceAt(p[2]) + OVER; // en dedans, ou contre le tube
+  const lift = (p) => [p[0], Math.max(p[1], railTop(p[2]) + OVER), p[2]];
+  const out = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const [p, q] = [path[i - 1], path[i]];
+    if (lee * p[0] <= 0 && lee * q[0] <= 0) return [...out, ...path.slice(i)]; // passé l'étai : l'autre bord a déjà ses hauteurs
+    const inside = within(q);
+    if (within(p) !== inside) { // elle franchit la clôture sur ce brin
+      let [low, high] = [0, 1];
+      for (let k = 0; k < 20; k++) { const t = (low + high) / 2; if (within(p.map((x, c) => lerp(x, q[c], t))) === inside) high = t; else low = t; }
+      const at = p.map((x, c) => lerp(x, q[c], high));
+      at[1] -= slack * clamp(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 4, 0, 1) * 4 * high * (1 - high); // où son mou l'aurait menée, voir `hang`
+      if (at[1] < railTop(at[2]) + OVER) out.push(lift(at)); // assez haute, elle garde son brin entier et son mou
+    }
+    out.push(inside ? lift(q) : q);
+  }
+  return out;
+}
 /** Écoute qui ne travaille pas, sur l'autre bord : du même point, devant l'étai, entre lui et le guindant, puis à l'extérieur du balcon et des haubans. */
 export function lazyPath(b, clew, jib = null) {
   const lee = -b.spi.set;
@@ -400,12 +431,50 @@ export function lazyPath(b, clew, jib = null) {
   } else start.push(clew);
   const from = start.at(-1);
   const path = roundPath(from, -lee, jib && b.spi.furl < 1 ? leeOf(jib, lee, from) : besideRoll(from, b.spi.near));
-  return underBoom([...start.slice(0, -1), ...(start.length === 1 ? overPulpit(path) : path)], b.boom);
+  return underBoom([...start.slice(0, -1), ...(start.length === 1 ? overRail(overPulpit(path), lee, slacks(b.spi)[1]) : path)], b.boom);
+}
+
+// Clôture d'un bord vue de dessus, du balcon avant au chandelier du milieu : [demi-largeur où s'appuie une écoute, z]. Plus en arrière, la filière est droite
+// jusqu'à la poulie, qui est en dehors : rien n'y retient l'écoute.
+const BEAR = 0.02; // de l'axe du tube ou du câble à celui de l'écoute appuyée : leurs rayons (12,5 et 5 mm) et la flèche du balcon entre deux points
+const HOLDS = [...Array.from({ length: 49 }, (_, i) => -3.9 + 0.1 * i), ...V.stanchions.filter((z) => z < 0.9)].sort((a, b) => a - b).map((z) => [fenceAt(z) + BEAR, z]);
+/**
+ * Dernier brin de l'écoute, tendu jusqu'au renvoi `last` : droit s'il passe au large de la clôture ; s'il la couperait, il s'y appuie par l'extérieur, comme un fil tendu.
+ * @returns les points d'appui [x, y, z], aucun le plus souvent. Ils naissent sur le brin droit : le trajet ne saute pas.
+ */
+function bearing(from, last, lee, more = []) {
+  if (from[2] >= last[2]) return [];
+  const chain = [[lee * from[0], from[2]]];
+  for (const v of [...(more.length ? [...HOLDS, ...more].sort((p, q) => p[1] - q[1]) : HOLDS), [lee * last[0], last[2]]]) {
+    if (v[1] <= from[2] || v[1] > last[2]) continue;
+    while (chain.length > 1) {
+      const [p, q] = [chain.at(-2), chain.at(-1)];
+      if ((q[1] - p[1]) * (v[0] - q[0]) - (q[0] - p[0]) * (v[1] - q[1]) < -1e-9) break; // elle tourne autour de ce point : il la tient
+      chain.pop();
+    }
+    chain.push(v);
+  }
+  const far = [0];
+  for (let i = 1; i < chain.length; i++) far.push(far[i - 1] + Math.hypot(chain[i][0] - chain[i - 1][0], chain[i][1] - chain[i - 1][1]));
+  return chain.slice(1, -1).map(([x, z], i) => [lee * x, lerp(from[1], last[1], far[i + 1] / far.at(-1)), z]);
 }
 
 /** Mou de l'écoute qui travaille, puis de l'autre : égaux quand le point d'écoute est à l'étai, où elles échangent leurs rôles. */
 export const slacks = ({ near }) => [0.16 * near * near, 0.16 + 0.14 * (1 - near)];
 
+const ALONG = 0.1; // de la toile du foc à l'écoute qui la longe, comme pour l'autre écoute
+/** Foc dessiné, à la hauteur où passe l'écoute tendue de `from` à `last` : ses points sous le vent, vus de dessus. */
+function clothAt(jib, lee, from, last) {
+  const out = [];
+  if (last[2] <= from[2]) return out;
+  const k = (last[1] - from[1]) / (last[2] - from[2]);
+  for (let q = 1; q < JIB; q++) for (let a = 3 * q; a + 3 * JIB < jib.length; a += 3 * JIB) {
+    const b = a + 3 * JIB;
+    const t = (from[1] + k * (jib[a + 2] - from[2]) - jib[a + 1]) / (jib[b + 1] - jib[a + 1] - k * (jib[b + 2] - jib[a + 2]));
+    if (t >= 0 && t < 1) out.push([lee * lerp(jib[a], jib[b], t) + ALONG, lerp(jib[a + 2], jib[b + 2], t)]);
+  }
+  return out;
+}
 /** Écoute : du point d'écoute au renvoi, en passant sous le foc avec la toile puis au large de son point d'écoute. */
 export function sheetPath(b, clew, jib = null) {
   const { spi } = b;
@@ -413,37 +482,16 @@ export function sheetPath(b, clew, jib = null) {
   const end = headAt(spi);
   const inside = spi.gather > 0.55 || spi.hoist < 0.7;
   if (!inside && spi.furl === 1) return underBoom(roundPath(clew, lee), b.boom); // spi établi ou en train de changer de bord : elle ne contourne que l'étai et les haubans
-  const points = [];
+  const last = [lee * LEAD[0], LEAD[1], LEAD[2]];
   if (inside) {
+    const points = [];
     const from = Math.min(end, ARC[OUT]);
     points.push(along(from, lee, [0, 0, 0]));
     for (let i = 1; i <= OUT; i++) if (ARC[i] > from) points.push([lee * PATH[i][0], PATH[i][1], PATH[i][2]]);
-  } else points.push(clew);
-  const last = [lee * LEAD[0], LEAD[1], LEAD[2]];
-  if (jib) { // où l'écoute couperait le foc, elle en fait le tour
-    const from = points.at(-1);
-    const [x0, z0, x1, z1] = [jib[0], jib[2], jib[3 * JIB - 3], jib[3 * JIB - 1]];
-    const chord = Math.hypot(x1 - x0, z1 - z0);
-    const [dx, dz] = [(x1 - x0) / chord, (z1 - z0) / chord];
-    const side = (q) => (q[0] - x0) * dz - (q[2] - z0) * dx;
-    const [sa, sb] = [side(from), side(last)];
-    if (sa * sb < 0) {
-      const t = sa / (sa - sb);
-      const via = from.map((x, k) => lerp(x, last[k], t));
-      const u = (via[0] - x0) * dx + (via[2] - z0) * dz;
-      const more = u > 0 ? Math.max(0, chord + 0.25 - u) : 0;
-      if (more > 0) {
-        const start = (from[0] - x0) * dx + (from[2] - z0) * dz;
-        for (const f of [0.15, 0.35, 0.55, 0.75, 0.92]) { // au large de son creux
-          const off = (0.09 + 0.72 * f * (1 - f)) * chord;
-          if (start < f * chord - 0.1) points.push([x0 + dx * f * chord + lee * dz * off, lerp(from[1], via[1], f), z0 + dz * f * chord - lee * dx * off]);
-        }
-        points.push([via[0] + dx * more, via[1], via[2] + dz * more]);
-      }
-    }
+    return underBoom([...points, ...bearing(points.at(-1), last, lee, jib ? clothAt(jib, lee, points.at(-1), last) : []), last], b.boom);
   }
-  points.push(last);
-  return underBoom(points, b.boom);
+  const points = [clew];
+  return underBoom([...points, ...bearing(clew, last, lee, jib ? clothAt(jib, lee, clew, last) : []), last], b.boom);
 }
 
 export class SpiView {
@@ -458,9 +506,12 @@ export class SpiView {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (COLS + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const paint = spiPaint(girthAt, (SPI.luff + SPI.leech) / 2);
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (COLS + 1) * 2), 2));
+    layFlat(g.attributes.uv, COLS, girthAt, paint, [0, 0], true);
     g.setIndex(index);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5.5, -2), 12);
-    this.cloth = new THREE.Mesh(g, clothMaterial('#c9452c', 0.7, THROUGH.spi));
+    this.cloth = new THREE.Mesh(g, clothMaterial('#c9452c', 0.7, THROUGH.spi, paint));
     this.cloth.castShadow = true;
     const dark = new THREE.MeshStandardMaterial({ color: '#23282e', roughness: 0.5 });
     // Bout-dehors : prolonge le tube dessiné rentré jusqu'au point d'amure.

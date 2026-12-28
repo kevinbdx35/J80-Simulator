@@ -32,7 +32,8 @@ export function foldedAt(h, s, girth, luff, time, out) {
 
 // Ce que l'écoute d'un bord contourne, de l'étai au renvoi : [x vers ce bord, z, hauteur minimale] ; étai, balcon, filières, haubans.
 export const AROUND = [[0, -3.97, 1.68], [0.22, -3.74, 1.68], [0.56, -3.05, 1.62], [1.22, -1.16, 0], [1.3, -0.785, 0], [1.31, 1.3, 0]];
-export const LEAD = [1.05, 0.75, 3.3]; // renvoi de l'écoute sur le pont
+const B = V.spiBlock;
+export const LEAD = [B[0] + 0.035, B[1], B[2]]; // l'écoute arrive par l'extérieur du réa
 
 /** Écoute tendue d'un bord, vue de dessus : elle contourne ce qui la gêne, rien d'autre. @param from départ [x, y, z] @param side 1 tribord, -1 bâbord @param first points à contourner avant l'étai */
 export function roundPath(from, side, first = []) {
